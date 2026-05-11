@@ -1,0 +1,263 @@
+import 'package:flutter/material.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
+
+import 'package:tetangga_app/features/papan_warga/data/models/post_model.dart';
+import 'package:tetangga_app/features/papan_warga/ui/post_detail_page.dart';
+import 'package:tetangga_app/shell/theme/app_theme.dart';
+
+/// In-app notification center.
+///
+/// Shows all notifications for the current user with read/unread status.
+/// Tapping marks as read. Pull to refresh.
+class NotificationCenterPage extends StatefulWidget {
+  const NotificationCenterPage({super.key});
+
+  @override
+  State<NotificationCenterPage> createState() => _NotificationCenterPageState();
+}
+
+class _NotificationCenterPageState extends State<NotificationCenterPage> {
+  List<Map<String, dynamic>> _notifications = [];
+  bool _isLoading = true;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadNotifications();
+  }
+
+  Future<void> _loadNotifications() async {
+    try {
+      final client = Supabase.instance.client;
+      final response = await client
+          .from('notifications')
+          .select()
+          .order('created_at', ascending: false)
+          .limit(50);
+      if (mounted) {
+        setState(() {
+          _notifications = List<Map<String, dynamic>>.from(response);
+          _isLoading = false;
+        });
+      }
+    } catch (e) {
+      if (mounted) setState(() => _isLoading = false);
+    }
+  }
+
+  Future<void> _markAsRead(String notifId) async {
+    try {
+      await Supabase.instance.client
+          .from('notifications')
+          .update({'is_read': true})
+          .eq('id', notifId);
+      await _loadNotifications();
+    } catch (_) {}
+  }
+
+  Future<void> _markAllAsRead() async {
+    try {
+      final userId = Supabase.instance.client.auth.currentUser!.id;
+      await Supabase.instance.client
+          .from('notifications')
+          .update({'is_read': true})
+          .eq('recipient_id', userId)
+          .eq('is_read', false);
+      await _loadNotifications();
+    } catch (_) {}
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final unreadCount = _notifications.where((n) => !(n['is_read'] as bool)).length;
+
+    return Scaffold(
+      appBar: AppBar(
+        title: const Text('Notifikasi'),
+        actions: [
+          if (unreadCount > 0)
+            TextButton(
+              onPressed: _markAllAsRead,
+              child: const Text('Baca Semua', style: TextStyle(fontSize: 13)),
+            ),
+        ],
+      ),
+      body: _isLoading
+          ? const Center(child: CircularProgressIndicator(strokeWidth: 2, color: AppColors.primary))
+          : _notifications.isEmpty
+              ? const Center(
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(Icons.notifications_none, size: 48, color: AppColors.textTertiary),
+                      SizedBox(height: 8),
+                      Text('Belum ada notifikasi', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600, color: AppColors.textPrimary)),
+                      SizedBox(height: 4),
+                      Text('Notifikasi akan muncul di sini', style: TextStyle(fontSize: 14, color: AppColors.textSecondary)),
+                    ],
+                  ),
+                )
+              : RefreshIndicator(
+                  onRefresh: _loadNotifications,
+                  color: AppColors.primary,
+                  child: ListView.separated(
+                    padding: const EdgeInsets.all(16),
+                    itemCount: _notifications.length,
+                    separatorBuilder: (_, __) => const SizedBox(height: 6),
+                    itemBuilder: (_, i) => _buildNotifItem(_notifications[i]),
+                  ),
+                ),
+    );
+  }
+
+  Widget _buildNotifItem(Map<String, dynamic> notif) {
+    final type = notif['type'] as String;
+    final title = notif['title'] as String;
+    final body = notif['body'] as String;
+    final isRead = notif['is_read'] as bool;
+    final createdAt = DateTime.parse(notif['created_at'] as String);
+    final notifId = notif['id'] as String;
+    final data = notif['data'] as Map<String, dynamic>? ?? {};
+
+    final IconData icon;
+    final Color iconColor;
+    switch (type) {
+      case 'comment':
+        icon = Icons.chat_bubble_outline;
+        iconColor = AppColors.primary;
+        break;
+      case 'announcement':
+        icon = Icons.campaign_outlined;
+        iconColor = AppColors.secondary;
+        break;
+      case 'report':
+        icon = Icons.warning_amber;
+        iconColor = AppColors.error;
+        break;
+      case 'like':
+        icon = Icons.favorite_border;
+        iconColor = AppColors.error;
+        break;
+      case 'iuran_reminder':
+        icon = Icons.account_balance_wallet_outlined;
+        iconColor = AppColors.info;
+        break;
+      default:
+        icon = Icons.notifications_outlined;
+        iconColor = AppColors.textSecondary;
+    }
+
+    return GestureDetector(
+      onTap: () async {
+        if (!isRead) await _markAsRead(notifId);
+        if (!mounted) return;
+        _navigateToContent(type, data);
+      },
+      behavior: HitTestBehavior.opaque,
+      child: Container(
+        padding: const EdgeInsets.all(14),
+        decoration: BoxDecoration(
+          color: isRead ? AppColors.surface : AppColors.primary.withValues(alpha: 0.05),
+          borderRadius: BorderRadius.circular(12),
+          border: Border.all(color: isRead ? AppColors.border : AppColors.primary.withValues(alpha: 0.2)),
+        ),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Container(
+              width: 36,
+              height: 36,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                color: iconColor.withValues(alpha: 0.12),
+              ),
+              child: Icon(icon, size: 18, color: iconColor),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    title,
+                    style: TextStyle(
+                      fontSize: 14,
+                      fontWeight: isRead ? FontWeight.w400 : FontWeight.w600,
+                      color: AppColors.textPrimary,
+                    ),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    body,
+                    style: const TextStyle(fontSize: 13, color: AppColors.textSecondary),
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    _formatTime(createdAt),
+                    style: const TextStyle(fontSize: 11, color: AppColors.textTertiary),
+                  ),
+                ],
+              ),
+            ),
+            if (!isRead)
+              Container(
+                width: 8,
+                height: 8,
+                margin: const EdgeInsets.only(top: 4),
+                decoration: const BoxDecoration(
+                  color: AppColors.primary,
+                  shape: BoxShape.circle,
+                ),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Future<void> _navigateToContent(String type, Map<String, dynamic> data) async {
+    if (type == 'comment' || type == 'like') {
+      final postId = data['post_id'] as String?;
+      if (postId == null || postId == 'test') return;
+
+      try {
+        final client = Supabase.instance.client;
+        final response = await client
+            .from('papan_warga_posts')
+            .select('*, profiles!author_id(display_name, unit_label, avatar_url)')
+            .eq('id', postId)
+            .maybeSingle();
+
+        if (response != null && mounted) {
+          final row = response as Map<String, dynamic>;
+          final profile = row['profiles'] as Map<String, dynamic>?;
+          row['author_name'] = profile?['display_name'] ?? 'Anonim';
+          row['author_unit'] = profile?['unit_label'] ?? '';
+          row['author_avatar_url'] = profile?['avatar_url'];
+          final post = PostModel.fromJson(row);
+
+          Navigator.of(context).push(
+            MaterialPageRoute(
+              builder: (_) => PostDetailPage(
+                post: post,
+                isLiked: false,
+                likeCount: post.likeCount,
+              ),
+            ),
+          );
+        }
+      } catch (_) {}
+    }
+    // For other types, just mark as read (no deep navigation yet)
+  }
+
+  String _formatTime(DateTime dt) {
+    final diff = DateTime.now().difference(dt);
+    if (diff.inMinutes < 1) return 'Baru saja';
+    if (diff.inMinutes < 60) return '${diff.inMinutes} menit lalu';
+    if (diff.inHours < 24) return '${diff.inHours} jam lalu';
+    return '${diff.inDays} hari lalu';
+  }
+}

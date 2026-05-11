@@ -1,0 +1,48 @@
+============================================
+TETANGGA APP — AKUN LOGIN
+============================================
+
+SUPER ADMIN (Full Access)
+─────────────────────────
+Email    : budimanr3101@gmail.com
+Password : [password kamu]
+Nama     : UjangRembo31
+Unit     : Blok D8 no.12
+Role     : super_admin
+Akses    : Semua fitur + kelola warga/role/tag + pengumuman + iuran
+
+ADMIN (Pak RT)
+─────────────────────────
+Email    : pakrt.admin@gmail.com
+Password : admin123
+Nama     : Pak RT Admin
+Unit     : Blok A No. 1
+Role     : admin
+Akses    : Pengumuman + iuran + kelola warga + laporan darurat
+
+SECURITY (Satpam)
+─────────────────────────
+Email    : satpam.security@gmail.com
+Password : security123
+Nama     : Pak Satpam
+Unit     : Pos Security
+Role     : security
+Akses    : Laporan darurat (tanggapi/selesaikan) + posting
+
+WARGA (Resident)
+─────────────────────────
+Email    : busari.warga@gmail.com
+Password : warga123
+Nama     : Bu Sari
+Unit     : Blok C No. 5
+Role     : resident
+Akses    : Posting + komentar + lihat pengumuman + lihat iuran
+
+============================================
+TENANT INFO
+============================================
+Nama Komunitas : Cluster Harmoni
+Kode Undangan  : HARMONI1
+Supabase URL   : https://yttyoqmgxsjnhkdiyixb.supabase.co
+
+============================================

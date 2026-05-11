@@ -1,0 +1,878 @@
+import 'dart:typed_data';
+
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:image_picker/image_picker.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
+
+import 'package:tetangga_app/core/modules/core_services.dart';
+import 'package:tetangga_app/core/modules/feature_module.dart';
+import 'package:tetangga_app/core/modules/module_notification_type.dart';
+import 'package:tetangga_app/core/modules/module_permission.dart';
+import 'package:tetangga_app/features/lainnya/kelola_warga_page.dart';
+import 'package:tetangga_app/features/lainnya/kelola_tag_page.dart';
+import 'package:tetangga_app/features/lainnya/kelola_role_page.dart';
+import 'package:tetangga_app/features/laporan_darurat/laporan_darurat_page.dart';
+import 'package:tetangga_app/features/pengumuman/bloc/announcement_list_bloc.dart';
+import 'package:tetangga_app/features/pengumuman/data/announcement_repository.dart';
+import 'package:tetangga_app/features/pengumuman/ui/announcement_list_page.dart';
+import 'package:tetangga_app/features/pengumuman/ui/create_announcement_page.dart';
+import 'package:tetangga_app/shell/theme/app_theme.dart';
+
+/// Lainnya (More) module — profile, settings, community info, logout.
+class LainnyaModule implements FeatureModule {
+  CoreServices? _services;
+
+  @override
+  String get moduleId => 'lainnya';
+
+  @override
+  String get displayName => 'Lainnya';
+
+  @override
+  String get version => '1.0.0';
+
+  @override
+  List<String> get dependencies => [];
+
+  @override
+  IconData get icon => Icons.more_horiz_outlined;
+
+  IconData get activeIcon => Icons.more_horiz;
+
+  @override
+  String get routePath => '/lainnya';
+
+  @override
+  List<ModulePermission> get permissions => const [];
+
+  @override
+  List<ModuleNotificationType> get notificationTypes => const [];
+
+  @override
+  Future<void> initialize(CoreServices services) async {
+    _services = services;
+  }
+
+  @override
+  Widget buildRoot(BuildContext context) {
+    return _LainnyaPage(services: _services!);
+  }
+
+  @override
+  Future<void> dispose() async {
+    _services = null;
+  }
+}
+
+class _LainnyaPage extends StatefulWidget {
+  final CoreServices services;
+
+  const _LainnyaPage({required this.services});
+
+  @override
+  State<_LainnyaPage> createState() => _LainnyaPageState();
+}
+
+class _LainnyaPageState extends State<_LainnyaPage> {
+  CoreServices get services => widget.services;
+  String _displayName = '';
+  String _unit = '';
+  String? _avatarUrl;
+
+  @override
+  void initState() {
+    super.initState();
+    _displayName = services.authContext.displayName;
+    _unit = services.authContext.unit;
+    _loadProfile();
+  }
+
+  Future<void> _loadProfile() async {
+    try {
+      final client = Supabase.instance.client;
+      final userId = client.auth.currentUser!.id;
+      final profile = await client
+          .from('profiles')
+          .select('display_name, unit_label, avatar_url')
+          .eq('id', userId)
+          .single();
+      if (mounted) {
+        setState(() {
+          _displayName = profile['display_name'] as String? ?? _displayName;
+          _unit = profile['unit_label'] as String? ?? _unit;
+          _avatarUrl = profile['avatar_url'] as String?;
+        });
+      }
+    } catch (_) {}
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final tenantConfig = services.tenantConfig;
+    final isAdmin = services.authContext.hasRole('admin') || services.authContext.hasRole('super_admin');
+
+    return Scaffold(
+      
+      body: SafeArea(
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.all(16),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const SizedBox(height: 8),
+              // Profile card
+              _buildProfileCard(context, _displayName, _unit, _avatarUrl),
+              const SizedBox(height: 24),
+              // Community info section
+              _sectionLabel('Komunitas'),
+              const SizedBox(height: 8),
+              _buildCommunityCard(tenantConfig.name, tenantConfig.inviteCode),
+              const SizedBox(height: 24),
+              // Account section
+              _sectionLabel('Akun'),
+              const SizedBox(height: 8),
+              _buildMenuCard([
+                _MenuItem(Icons.person_outline, 'Edit Profil', onTap: () async {
+                  await Navigator.of(context).push(
+                    MaterialPageRoute(builder: (_) => _EditProfilePage(services: services)),
+                  );
+                  _loadProfile(); // Refresh after edit
+                }),
+                _MenuItem(Icons.lock_outline, 'Ubah Password', onTap: () {
+                  _showChangePasswordSheet(context);
+                }),
+                _MenuItem(Icons.notifications_outlined, 'Notifikasi', onTap: () {}),
+              ]),
+              const SizedBox(height: 24),
+              // Admin section (only for admin/super_admin)
+              if (isAdmin) ...[
+                _sectionLabel('Admin'),
+                const SizedBox(height: 8),
+                _buildMenuCard([
+                  _MenuItem(Icons.people_outline, 'Kelola Warga', onTap: () {
+                  Navigator.of(context).push(
+                    MaterialPageRoute(builder: (_) => const KelolaWargaPage()),
+                  );
+                }),
+                  _MenuItem(Icons.shield_outlined, 'Kelola Role', onTap: () {
+                  Navigator.of(context).push(
+                    MaterialPageRoute(builder: (_) => const KelolaRolePage()),
+                  );
+                }),
+                  _MenuItem(Icons.tag, 'Kelola Tag', onTap: () {
+                  Navigator.of(context).push(
+                    MaterialPageRoute(builder: (_) => const KelolaTagPage()),
+                  );
+                }),
+                ]),
+                const SizedBox(height: 24),
+              ],
+              // Features section
+              _sectionLabel('Fitur'),
+              const SizedBox(height: 8),
+              _buildMenuCard([
+                if (isAdmin)
+                  _MenuItem(Icons.campaign_outlined, 'Pengumuman', onTap: () {
+                    Navigator.of(context).push(
+                      MaterialPageRoute(builder: (_) => _buildPengumumanPage()),
+                    );
+                  }),
+                _MenuItem(Icons.warning_amber, 'Laporan Darurat', onTap: () {
+                  final canManageReports = isAdmin || services.authContext.hasRole('security');
+                  Navigator.of(context).push(
+                    MaterialPageRoute(builder: (_) => LaporanDaruratPage(isAdmin: canManageReports)),
+                  );
+                }),
+              ]),
+              const SizedBox(height: 24),
+              // App section
+              _sectionLabel('Aplikasi'),
+              const SizedBox(height: 8),
+              _buildMenuCard([
+                _MenuItem(Icons.help_outline, 'Bantuan', onTap: () {}),
+                _MenuItem(Icons.info_outline, 'Tentang Tetangga', onTap: () {
+                  _showAboutDialog(context);
+                }),
+              ]),
+              const SizedBox(height: 24),
+              // Logout
+              _buildLogoutButton(context),
+              const SizedBox(height: 32),
+              // Version
+              const Center(
+                child: Text(
+                  'Tetangga v1.0.0',
+                  style: TextStyle(fontSize: 12, color: AppColors.textTertiary),
+                ),
+              ),
+              const SizedBox(height: 16),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _sectionLabel(String label) {
+    return Text(
+      label,
+      style: const TextStyle(
+        fontSize: 13,
+        fontWeight: FontWeight.w600,
+        color: AppColors.textSecondary,
+        letterSpacing: 0.3,
+      ),
+    );
+  }
+
+  Widget _buildProfileCard(BuildContext context, String name, String unit, String? avatarUrl) {
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: AppColors.surface,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: AppColors.border),
+      ),
+      child: Row(
+        children: [
+          // Avatar
+          Container(
+            width: 56,
+            height: 56,
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              color: AppColors.surfaceVariant,
+              image: avatarUrl != null
+                  ? DecorationImage(
+                      image: NetworkImage(avatarUrl),
+                      fit: BoxFit.cover,
+                    )
+                  : null,
+              gradient: avatarUrl == null
+                  ? LinearGradient(
+                      colors: [AppColors.primary, AppColors.primary.withValues(alpha: 0.7)],
+                    )
+                  : null,
+            ),
+            child: avatarUrl == null
+                ? Center(
+                    child: Text(
+                      name.isNotEmpty ? name[0].toUpperCase() : '?',
+                      style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w700, color: Colors.white),
+                    ),
+                  )
+                : null,
+          ),
+          const SizedBox(width: 14),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  name,
+                  style: const TextStyle(
+                    fontSize: 18,
+                    fontWeight: FontWeight.w700,
+                    color: AppColors.textPrimary,
+                  ),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  unit.isNotEmpty ? unit : 'Warga',
+                  style: const TextStyle(
+                    fontSize: 14,
+                    color: AppColors.textSecondary,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const Icon(Icons.chevron_right, color: AppColors.textTertiary),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildCommunityCard(String communityName, String inviteCode) {
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: AppColors.surface,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: AppColors.border),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Container(
+                width: 36,
+                height: 36,
+                decoration: BoxDecoration(
+                  color: AppColors.primary.withValues(alpha: 0.12),
+                  borderRadius: BorderRadius.circular(8),
+                ),
+                child: const Icon(Icons.holiday_village, size: 18, color: AppColors.primary),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      communityName,
+                      style: const TextStyle(
+                        fontSize: 15,
+                        fontWeight: FontWeight.w600,
+                        color: AppColors.textPrimary,
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    const Text(
+                      'Cluster',
+                      style: TextStyle(fontSize: 12, color: AppColors.textSecondary),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+          if (inviteCode.isNotEmpty) ...[
+            const SizedBox(height: 12),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+              decoration: BoxDecoration(
+                color: AppColors.surfaceVariant,
+                borderRadius: BorderRadius.circular(8),
+              ),
+              child: GestureDetector(
+                onTap: () {
+                  Clipboard.setData(ClipboardData(text: inviteCode));
+                  ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+                    content: Text('Kode disalin!'),
+                    behavior: SnackBarBehavior.floating,
+                    duration: Duration(seconds: 1),
+                  ));
+                },
+                behavior: HitTestBehavior.opaque,
+                child: Row(
+                  children: [
+                    const Icon(Icons.vpn_key_outlined, size: 16, color: AppColors.textSecondary),
+                    const SizedBox(width: 8),
+                    const Text(
+                      'Kode Undangan: ',
+                      style: TextStyle(fontSize: 12, color: AppColors.textSecondary),
+                    ),
+                    Text(
+                      inviteCode,
+                      style: const TextStyle(
+                        fontSize: 13,
+                        fontWeight: FontWeight.w700,
+                        color: AppColors.primary,
+                        letterSpacing: 1,
+                      ),
+                    ),
+                    const Spacer(),
+                    const Icon(Icons.copy, size: 14, color: AppColors.textTertiary),
+                  ],
+                ),
+              ),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+
+  Widget _buildMenuCard(List<_MenuItem> items) {
+    return Container(
+      decoration: BoxDecoration(
+        color: AppColors.surface,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: AppColors.border),
+      ),
+      child: Column(
+        children: items.asMap().entries.map((entry) {
+          final index = entry.key;
+          final item = entry.value;
+          final isLast = index == items.length - 1;
+
+          return GestureDetector(
+            onTap: item.onTap,
+            behavior: HitTestBehavior.opaque,
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+              decoration: BoxDecoration(
+                border: isLast
+                    ? null
+                    : const Border(bottom: BorderSide(color: AppColors.divider)),
+              ),
+              child: Row(
+                children: [
+                  Icon(item.icon, size: 20, color: AppColors.textSecondary),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Text(
+                      item.label,
+                      style: const TextStyle(
+                        fontSize: 15,
+                        fontWeight: FontWeight.w500,
+                        color: AppColors.textPrimary,
+                      ),
+                    ),
+                  ),
+                  const Icon(Icons.chevron_right, size: 18, color: AppColors.textTertiary),
+                ],
+              ),
+            ),
+          );
+        }).toList(),
+      ),
+    );
+  }
+
+  Widget _buildLogoutButton(BuildContext context) {
+    return GestureDetector(
+      onTap: () => _handleLogout(context),
+      behavior: HitTestBehavior.opaque,
+      child: Container(
+        padding: const EdgeInsets.symmetric(vertical: 14),
+        decoration: BoxDecoration(
+          color: AppColors.error.withValues(alpha: 0.08),
+          borderRadius: BorderRadius.circular(12),
+          border: Border.all(color: AppColors.error.withValues(alpha: 0.3)),
+        ),
+        child: const Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Icon(Icons.logout, size: 18, color: AppColors.error),
+            SizedBox(width: 8),
+            Text(
+              'Keluar dari Akun',
+              style: TextStyle(
+                fontSize: 15,
+                fontWeight: FontWeight.w600,
+                color: AppColors.error,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Future<void> _handleLogout(BuildContext context) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        backgroundColor: AppColors.surface,
+        title: const Text('Keluar', style: TextStyle(color: AppColors.textPrimary)),
+        content: const Text(
+          'Yakin ingin keluar dari akun?',
+          style: TextStyle(color: AppColors.textSecondary),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(false),
+            child: const Text('Batal'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(ctx).pop(true),
+            style: FilledButton.styleFrom(backgroundColor: AppColors.error),
+            child: const Text('Keluar'),
+          ),
+        ],
+      ),
+    );
+
+    if (confirmed == true && context.mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+        content: Text('Berhasil keluar'),
+        behavior: SnackBarBehavior.floating,
+        duration: Duration(seconds: 1),
+      ));
+      await Future.delayed(const Duration(milliseconds: 500));
+      await Supabase.instance.client.auth.signOut();
+    }
+  }
+
+  void _showChangePasswordSheet(BuildContext context) {
+    final passwordController = TextEditingController();
+    final confirmController = TextEditingController();
+
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: AppColors.surface,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(16)),
+      ),
+      builder: (ctx) {
+        return Padding(
+          padding: EdgeInsets.fromLTRB(16, 16, 16, MediaQuery.of(ctx).viewInsets.bottom + 16),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Center(
+                child: Container(
+                  width: 36, height: 4,
+                  decoration: BoxDecoration(color: AppColors.border, borderRadius: BorderRadius.circular(2)),
+                ),
+              ),
+              const SizedBox(height: 16),
+              const Text('Ubah Password', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700, color: AppColors.textPrimary)),
+              const SizedBox(height: 16),
+              TextField(
+                controller: passwordController,
+                obscureText: true,
+                style: const TextStyle(color: AppColors.textPrimary),
+                decoration: const InputDecoration(labelText: 'Password Baru', prefixIcon: Icon(Icons.lock_outline, size: 20)),
+              ),
+              const SizedBox(height: 12),
+              TextField(
+                controller: confirmController,
+                obscureText: true,
+                style: const TextStyle(color: AppColors.textPrimary),
+                decoration: const InputDecoration(labelText: 'Konfirmasi Password', prefixIcon: Icon(Icons.lock_outline, size: 20)),
+              ),
+              const SizedBox(height: 20),
+              FilledButton(
+                onPressed: () async {
+                  if (passwordController.text.length < 6) {
+                    ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+                      content: Text('Password minimal 6 karakter'),
+                      behavior: SnackBarBehavior.floating,
+                    ));
+                    return;
+                  }
+                  if (passwordController.text != confirmController.text) {
+                    ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+                      content: Text('Password tidak cocok'),
+                      behavior: SnackBarBehavior.floating,
+                    ));
+                    return;
+                  }
+                  try {
+                    await Supabase.instance.client.auth.updateUser(
+                      UserAttributes(password: passwordController.text),
+                    );
+                    if (ctx.mounted) {
+                      Navigator.of(ctx).pop();
+                      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+                        content: Text('Password berhasil diubah'),
+                        behavior: SnackBarBehavior.floating,
+                      ));
+                    }
+                  } catch (e) {
+                    if (ctx.mounted) {
+                      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+                        content: Text('Gagal: $e'),
+                        behavior: SnackBarBehavior.floating,
+                      ));
+                    }
+                  }
+                },
+                child: const Text('Ubah Password'),
+              ),
+            ],
+          ),
+        );
+      },
+    );
+  }
+
+  void _showAboutDialog(BuildContext context) {
+    showDialog(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        backgroundColor: AppColors.surface,
+        title: const Row(
+          children: [
+            Icon(Icons.holiday_village, color: AppColors.primary, size: 24),
+            SizedBox(width: 8),
+            Text('Tetangga', style: TextStyle(color: AppColors.textPrimary)),
+          ],
+        ),
+        content: const Text(
+          'Platform manajemen komunitas untuk warga perumahan, apartemen, dan kampung.\n\nVersi 1.0.0\n© 2025 Tetangga App',
+          style: TextStyle(color: AppColors.textSecondary, height: 1.5),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(),
+            child: const Text('Tutup'),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildPengumumanPage() {
+    final repository = AnnouncementRepository(services.supabase);
+    final isAdmin = services.authContext.hasRole('admin') ||
+        services.authContext.hasRole('super_admin');
+
+    return BlocProvider(
+      create: (_) => AnnouncementListBloc(repository: repository)
+        ..add(const LoadAnnouncementsEvent()),
+      child: Builder(
+        builder: (context) => AnnouncementListPage(
+          isAdmin: isAdmin,
+          onCreateTap: () async {
+            final result = await Navigator.of(context).push<bool>(
+              MaterialPageRoute(builder: (_) => const CreateAnnouncementPage()),
+            );
+            if (result == true && context.mounted) {
+              context.read<AnnouncementListBloc>().add(const RefreshAnnouncementsEvent());
+            }
+          },
+        ),
+      ),
+    );
+  }
+}
+
+class _MenuItem {
+  final IconData icon;
+  final String label;
+  final VoidCallback onTap;
+
+  const _MenuItem(this.icon, this.label, {required this.onTap});
+}
+
+/// Full-page edit profile with photo upload.
+class _EditProfilePage extends StatefulWidget {
+  final CoreServices services;
+  const _EditProfilePage({required this.services});
+
+  @override
+  State<_EditProfilePage> createState() => _EditProfilePageState();
+}
+
+class _EditProfilePageState extends State<_EditProfilePage> {
+  late final TextEditingController _nameController;
+  late final TextEditingController _unitController;
+  final _imagePicker = ImagePicker();
+  String? _avatarUrl;
+  Uint8List? _newAvatarBytes;
+  bool _isSaving = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _nameController = TextEditingController(text: widget.services.authContext.displayName);
+    _unitController = TextEditingController(text: widget.services.authContext.unit);
+    _loadCurrentAvatar();
+  }
+
+  Future<void> _loadCurrentAvatar() async {
+    try {
+      final client = Supabase.instance.client;
+      final userId = client.auth.currentUser!.id;
+      final profile = await client
+          .from('profiles')
+          .select('avatar_url')
+          .eq('id', userId)
+          .single();
+      if (mounted && profile['avatar_url'] != null) {
+        setState(() => _avatarUrl = profile['avatar_url'] as String);
+      }
+    } catch (_) {}
+  }
+
+  Future<void> _pickAvatar() async {
+    final image = await _imagePicker.pickImage(
+      source: ImageSource.gallery,
+      maxWidth: 512,
+      maxHeight: 512,
+      imageQuality: 85,
+    );
+    if (image != null) {
+      final bytes = await image.readAsBytes();
+      setState(() => _newAvatarBytes = bytes);
+    }
+  }
+
+  Future<void> _save() async {
+    setState(() => _isSaving = true);
+
+    try {
+      final client = Supabase.instance.client;
+      final userId = client.auth.currentUser!.id;
+
+      String? newAvatarUrl;
+
+      // Upload avatar if changed
+      if (_newAvatarBytes != null) {
+        final path = 'avatars/$userId.jpg';
+        await client.storage.from('post-images').uploadBinary(
+          path,
+          _newAvatarBytes!,
+          fileOptions: const FileOptions(upsert: true, contentType: 'image/jpeg'),
+        );
+        newAvatarUrl = client.storage.from('post-images').getPublicUrl(path);
+      }
+
+      // Update profile
+      final updates = <String, dynamic>{
+        'display_name': _nameController.text.trim(),
+        'unit_label': _unitController.text.trim(),
+      };
+      if (newAvatarUrl != null) {
+        updates['avatar_url'] = newAvatarUrl;
+      }
+
+      await client.from('profiles').update(updates).eq('id', userId);
+
+      if (mounted) {
+        Navigator.of(context).pop();
+        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+          content: Text('Profil diperbarui. Restart app untuk melihat perubahan.'),
+          behavior: SnackBarBehavior.floating,
+        ));
+      }
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+          content: Text('Gagal: $e'),
+          behavior: SnackBarBehavior.floating,
+        ));
+      }
+    } finally {
+      if (mounted) setState(() => _isSaving = false);
+    }
+  }
+
+  @override
+  void dispose() {
+    _nameController.dispose();
+    _unitController.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final name = widget.services.authContext.displayName;
+
+    return Scaffold(
+      
+      appBar: AppBar(
+        title: const Text('Edit Profil'),
+      ),
+      body: Column(
+        children: [
+          Expanded(
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.all(24),
+              child: Column(
+                children: [
+                  // Avatar with edit overlay
+                  GestureDetector(
+                    onTap: _pickAvatar,
+                    child: Stack(
+                      children: [
+                        Container(
+                          width: 96,
+                          height: 96,
+                          decoration: BoxDecoration(
+                            shape: BoxShape.circle,
+                            color: AppColors.surfaceVariant,
+                            image: _newAvatarBytes != null
+                                ? DecorationImage(
+                                    image: MemoryImage(_newAvatarBytes!),
+                                    fit: BoxFit.cover,
+                                  )
+                                : _avatarUrl != null
+                                    ? DecorationImage(
+                                        image: NetworkImage(_avatarUrl!),
+                                        fit: BoxFit.cover,
+                                      )
+                                    : null,
+                          ),
+                          child: (_newAvatarBytes == null && _avatarUrl == null)
+                              ? Center(
+                                  child: Text(
+                                    name.isNotEmpty ? name[0].toUpperCase() : '?',
+                                    style: const TextStyle(
+                                      fontSize: 36,
+                                      fontWeight: FontWeight.w700,
+                                      color: AppColors.textSecondary,
+                                    ),
+                                  ),
+                                )
+                              : null,
+                        ),
+                        Positioned(
+                          bottom: 0,
+                          right: 0,
+                          child: Container(
+                            width: 32,
+                            height: 32,
+                            decoration: BoxDecoration(
+                              color: AppColors.primary,
+                              shape: BoxShape.circle,
+                              border: Border.all(color: AppColors.background, width: 2),
+                            ),
+                            child: const Icon(Icons.camera_alt, size: 16, color: Colors.white),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  const Text(
+                    'Tap untuk ganti foto',
+                    style: TextStyle(fontSize: 12, color: AppColors.textTertiary),
+                  ),
+                  const SizedBox(height: 32),
+                  // Name field
+                  TextField(
+                    controller: _nameController,
+                    style: const TextStyle(color: AppColors.textPrimary, fontSize: 15),
+                    decoration: const InputDecoration(
+                      labelText: 'Nama Tampilan',
+                      prefixIcon: Icon(Icons.person_outline, size: 20),
+                    ),
+                  ),
+                  const SizedBox(height: 16),
+                  // Unit field
+                  TextField(
+                    controller: _unitController,
+                    style: const TextStyle(color: AppColors.textPrimary, fontSize: 15),
+                    decoration: const InputDecoration(
+                      labelText: 'Unit / Alamat',
+                      hintText: 'Blok A No. 12',
+                      prefixIcon: Icon(Icons.home_outlined, size: 20),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+          // Bottom save button
+          Padding(
+            padding: const EdgeInsets.fromLTRB(24, 12, 24, 24),
+            child: SizedBox(
+              width: double.infinity,
+              height: 48,
+              child: FilledButton(
+                onPressed: _isSaving ? null : _save,
+                child: _isSaving
+                    ? const SizedBox(
+                        width: 20,
+                        height: 20,
+                        child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
+                      )
+                    : const Text('Simpan', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600)),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
