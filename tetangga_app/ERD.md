@@ -10,10 +10,9 @@ Total tables: **21** (excluding `auth.users` managed by Supabase Auth)
 
 - **PK** = Primary Key
 - **FK** = Foreign Key
-- **UQ** = Unique Constraint
+- **UK** = Unique Key
 - `||--o{` = One-to-Many (1:N)
 - `||--||` = One-to-One (1:1)
-- `}o--o{` = Many-to-Many (M:N)
 
 ---
 
@@ -21,89 +20,59 @@ Total tables: **21** (excluding `auth.users` managed by Supabase Auth)
 
 ```mermaid
 erDiagram
-    %% ============================================================
-    %% CORE PLATFORM
-    %% ============================================================
-    auth_users ||--|| profiles : "extends"
-    auth_users ||--o{ platform_admins : "can be"
-    
-    tenants ||--o{ profiles : "has"
-    tenants ||--o{ user_roles : "has"
-    tenants ||--o{ role_definitions : "defines"
-    tenants ||--o{ device_tokens : "has"
-    tenants ||--o{ notification_preferences : "has"
-    tenants ||--o{ event_log : "logs"
-    
-    profiles ||--o{ user_roles : "assigned"
-    profiles ||--o{ device_tokens : "owns"
-    profiles ||--o{ notification_preferences : "configures"
-    
-    %% ============================================================
-    %% PAPAN WARGA
-    %% ============================================================
-    tenants ||--o{ papan_warga_posts : "contains"
-    tenants ||--o{ papan_warga_tags : "configures"
-    profiles ||--o{ papan_warga_posts : "authors"
-    papan_warga_posts ||--o{ papan_warga_comments : "has"
-    papan_warga_posts ||--o{ papan_warga_likes : "receives"
-    profiles ||--o{ papan_warga_comments : "authors"
-    profiles ||--o{ papan_warga_likes : "gives"
-    
-    %% ============================================================
-    %% PENGUMUMAN
-    %% ============================================================
-    tenants ||--o{ pengumuman_announcements : "contains"
-    profiles ||--o{ pengumuman_announcements : "authors"
-    pengumuman_announcements ||--o{ pengumuman_read_receipts : "tracked by"
-    profiles ||--o{ pengumuman_read_receipts : "reads"
-    
-    %% ============================================================
-    %% IURAN (DUES)
-    %% ============================================================
-    tenants ||--o{ iuran_categories : "defines"
-    tenants ||--o{ iuran_payments : "records"
-    tenants ||--o{ iuran_billing_periods : "schedules"
-    tenants ||--o{ iuran_reminder_config : "configures"
-    tenants ||--o{ iuran_expenditure_categories : "defines"
-    tenants ||--o{ iuran_expenditures : "logs"
-    
-    iuran_categories ||--o{ iuran_payments : "paid against"
-    iuran_categories ||--o{ iuran_billing_periods : "generates"
-    iuran_categories ||--o{ iuran_reminder_config : "reminds via"
-    profiles ||--o{ iuran_payments : "pays"
-    profiles ||--o{ iuran_payments : "recorded by"
-    iuran_expenditure_categories ||--o{ iuran_expenditures : "categorizes"
-    profiles ||--o{ iuran_expenditures : "recorded by"
-    
-    %% ============================================================
-    %% LAPORAN DARURAT
-    %% ============================================================
-    tenants ||--o{ laporan_darurat : "contains"
-    profiles ||--o{ laporan_darurat : "reports"
-    profiles ||--o{ laporan_darurat : "resolves"
-    
-    %% ============================================================
-    %% MARKETPLACE
-    %% ============================================================
-    tenants ||--o{ marketplace_items : "contains"
-    profiles ||--o{ marketplace_items : "sells"
-    
-    %% ============================================================
-    %% NOTIFICATIONS
-    %% ============================================================
-    tenants ||--o{ notifications : "belongs to"
-    profiles ||--o{ notifications : "receives"
-    
-    %% ============================================================
-    %% ACCOUNT TRANSFER
-    %% ============================================================
-    tenants ||--o{ account_transfer_log : "audits"
-    profiles ||--o{ account_transfer_log : "transferred"
-    profiles ||--o{ account_transfer_log : "performed by"
+    auth_users ||--|| profiles : extends
+    auth_users ||--o{ platform_admins : can_be
 
-    %% ============================================================
-    %% ENTITIES
-    %% ============================================================
+    tenants ||--o{ profiles : has
+    tenants ||--o{ user_roles : has
+    tenants ||--o{ role_definitions : defines
+    tenants ||--o{ device_tokens : has
+    tenants ||--o{ notification_preferences : has
+    tenants ||--o{ event_log : logs
+
+    profiles ||--o{ user_roles : assigned
+    profiles ||--o{ device_tokens : owns
+    profiles ||--o{ notification_preferences : configures
+
+    tenants ||--o{ papan_warga_posts : contains
+    tenants ||--o{ papan_warga_tags : configures
+    profiles ||--o{ papan_warga_posts : authors
+    papan_warga_posts ||--o{ papan_warga_comments : has
+    papan_warga_posts ||--o{ papan_warga_likes : receives
+    profiles ||--o{ papan_warga_comments : authors
+    profiles ||--o{ papan_warga_likes : gives
+
+    tenants ||--o{ pengumuman_announcements : contains
+    profiles ||--o{ pengumuman_announcements : authors
+    pengumuman_announcements ||--o{ pengumuman_read_receipts : tracked_by
+    profiles ||--o{ pengumuman_read_receipts : reads
+
+    tenants ||--o{ iuran_categories : defines
+    tenants ||--o{ iuran_payments : records
+    tenants ||--o{ iuran_billing_periods : schedules
+    tenants ||--o{ iuran_reminder_config : configures
+    tenants ||--o{ iuran_expenditure_categories : defines
+    tenants ||--o{ iuran_expenditures : logs
+
+    iuran_categories ||--o{ iuran_payments : paid_against
+    iuran_categories ||--o{ iuran_billing_periods : generates
+    iuran_categories ||--o{ iuran_reminder_config : reminds_via
+    profiles ||--o{ iuran_payments : pays
+    iuran_expenditure_categories ||--o{ iuran_expenditures : categorizes
+    profiles ||--o{ iuran_expenditures : records
+
+    tenants ||--o{ laporan_darurat : contains
+    profiles ||--o{ laporan_darurat : reports
+
+    tenants ||--o{ marketplace_items : contains
+    profiles ||--o{ marketplace_items : sells
+
+    tenants ||--o{ notifications : belongs_to
+    profiles ||--o{ notifications : receives
+
+    tenants ||--o{ account_transfer_log : audits
+    profiles ||--o{ account_transfer_log : transferred
+
     auth_users {
         uuid id PK
         text email
@@ -111,12 +80,12 @@ erDiagram
         jsonb app_metadata
         timestamptz created_at
     }
-    
+
     tenants {
         uuid id PK
         text name
-        text community_type "cluster|apartment|kampung"
-        text invite_code UQ
+        text community_type
+        text invite_code UK
         jsonb branding
         jsonb terminology
         jsonb structural_hierarchy
@@ -124,35 +93,37 @@ erDiagram
         jsonb settings
         timestamptz created_at
     }
-    
+
     profiles {
-        uuid id PK_FK "auth.users.id"
+        uuid id PK
         uuid tenant_id FK
         text display_name
         text phone
-        text username "nullable, UQ per tenant"
+        text username
         text unit_label
         jsonb unit_data
         text avatar_url
-        text status "pending|active|suspended"
+        text status
+        timestamptz created_at
     }
-    
+
     user_roles {
         uuid id PK
         uuid user_id FK
         uuid tenant_id FK
-        text role_name UQ "super_admin|admin|resident|custom"
+        text role_name
+        timestamptz created_at
     }
-    
+
     role_definitions {
         uuid id PK
         uuid tenant_id FK
-        text role_name UQ
+        text role_name
         text display_name
         text_array permissions
         boolean is_system
     }
-    
+
     module_catalog {
         text module_id PK
         text display_name
@@ -160,48 +131,51 @@ erDiagram
         text version
         text_array dependencies
     }
-    
+
     device_tokens {
         uuid id PK
         uuid user_id FK
         uuid tenant_id FK
-        text token UQ
-        text platform "ios|android"
+        text token
+        text platform
+        timestamptz created_at
     }
-    
+
     notification_preferences {
         uuid id PK
         uuid user_id FK
         uuid tenant_id FK
-        text module_id UQ
+        text module_id
         boolean enabled
     }
-    
+
     event_log {
         uuid id PK
         uuid tenant_id FK
         text event_type
         text source_module
         jsonb payload
+        timestamptz created_at
     }
-    
+
     platform_admins {
         uuid id PK
-        uuid user_id FK_UQ
+        uuid user_id FK
+        timestamptz created_at
     }
-    
+
     papan_warga_posts {
         uuid id PK
         uuid tenant_id FK
         uuid author_id FK
-        text content "nullable"
-        text_array images "max 3"
+        text content
+        text_array images
         text tag
         int comment_count
         int like_count
         timestamptz created_at
     }
-    
+
     papan_warga_comments {
         uuid id PK
         uuid tenant_id FK
@@ -210,16 +184,16 @@ erDiagram
         text content
         timestamptz created_at
     }
-    
+
     papan_warga_tags {
         uuid id PK
         uuid tenant_id FK
-        text name UQ
+        text name
         text display_name
         int sort_order
         boolean is_active
     }
-    
+
     papan_warga_likes {
         uuid id PK
         uuid tenant_id FK
@@ -227,7 +201,7 @@ erDiagram
         uuid user_id FK
         timestamptz created_at
     }
-    
+
     pengumuman_announcements {
         uuid id PK
         uuid tenant_id FK
@@ -235,37 +209,37 @@ erDiagram
         text title
         text body
         jsonb attachments
-        text priority "normal|important|urgent"
+        text priority
         boolean is_pinned
         int read_count
         int total_recipients
         timestamptz created_at
     }
-    
+
     pengumuman_read_receipts {
         uuid id PK
         uuid tenant_id FK
         uuid announcement_id FK
-        uuid user_id FK "UQ with announcement_id"
+        uuid user_id FK
         timestamptz read_at
     }
-    
+
     iuran_categories {
         uuid id PK
         uuid tenant_id FK
         text name
         text description
         bigint amount
-        text frequency "monthly|quarterly|annual|one-time"
+        text frequency
         jsonb unit_type_amounts
         boolean is_active
     }
-    
+
     iuran_payments {
         uuid id PK
         uuid tenant_id FK
         uuid resident_id FK
-        uuid category_id FK "UQ with resident_id, period_start"
+        uuid category_id FK
         bigint amount
         date period_start
         date period_end
@@ -273,32 +247,32 @@ erDiagram
         text proof_image_url
         uuid recorded_by FK
     }
-    
+
     iuran_billing_periods {
         uuid id PK
         uuid tenant_id FK
-        uuid category_id FK "UQ with period_start"
+        uuid category_id FK
         date period_start
         date period_end
         date due_date
     }
-    
+
     iuran_reminder_config {
         uuid id PK
         uuid tenant_id FK
-        uuid category_id FK_UQ
+        uuid category_id FK
         boolean auto_remind
-        int remind_day_of_month "1-28"
+        int remind_day_of_month
     }
-    
+
     iuran_expenditure_categories {
         uuid id PK
         uuid tenant_id FK
-        text name UQ
+        text name
         text description
         boolean is_active
     }
-    
+
     iuran_expenditures {
         uuid id PK
         uuid tenant_id FK
@@ -309,20 +283,20 @@ erDiagram
         text proof_image_url
         uuid recorded_by FK
     }
-    
+
     laporan_darurat {
         uuid id PK
         uuid tenant_id FK
         uuid reporter_id FK
-        text category "kebakaran|pencurian|banjir|kecelakaan|mencurigakan|lainnya"
+        text category
         text description
         text_array images
         text location_text
-        text status "dilaporkan|diproses|selesai"
+        text status
         uuid resolved_by FK
         timestamptz resolved_at
     }
-    
+
     marketplace_items {
         uuid id PK
         uuid tenant_id FK
@@ -331,24 +305,24 @@ erDiagram
         text description
         bigint price
         text_array images
-        text category "elektronik|furniture|pakaian|mainan|dapur|otomotif|lainnya"
-        text condition "baru|seperti_baru|bekas_bagus|bekas"
-        text status "tersedia|dipesan|terjual"
+        text category
+        text condition
+        text status
         text whatsapp_number
     }
-    
+
     notifications {
         uuid id PK
         uuid tenant_id FK
         uuid recipient_id FK
-        text type "comment|announcement|report|iuran_reminder|like"
+        text type
         text title
         text body
         jsonb data
         boolean is_read
         timestamptz created_at
     }
-    
+
     account_transfer_log {
         uuid id PK
         uuid tenant_id FK
@@ -364,7 +338,7 @@ erDiagram
 
 ## Grouped by Module
 
-### 1. Core Platform (9 tables)
+### 1. Core Platform (10 tables)
 
 | Table | Purpose |
 |-------|---------|
@@ -422,6 +396,81 @@ erDiagram
 
 ---
 
+## Field Constraints & Enums
+
+Karena Mermaid ERD tidak support comment dengan karakter khusus, berikut detail constraint yang tidak ada di diagram:
+
+### `tenants`
+- `community_type` enum: `cluster | apartment | kampung`
+- `invite_code` UNIQUE
+
+### `profiles`
+- `id` PK + FK ke `auth.users(id)` ON DELETE CASCADE
+- `username` nullable, UNIQUE per tenant
+- `status` enum: `pending | active | suspended`
+
+### `user_roles`
+- UNIQUE: `(user_id, tenant_id, role_name)`
+
+### `role_definitions`
+- UNIQUE: `(tenant_id, role_name)`
+
+### `device_tokens`
+- `platform` enum: `ios | android`
+- UNIQUE: `(user_id, token)`
+
+### `notification_preferences`
+- UNIQUE: `(user_id, module_id)`
+
+### `platform_admins`
+- UNIQUE: `user_id`
+
+### `papan_warga_posts`
+- `images` max 3 entries
+- CHECK: `content IS NOT NULL OR array_length(images, 1) > 0`
+
+### `papan_warga_tags`
+- UNIQUE: `(tenant_id, name)`
+
+### `papan_warga_likes`
+- UNIQUE: `(post_id, user_id)`
+
+### `pengumuman_announcements`
+- `priority` enum: `normal | important | urgent`
+
+### `pengumuman_read_receipts`
+- UNIQUE: `(announcement_id, user_id)`
+
+### `iuran_categories`
+- `frequency` enum: `monthly | quarterly | annual | one-time`
+
+### `iuran_payments`
+- UNIQUE: `(tenant_id, resident_id, category_id, period_start)` (prevents duplicate payments)
+
+### `iuran_billing_periods`
+- UNIQUE: `(tenant_id, category_id, period_start)`
+
+### `iuran_reminder_config`
+- UNIQUE: `(tenant_id, category_id)`
+- CHECK: `remind_day_of_month BETWEEN 1 AND 28`
+
+### `iuran_expenditure_categories`
+- UNIQUE: `(tenant_id, name)`
+
+### `laporan_darurat`
+- `category` enum: `kebakaran | pencurian | banjir | kecelakaan | mencurigakan | lainnya`
+- `status` enum: `dilaporkan | diproses | selesai`
+
+### `marketplace_items`
+- `category` enum: `elektronik | furniture | pakaian | mainan | dapur | otomotif | lainnya`
+- `condition` enum: `baru | seperti_baru | bekas_bagus | bekas`
+- `status` enum: `tersedia | dipesan | terjual`
+
+### `notifications`
+- `type` values: `comment | announcement | report | iuran_reminder | like`
+
+---
+
 ## Multi-Tenancy Strategy
 
 Setiap tabel (kecuali `module_catalog` dan `platform_admins`) memiliki kolom **`tenant_id`** sebagai foreign key ke `tenants.id`.
@@ -430,24 +479,24 @@ Row-Level Security (RLS) diaktifkan di semua tabel dengan helper function:
 
 ```sql
 -- Extract tenant_id from JWT claims
-CREATE OR REPLACE FUNCTION get_tenant_id() 
+CREATE OR REPLACE FUNCTION get_tenant_id()
 RETURNS UUID AS $$
   SELECT (auth.jwt() ->> 'tenant_id')::UUID;
 $$ LANGUAGE sql STABLE;
 
 -- Check if user has specific role
-CREATE OR REPLACE FUNCTION has_role(required_role TEXT) 
+CREATE OR REPLACE FUNCTION has_role(required_role TEXT)
 RETURNS BOOLEAN AS $$
   SELECT EXISTS (
     SELECT 1 FROM user_roles
-    WHERE user_id = auth.uid() 
+    WHERE user_id = auth.uid()
       AND tenant_id = get_tenant_id()
       AND role_name = required_role
   );
 $$ LANGUAGE sql STABLE;
 
 -- Check if user is platform admin (bypass tenant scoping)
-CREATE OR REPLACE FUNCTION is_platform_admin() 
+CREATE OR REPLACE FUNCTION is_platform_admin()
 RETURNS BOOLEAN AS $$
   SELECT EXISTS (
     SELECT 1 FROM platform_admins WHERE user_id = auth.uid()
@@ -477,7 +526,7 @@ CREATE POLICY "Users can view own tenant data"
 
 5. **Soft deletes tidak digunakan** — instead, pakai `is_active` boolean flag untuk tags/categories yang perlu preserved history (e.g., tags yang dipakai post lama tidak boleh hilang).
 
-6. **Denormalized counters** — `comment_count`, `like_count`, `read_count`, `total_recipients` disimpan di parent row untuk fast reads, di-update via application logic (atau trigger).
+6. **Denormalized counters** — `comment_count`, `like_count`, `read_count`, `total_recipients` disimpan di parent row untuk fast reads, di-update via application logic atau trigger.
 
 7. **Historical immutability** — `iuran_payments` tidak reference amount dari category current, tapi snapshot amount saat pembayaran. Perubahan kategori tidak affect historical records.
 
