@@ -555,7 +555,7 @@ This plan implements the Tetangga App — a modular, multi-tenant community mana
   - Ask the user if questions arise
 
 - [-] 20. Admin Panel — Project Setup
-  - [ ] 20.1 Initialize Next.js admin panel project
+  - [x] 20.1 Initialize Next.js admin panel project
     - Create `admin-panel/` directory at project root
     - Initialize Next.js 14 project with App Router, TypeScript, Tailwind CSS
     - Add dependencies: `@supabase/supabase-js`, `@supabase/ssr`, `tailwindcss`, `@headlessui/react`, `@heroicons/react`, `react-hook-form`, `zod`
@@ -563,21 +563,21 @@ This plan implements the Tetangga App — a modular, multi-tenant community mana
     - Set up project structure: `src/app/`, `src/components/`, `src/lib/`, `src/types/`
     - _Requirements: K1.1, K1.4_
 
-  - [ ] 20.2 Implement Supabase client and auth middleware
+  - [x] 20.2 Implement Supabase client and auth middleware
     - Create `src/lib/supabase/client.ts` for browser-side Supabase client
     - Create `src/lib/supabase/server.ts` for server-side Supabase client (using cookies)
     - Create `src/middleware.ts` for auth session refresh and route protection
     - Implement auth guard: redirect to login if no session, redirect to dashboard if not admin/super_admin
     - _Requirements: K1.2, K1.3_
 
-  - [ ] 20.3 Implement admin login page
+  - [x] 20.3 Implement admin login page
     - Create `src/app/login/page.tsx` with phone/username + password login form
     - Implement credential-based login flow using Supabase Auth (no OTP)
     - After login, verify user has admin/super_admin role; reject if resident-only
     - Redirect to dashboard on successful admin login
     - _Requirements: K1.2, K1.3_
 
-  - [ ] 20.4 Implement root layout and navigation
+  - [x] 20.4 Implement root layout and navigation
     - Create `src/app/layout.tsx` with responsive sidebar navigation (desktop) and hamburger menu (tablet)
     - Navigation items: Dashboard, Residents, Announcements, Iuran, Modules, Tags, Settings
     - Conditionally show "Platform" section for platform super admins
@@ -585,65 +585,65 @@ This plan implements the Tetangga App — a modular, multi-tenant community mana
     - _Requirements: K1.1_
 
 - [ ] 21. Admin Panel — Dashboard & Resident Management
-  - [ ] 21.1 Implement dashboard page
+  - [x] 21.1 Implement dashboard page
     - Create `src/app/page.tsx` (dashboard) with statistics cards: total residents (active/pending/suspended), posts this month, unread announcement %, dues collection rate
     - Implement recent activity feed (latest posts, registrations, payments)
     - Use Supabase realtime or polling (30s interval) for near real-time updates
     - _Requirements: K6.1, K6.2, K6.3_
 
-  - [ ] 21.2 Implement resident list and management
+  - [x] 21.2 Implement resident list and management
     - Create `src/app/residents/page.tsx` with sortable/filterable resident table
     - Display: name, unit, status (active/pending/suspended), roles, joined date
     - Implement status filter tabs: All, Active, Pending, Suspended
     - _Requirements: K2.1_
 
-  - [ ] 21.3 Implement pending resident approval flow
+  - [x] 21.3 Implement pending resident approval flow
     - Add approve/reject actions for pending residents
     - On approve: update status to 'active', grant module access
     - On reject: update status to 'rejected'
     - Show pending count badge in navigation
     - _Requirements: K2.2, K2.3, K2.4_
 
-  - [ ] 21.4 Implement role assignment and account suspension
+  - [x] 21.4 Implement role assignment and account suspension
     - Create role assignment dialog: select from tenant's role_definitions
     - Implement suspend/reactivate actions with confirmation dialog
     - Enforce: cannot remove last super_admin, cannot suspend self
     - _Requirements: K2.5, K2.6_
 
 - [ ] 22. Admin Panel — Announcements & Modules
-  - [ ] 22.1 Implement announcement management
+  - [x] 22.1 Implement announcement management
     - Create `src/app/announcements/page.tsx` with announcement list (pinned first, then chronological)
     - Create `src/app/announcements/new/page.tsx` with creation form: title, body (rich text), attachments, priority
     - Implement pin/unpin toggle and delete actions
     - Show read count/percentage and unread resident list per announcement
     - _Requirements: K4.1, K4.2, K4.3, K4.4_
 
-  - [ ] 22.2 Implement module management
+  - [x] 22.2 Implement module management
     - Create `src/app/modules/page.tsx` showing all available modules with toggle switches
     - Display module: name, description, current status (active/inactive), dependencies
     - Implement enable/disable with dependency validation warning
     - _Requirements: K3.1, K3.2, K3.3, K3.4_
 
-  - [ ] 22.3 Implement tag configuration
+  - [x] 22.3 Implement tag configuration
     - Create `src/app/tags/page.tsx` with drag-and-drop reorderable tag list
     - Implement: add new tag, rename tag, deactivate tag (with warning about existing posts)
     - Show post count per tag for context
     - _Requirements: M1.1, M1.2, M1.3_
 
 - [ ] 23. Admin Panel — Iuran & Expenditure Management
-  - [ ] 23.1 Implement dues category management
+  - [x] 23.1 Implement dues category management
     - Create `src/app/iuran/categories/page.tsx` with category CRUD
     - Support: name, amount, frequency, description, unit_type_amounts, active/inactive
     - _Requirements: K5.1_
 
-  - [ ] 23.2 Implement payment recording (individual and bulk)
+  - [x] 23.2 Implement payment recording (individual and bulk)
     - Create `src/app/iuran/payments/page.tsx` with payment recording form
     - Implement individual payment: select resident, category, period, amount, proof image
     - Implement bulk payment: select multiple residents, same category/period, batch insert
     - Display per-unit payment matrix (paid/unpaid grid)
     - _Requirements: K5.2, K5.3_
 
-  - [ ] 23.3 Implement expenditure management
+  - [x] 23.3 Implement expenditure management
     - Create `src/app/iuran/expenditures/page.tsx` with expenditure list and creation form
     - Implement: log expenditure (category, amount, description, date, proof image)
     - Display expenditure history with category/date filters
@@ -651,20 +651,20 @@ This plan implements the Tetangga App — a modular, multi-tenant community mana
     - _Requirements: K5.4, K5.5, N1.1, N4.1, N4.2_
 
 - [ ] 24. Admin Panel — Settings & Platform Management
-  - [ ] 24.1 Implement tenant settings page
+  - [x] 24.1 Implement tenant settings page
     - Create `src/app/settings/page.tsx` with settings form
     - Configurable: admin approval required, notification defaults, branding (color picker, logo upload), terminology mappings
     - Implement branding preview before save
     - Display and manage invite code (show, regenerate, disable)
     - _Requirements: L4.1, L4.2, L4.3, L3.1, L3.2, L3.3_
 
-  - [ ] 24.2 Implement platform tenant management (super admin only)
+  - [x] 24.2 Implement platform tenant management (super admin only)
     - Create `src/app/platform/tenants/page.tsx` with tenant list (all tenants)
     - Display: tenant name, type, resident count, created date, status
     - Gate access: only visible to platform super admins
     - _Requirements: L1.2, L1.3_
 
-  - [ ] 24.3 Implement tenant creation wizard
+  - [x] 24.3 Implement tenant creation wizard
     - Create `src/app/platform/tenants/new/page.tsx` with multi-step wizard
     - Step 1: Community name and type selection
     - Step 2: Initial admin phone number and name
@@ -672,19 +672,19 @@ This plan implements the Tetangga App — a modular, multi-tenant community mana
     - On submit: create tenant, seed defaults, create initial admin, display invite code
     - _Requirements: L2.1, L2.2, L2.3, L2.4, L2.5_
 
-  - [ ] 24.4 Implement account transfer
+  - [x] 24.4 Implement account transfer
     - Add "Transfer Account" action to resident detail page
     - Implement transfer dialog: enter new phone number, confirmation step
     - On confirm: update phone, revoke sessions, log audit entry
     - _Requirements: O1.1, O1.2, O1.3, O1.4, O1.5_
 
-  - [ ] 24.5 Implement transfer audit log view
+  - [x] 24.5 Implement transfer audit log view
     - Create `src/app/platform/transfers/page.tsx` (or section in settings for tenant super_admins)
     - Display: resident name, old phone (masked), new phone (masked), admin who performed, timestamp
     - _Requirements: O2.1, O2.2_
 
 - [ ] 25. Admin Panel — Testing & Deployment
-  - [ ] 25.1 Write admin panel component tests
+  - [x] 25.1 Write admin panel component tests
     - Test auth guard: non-admin users redirected
     - Test resident approval flow: pending → active/rejected
     - Test payment recording: individual and bulk
@@ -692,14 +692,14 @@ This plan implements the Tetangga App — a modular, multi-tenant community mana
     - Use React Testing Library + Jest/Vitest
     - _Requirements: K1.3, K2.2, K2.3, K3.4_
 
-  - [ ] 25.2 Configure Vercel deployment
+  - [x] 25.2 Configure Vercel deployment
     - Create `vercel.json` with environment variable references
     - Configure build settings for Next.js
     - Set up environment variables in Vercel: NEXT_PUBLIC_SUPABASE_URL, NEXT_PUBLIC_SUPABASE_ANON_KEY
     - Configure custom domain (if applicable)
     - Test deployment with staging Supabase instance
 
-  - [ ] 25.3 Implement responsive design verification
+  - [x] 25.3 Implement responsive design verification
     - Verify all pages render correctly on tablet (768px+) and desktop (1024px+)
     - Test navigation collapse/expand on different breakpoints
     - Ensure forms and tables are usable on tablet screens
