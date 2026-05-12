@@ -13,7 +13,6 @@ import 'package:tetangga_app/core/modules/module_permission.dart';
 import 'package:tetangga_app/features/lainnya/kelola_warga_page.dart';
 import 'package:tetangga_app/features/lainnya/kelola_tag_page.dart';
 import 'package:tetangga_app/features/lainnya/kelola_role_page.dart';
-import 'package:tetangga_app/features/laporan_darurat/laporan_darurat_page.dart';
 import 'package:tetangga_app/features/pengumuman/bloc/announcement_list_bloc.dart';
 import 'package:tetangga_app/features/pengumuman/data/announcement_repository.dart';
 import 'package:tetangga_app/features/pengumuman/ui/announcement_list_page.dart';
@@ -179,12 +178,6 @@ class _LainnyaPageState extends State<_LainnyaPage> {
                       MaterialPageRoute(builder: (_) => _buildPengumumanPage()),
                     );
                   }),
-                _MenuItem(Icons.warning_amber, 'Laporan Darurat', onTap: () {
-                  final canManageReports = isAdmin || services.authContext.hasRole('security');
-                  Navigator.of(context).push(
-                    MaterialPageRoute(builder: (_) => LaporanDaruratPage(isAdmin: canManageReports)),
-                  );
-                }),
               ]),
               const SizedBox(height: 24),
               // App section

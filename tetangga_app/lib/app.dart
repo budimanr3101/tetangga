@@ -95,6 +95,8 @@ class _TetanggaProductionAppState extends State<TetanggaProductionApp> {
       for (final moduleId in tenantConfig.activeModuleIds) {
         await _moduleRegistry.activateModule(moduleId, coreServices);
       }
+      // Always activate 'lainnya' (admin/settings menu) regardless of config
+      await _moduleRegistry.activateModule('lainnya', coreServices);
 
       _router = createAppRouter(
         authBloc: _authBloc,
