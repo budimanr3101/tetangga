@@ -129,3 +129,19 @@ class CommentAddedEvent extends AppEvent {
   @override
   List<Object?> get props => [...super.props, commentId, parentId, authorId];
 }
+
+/// Published when the tenant configuration is updated (e.g., name, branding, settings).
+/// Mobile app should reload tenant config when this event is received.
+class TenantConfigChangedEvent extends AppEvent {
+  @override
+  String get eventType => 'tenant_config_changed';
+
+  @override
+  String get sourceModule => 'core_platform';
+
+  TenantConfigChangedEvent({
+    required super.tenantId,
+    super.timestamp,
+    super.payload,
+  });
+}

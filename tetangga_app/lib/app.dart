@@ -9,6 +9,7 @@ import 'package:tetangga_app/app_initializer.dart';
 import 'package:tetangga_app/core/auth/auth_session.dart';
 import 'package:tetangga_app/core/auth/bloc/auth_bloc.dart';
 import 'package:tetangga_app/core/auth/bloc/auth_state.dart';
+import 'package:tetangga_app/core/events/app_event.dart';
 import 'package:tetangga_app/core/modules/core_services.dart';
 import 'package:tetangga_app/core/modules/module_registry.dart';
 import 'package:tetangga_app/core/tenant/tenant_config.dart';
@@ -47,6 +48,7 @@ class _TetanggaProductionAppState extends State<TetanggaProductionApp> {
   TenantConfig? _tenantConfig;
   GoRouter? _router;
   StreamSubscription? _authSubscription;
+  StreamSubscription? _tenantConfigSubscription;
 
   /// Tracks the overall app state.
   _AppPhase _phase = _AppPhase.loading;
@@ -100,6 +102,11 @@ class _TetanggaProductionAppState extends State<TetanggaProductionApp> {
         tenantConfig: tenantConfig,
       );
 
+      // Listen for tenant config changes via realtime
+      _tenantConfigSubscription?.cancel();
+      _tenantConfigSubscription = coreServices.eventBus
+          .on<TenantConfigChangedEvent>((_) => _reloadTenantConfig());
+
       if (mounted) {
         setState(() {
           _coreServices = coreServices;
@@ -113,6 +120,30 @@ class _TetanggaProductionAppState extends State<TetanggaProductionApp> {
       if (mounted) {
         setState(() => _phase = _AppPhase.unauthenticated);
       }
+    }
+  }
+
+  /// Reload tenant config from Supabase when it changes via realtime.
+  Future<void> _reloadTenantConfig() async {
+    if (_coreServices == null || _tenantConfig == null) return;
+
+    try {
+      final tenantRepository = widget.initializer.supabaseClient;
+      final response = await tenantRepository
+          .from('tenants')
+          .select()
+          .eq('id', _tenantConfig!.id)
+          .single();
+
+      final newConfig = TenantConfig.fromJson(response);
+
+      if (mounted && newConfig != _tenantConfig) {
+        setState(() {
+          _tenantConfig = newConfig;
+        });
+      }
+    } catch (e) {
+      debugPrint('Failed to reload tenant config: $e');
     }
   }
 
@@ -130,6 +161,7 @@ class _TetanggaProductionAppState extends State<TetanggaProductionApp> {
   @override
   void dispose() {
     _authSubscription?.cancel();
+    _tenantConfigSubscription?.cancel();
     _authBloc.close();
     _coreServices?.eventBus.dispose();
     super.dispose();

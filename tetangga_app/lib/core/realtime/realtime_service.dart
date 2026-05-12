@@ -17,6 +17,7 @@ class RealtimeService {
   RealtimeChannel? _postsChannel;
   RealtimeChannel? _announcementsChannel;
   RealtimeChannel? _paymentsChannel;
+  RealtimeChannel? _tenantChannel;
 
   RealtimeService({
     required SupabaseClient client,
@@ -30,12 +31,14 @@ class RealtimeService {
   /// - `papan_warga_posts` → publishes [PostCreatedEvent]
   /// - `pengumuman_announcements` → publishes [AnnouncementPublishedEvent]
   /// - `iuran_payments` → publishes [PaymentRecordedEvent]
+  /// - `tenants` → publishes [TenantConfigChangedEvent]
   ///
   /// All subscriptions are filtered by [tenantId].
   void subscribe(String tenantId) {
     _subscribeToPosts(tenantId);
     _subscribeToAnnouncements(tenantId);
     _subscribeToPayments(tenantId);
+    _subscribeToTenantChanges(tenantId);
   }
 
   void _subscribeToPosts(String tenantId) {
@@ -151,6 +154,38 @@ class RealtimeService {
     ));
   }
 
+  void _subscribeToTenantChanges(String tenantId) {
+    _tenantChannel = _client
+        .channel('tenants_$tenantId')
+        .onPostgresChanges(
+          event: PostgresChangeEvent.update,
+          schema: 'public',
+          table: 'tenants',
+          filter: PostgresChangeFilter(
+            type: PostgresChangeFilterType.eq,
+            column: 'id',
+            value: tenantId,
+          ),
+          callback: (payload) {
+            _handleTenantChange(payload, tenantId);
+          },
+        )
+        .subscribe((status, [error]) {
+      developer.log(
+        'Tenant channel status: $status',
+        name: 'RealtimeService',
+        error: error,
+      );
+    });
+  }
+
+  void _handleTenantChange(PostgresChangePayload payload, String tenantId) {
+    final newRecord = payload.newRecord;
+    if (newRecord.isEmpty) return;
+
+    _eventBus.publish(TenantConfigChangedEvent(tenantId: tenantId));
+  }
+
   /// Remove all realtime subscriptions.
   void unsubscribe() {
     if (_postsChannel != null) {
@@ -164,6 +199,10 @@ class RealtimeService {
     if (_paymentsChannel != null) {
       _client.removeChannel(_paymentsChannel!);
       _paymentsChannel = null;
+    }
+    if (_tenantChannel != null) {
+      _client.removeChannel(_tenantChannel!);
+      _tenantChannel = null;
     }
   }
 

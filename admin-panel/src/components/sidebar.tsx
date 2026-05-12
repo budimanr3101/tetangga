@@ -1,8 +1,9 @@
 'use client';
 
 import Link from 'next/link';
-import { usePathname } from 'next/navigation';
+import { usePathname, useRouter } from 'next/navigation';
 import { useState } from 'react';
+import { createClient } from '@/lib/supabase/client';
 import {
   HomeIcon,
   UsersIcon,
@@ -15,6 +16,7 @@ import {
   ArrowsRightLeftIcon,
   Bars3Icon,
   XMarkIcon,
+  ArrowRightOnRectangleIcon,
 } from '@heroicons/react/24/outline';
 
 const NAV_ITEMS = [
@@ -39,6 +41,7 @@ interface SidebarProps {
 
 export function Sidebar({ isPlatformAdmin = false, tenantName = 'Komunitas' }: SidebarProps) {
   const pathname = usePathname();
+  const router = useRouter();
   const [mobileOpen, setMobileOpen] = useState(false);
 
   const isActive = (href: string) => {
@@ -46,6 +49,12 @@ export function Sidebar({ isPlatformAdmin = false, tenantName = 'Komunitas' }: S
     return pathname.startsWith(href);
   };
 
+  async function handleLogout() {
+    const supabase = createClient();
+    await supabase.auth.signOut();
+    router.push('/login');
+    router.refresh();
+  }
   const navContent = (
     <>
       {/* Header */}
@@ -106,6 +115,17 @@ export function Sidebar({ isPlatformAdmin = false, tenantName = 'Komunitas' }: S
           </>
         )}
       </nav>
+
+      {/* Logout button */}
+      <div className="px-3 py-4 border-t border-[#E5E7EB]">
+        <button
+          onClick={handleLogout}
+          className="flex items-center gap-3 px-3 py-2.5 rounded-btn text-sm font-medium text-[#6B7280] hover:bg-red-50 hover:text-error transition-colors w-full"
+        >
+          <ArrowRightOnRectangleIcon className="w-5 h-5 flex-shrink-0" />
+          Keluar
+        </button>
+      </div>
     </>
   );
 

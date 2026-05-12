@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 
 // Mock server supabase and next/cache
-const mockUpdate = vi.fn().mockReturnValue({ error: null });
+const mockUpdate = vi.fn().mockReturnValue({ error: null }); // eslint-disable-line @typescript-eslint/no-unused-vars
 const mockEq = vi.fn().mockReturnValue({ error: null });
 const mockSelect = vi.fn().mockReturnValue({ eq: vi.fn().mockReturnValue({ single: vi.fn().mockResolvedValue({ data: { tenant_id: 'tenant-1' } }) }) });
 const mockFrom = vi.fn().mockReturnValue({

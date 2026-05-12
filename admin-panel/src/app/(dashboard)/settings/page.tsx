@@ -53,18 +53,24 @@ export default function SettingsPage() {
     setMessage('');
 
     const supabase = createClient();
-    const { error } = await supabase
+    const { data: updated, error } = await supabase
       .from('tenants')
       .update({
         name: form.name,
         branding: { ...tenant.branding, primary_color: form.primaryColor },
         settings: { ...tenant.settings, require_admin_approval: form.requireApproval },
+        updated_at: new Date().toISOString(),
       })
-      .eq('id', tenant.id);
+      .eq('id', tenant.id)
+      .select('name')
+      .single();
 
     if (error) {
       setMessage(`Gagal menyimpan: ${error.message}`);
+    } else if (!updated) {
+      setMessage('Gagal: tidak ada data yang berubah. Kemungkinan akses ditolak oleh RLS.');
     } else {
+      setTenant({ ...tenant, name: form.name, branding: { ...tenant.branding, primary_color: form.primaryColor }, settings: { ...tenant.settings, require_admin_approval: form.requireApproval } });
       setMessage('Pengaturan berhasil disimpan');
     }
     setSaving(false);
