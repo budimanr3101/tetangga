@@ -71,17 +71,61 @@ class PostRepository {
     await _client.from('papan_warga_posts').delete().eq('id', postId);
   }
 
-  /// Full-text search with optional tag filter.
+  /// Search posts by content with optional tag filter.
   ///
-  /// Uses PostgreSQL full-text search via Supabase RPC.
+  /// Uses ILIKE for reliable substring matching (works with names,
+  /// abbreviations, and words not in the Indonesian dictionary).
   Future<List<PostModel>> searchPosts(String query, {String? tag}) async {
-    final response = await _client.rpc('search_papan_warga_posts', params: {
-      'search_query': query,
-      'filter_tag': tag,
-    });
+    // Text search on content
+    if (query.isNotEmpty) {
+      var request = _client
+          .from('papan_warga_posts')
+          .select('*, profiles!author_id(display_name, unit_label, avatar_url)')
+          .ilike('content', '%$query%');
 
-    return (response as List<dynamic>)
-        .map((json) => PostModel.fromJson(json as Map<String, dynamic>))
-        .toList();
+      if (tag != null && tag.isNotEmpty) {
+        request = _client
+            .from('papan_warga_posts')
+            .select('*, profiles!author_id(display_name, unit_label, avatar_url)')
+            .ilike('content', '%$query%')
+            .eq('tag', tag);
+      }
+
+      final response = await request
+          .order('created_at', ascending: false)
+          .limit(50);
+
+      final results = (response as List<dynamic>).map((json) {
+        final row = json as Map<String, dynamic>;
+        final profile = row['profiles'] as Map<String, dynamic>?;
+        row['author_name'] = profile?['display_name'] ?? 'Anonim';
+        row['author_unit'] = profile?['unit_label'] ?? '';
+        row['author_avatar_url'] = profile?['avatar_url'];
+        return PostModel.fromJson(row);
+      }).toList();
+
+      return results;
+    }
+
+    // Tag-only filter (no text query)
+    if (query.isEmpty && tag != null && tag.isNotEmpty) {
+      final response = await _client
+          .from('papan_warga_posts')
+          .select('*, profiles!author_id(display_name, unit_label, avatar_url)')
+          .eq('tag', tag)
+          .order('created_at', ascending: false)
+          .limit(50);
+
+      return (response as List<dynamic>).map((json) {
+        final row = json as Map<String, dynamic>;
+        final profile = row['profiles'] as Map<String, dynamic>?;
+        row['author_name'] = profile?['display_name'] ?? 'Anonim';
+        row['author_unit'] = profile?['unit_label'] ?? '';
+        row['author_avatar_url'] = profile?['avatar_url'];
+        return PostModel.fromJson(row);
+      }).toList();
+    }
+
+    return [];
   }
 }

@@ -11,6 +11,7 @@ import 'package:tetangga_app/features/papan_warga/bloc/timeline_bloc.dart';
 import 'package:tetangga_app/features/papan_warga/data/post_repository.dart';
 import 'package:tetangga_app/features/papan_warga/ui/create_post_page.dart';
 import 'package:tetangga_app/features/papan_warga/ui/post_detail_page.dart';
+import 'package:tetangga_app/features/papan_warga/ui/search_page.dart';
 import 'package:tetangga_app/features/papan_warga/ui/timeline_page.dart';
 import 'package:tetangga_app/features/notifications/notification_center_page.dart';
 import 'package:tetangga_app/shell/theme/app_theme.dart';
@@ -218,7 +219,16 @@ class _BerandaPageState extends State<_BerandaPage> {
             ),
             toolbarHeight: 64,
             actions: [
-              IconButton(icon: const Icon(Icons.search_outlined), onPressed: () {}),
+              IconButton(
+                icon: const Icon(Icons.search_outlined),
+                onPressed: () {
+                  Navigator.of(context).push(
+                    MaterialPageRoute(
+                      builder: (_) => SearchPage(availableTags: _availableTags),
+                    ),
+                  );
+                },
+              ),
               Stack(
                 children: [
                   IconButton(
