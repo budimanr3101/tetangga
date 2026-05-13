@@ -72,5 +72,7 @@
 	<string>Tetangga membutuhkan akses galeri foto untuk melampirkan gambar ke postingan dan laporan.</string>
 	<key>NSMicrophoneUsageDescription</key>
 	<string>Tetangga membutuhkan akses mikrofon untuk merekam video.</string>
+	<key>NSFaceIDUsageDescription</key>
+	<string>Tetangga menggunakan Face ID untuk login cepat dan aman ke akun Anda.</string>
 </dict>
 </plist>
