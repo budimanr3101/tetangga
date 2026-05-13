@@ -8,6 +8,8 @@ import {
   ChatBubbleLeftRightIcon,
   MegaphoneIcon,
   BanknotesIcon,
+  ArrowTrendingUpIcon,
+  ArrowTrendingDownIcon,
 } from '@heroicons/react/24/outline';
 
 interface DailyActivity {
@@ -48,7 +50,7 @@ export default function DashboardPage() {
 
   useEffect(() => {
     loadDashboardData();
-    const interval = setInterval(loadDashboardData, 30000); // Poll every 30s
+    const interval = setInterval(loadDashboardData, 30000);
     return () => clearInterval(interval);
   }, []);
 
@@ -56,7 +58,6 @@ export default function DashboardPage() {
     const supabase = createClient();
 
     try {
-      // Total residents by status
       const { data: profiles } = await supabase
         .from('profiles')
         .select('status');
@@ -65,7 +66,6 @@ export default function DashboardPage() {
       const pending = profiles?.filter(p => p.status === 'pending').length ?? 0;
       const suspended = profiles?.filter(p => p.status === 'suspended').length ?? 0;
 
-      // Posts this month
       const startOfMonth = new Date();
       startOfMonth.setDate(1);
       startOfMonth.setHours(0, 0, 0, 0);
@@ -75,7 +75,6 @@ export default function DashboardPage() {
         .select('*', { count: 'exact', head: true })
         .gte('created_at', startOfMonth.toISOString());
 
-      // Announcement read rate (latest 5 announcements avg)
       const { data: announcements } = await supabase
         .from('pengumuman_announcements')
         .select('read_count, total_recipients')
@@ -89,7 +88,6 @@ export default function DashboardPage() {
         readRate = totalRecipients > 0 ? Math.round((totalRead / totalRecipients) * 100) : 0;
       }
 
-      // Dues collection rate (current month)
       const { count: totalPaymentsExpected } = await supabase
         .from('iuran_categories')
         .select('*', { count: 'exact', head: true })
@@ -119,10 +117,8 @@ export default function DashboardPage() {
         duesCollectionRate: collectionRate,
       });
 
-      // Recent activity
       const recentActivities: RecentActivity[] = [];
 
-      // Recent posts
       const { data: recentPosts } = await supabase
         .from('papan_warga_posts')
         .select('id, created_at, profiles!author_id(display_name)')
@@ -139,7 +135,6 @@ export default function DashboardPage() {
         });
       });
 
-      // Recent registrations
       const { data: recentRegistrations } = await supabase
         .from('profiles')
         .select('id, display_name, created_at')
@@ -155,7 +150,6 @@ export default function DashboardPage() {
         });
       });
 
-      // Sort by timestamp desc
       recentActivities.sort((a, b) =>
         new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime()
       );
@@ -221,86 +215,107 @@ export default function DashboardPage() {
     {
       label: 'Total Warga',
       value: stats.totalResidents,
-      sub: `${stats.pendingResidents} pending`,
+      sub: `${stats.pendingResidents} menunggu verifikasi`,
       icon: UsersIcon,
-      color: 'text-primary',
-      bg: 'bg-primary/10',
+      trend: stats.pendingResidents > 0 ? 'up' : 'neutral',
+      accent: 'bg-primary-50 text-primary-700',
+      iconBg: 'bg-primary-100',
     },
     {
       label: 'Post Bulan Ini',
       value: stats.postsThisMonth,
-      sub: null,
+      sub: 'aktivitas diskusi',
       icon: ChatBubbleLeftRightIcon,
-      color: 'text-info',
-      bg: 'bg-blue-50',
+      trend: 'neutral',
+      accent: 'bg-indigo-50 text-indigo-700',
+      iconBg: 'bg-indigo-100',
     },
     {
       label: 'Pengumuman Dibaca',
       value: `${stats.announcementReadRate}%`,
       sub: 'rata-rata 5 terakhir',
       icon: MegaphoneIcon,
-      color: 'text-warning',
-      bg: 'bg-amber-50',
+      trend: stats.announcementReadRate >= 70 ? 'up' : 'down',
+      accent: 'bg-amber-50 text-amber-700',
+      iconBg: 'bg-amber-100',
     },
     {
       label: 'Tingkat Iuran',
       value: `${stats.duesCollectionRate}%`,
       sub: 'bulan ini',
       icon: BanknotesIcon,
-      color: 'text-success',
-      bg: 'bg-green-50',
+      trend: stats.duesCollectionRate >= 60 ? 'up' : 'down',
+      accent: 'bg-emerald-50 text-emerald-700',
+      iconBg: 'bg-emerald-100',
     },
   ];
 
   if (loading) {
     return (
-      <div className="space-y-6">
+      <div className="space-y-6 animate-fade-in">
         <div>
-          <h1 className="text-2xl font-bold text-[#111827]">Dashboard</h1>
-          <p className="text-sm text-[#6B7280] mt-1">Memuat data...</p>
+          <h1 className="text-xl font-semibold text-text-primary">Dashboard</h1>
+          <p className="text-sm text-text-secondary mt-1">Memuat data...</p>
         </div>
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
           {[1, 2, 3, 4].map(i => (
-            <div key={i} className="bg-white rounded-card border border-[#E5E7EB] p-4 animate-pulse">
-              <div className="h-4 bg-[#F3F4F6] rounded w-24 mb-2" />
-              <div className="h-8 bg-[#F3F4F6] rounded w-16" />
+            <div key={i} className="bg-white rounded-card border border-border p-5 animate-pulse-soft">
+              <div className="flex items-center gap-3 mb-3">
+                <div className="w-10 h-10 bg-surface-variant rounded-btn" />
+                <div className="h-3 bg-surface-variant rounded w-20" />
+              </div>
+              <div className="h-7 bg-surface-variant rounded w-16" />
             </div>
           ))}
+        </div>
+        <div className="bg-white rounded-card border border-border p-5 animate-pulse-soft">
+          <div className="h-4 bg-surface-variant rounded w-32 mb-4" />
+          <div className="h-56 bg-surface-variant rounded" />
         </div>
       </div>
     );
   }
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-6 animate-fade-in">
+      {/* Page header */}
       <div>
-        <h1 className="text-2xl font-bold text-[#111827]">Dashboard</h1>
-        <p className="text-sm text-[#6B7280] mt-1">
+        <h1 className="text-xl font-semibold text-text-primary">Dashboard</h1>
+        <p className="text-sm text-text-secondary mt-0.5">
           Ringkasan aktivitas komunitas
         </p>
       </div>
 
       {/* Stats cards */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        {statCards.map((stat) => {
+        {statCards.map((stat, index) => {
           const Icon = stat.icon;
           return (
             <div
               key={stat.label}
-              className="bg-white rounded-card border border-[#E5E7EB] p-4"
+              className="bg-white rounded-card border border-border p-5 shadow-card hover:shadow-card-hover transition-shadow duration-200 cursor-pointer"
+              style={{ animationDelay: `${index * 50}ms` }}
             >
-              <div className="flex items-center gap-3">
-                <div className={`p-2 rounded-btn ${stat.bg}`}>
-                  <Icon className={`w-5 h-5 ${stat.color}`} />
+              <div className="flex items-center justify-between mb-3">
+                <div className={`p-2.5 rounded-btn ${stat.iconBg}`}>
+                  <Icon className={`w-[18px] h-[18px] ${stat.accent.split(' ')[1]}`} />
                 </div>
-                <div>
-                  <p className="text-sm text-[#6B7280]">{stat.label}</p>
-                  <p className="text-xl font-bold text-[#111827]">{stat.value}</p>
-                  {stat.sub && (
-                    <p className="text-xs text-[#9CA3AF]">{stat.sub}</p>
-                  )}
-                </div>
+                {stat.trend === 'up' && (
+                  <ArrowTrendingUpIcon className="w-4 h-4 text-emerald-500" />
+                )}
+                {stat.trend === 'down' && (
+                  <ArrowTrendingDownIcon className="w-4 h-4 text-amber-500" />
+                )}
               </div>
+              <p className="text-2xl font-bold text-text-primary tracking-tight">
+                {stat.value}
+              </p>
+              <p className="text-sm font-medium text-text-secondary mt-0.5">
+                {stat.label}
+              </p>
+              {stat.sub && (
+                <p className="text-xs text-text-tertiary mt-1">{stat.sub}</p>
+              )}
             </div>
           );
         })}
@@ -310,27 +325,30 @@ export default function DashboardPage() {
       <ActivityChart data={dailyActivity} />
 
       {/* Recent activity */}
-      <div className="bg-white rounded-card border border-[#E5E7EB]">
-        <div className="px-4 py-3 border-b border-[#E5E7EB]">
-          <h2 className="text-base font-semibold text-[#111827]">Aktivitas Terbaru</h2>
+      <div className="bg-white rounded-card border border-border shadow-card">
+        <div className="px-5 py-4 border-b border-border">
+          <h2 className="text-sm font-semibold text-text-primary">Aktivitas Terbaru</h2>
         </div>
-        <div className="divide-y divide-[#F3F4F6]">
+        <div className="divide-y divide-divider">
           {activities.length === 0 ? (
-            <div className="px-4 py-8 text-center">
-              <p className="text-sm text-[#6B7280]">Belum ada aktivitas</p>
+            <div className="px-5 py-10 text-center">
+              <p className="text-sm text-text-tertiary">Belum ada aktivitas</p>
             </div>
           ) : (
             activities.map((activity) => (
-              <div key={activity.id} className="px-4 py-3 flex items-center justify-between">
-                <div className="flex items-center gap-3">
-                  <div className={`w-2 h-2 rounded-full ${
+              <div
+                key={activity.id}
+                className="px-5 py-3.5 flex items-center justify-between hover:bg-surface-sunken transition-colors duration-150"
+              >
+                <div className="flex items-center gap-3 min-w-0">
+                  <div className={`w-2 h-2 rounded-full flex-shrink-0 ${
                     activity.type === 'post' ? 'bg-primary' :
                     activity.type === 'registration' ? 'bg-info' :
                     'bg-success'
                   }`} />
-                  <p className="text-sm text-[#111827]">{activity.description}</p>
+                  <p className="text-sm text-text-primary truncate">{activity.description}</p>
                 </div>
-                <p className="text-xs text-[#9CA3AF] whitespace-nowrap ml-4">
+                <p className="text-xs text-text-tertiary whitespace-nowrap ml-4 tabular-nums">
                   {formatRelativeTime(activity.timestamp)}
                 </p>
               </div>

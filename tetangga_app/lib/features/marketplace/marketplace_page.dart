@@ -359,7 +359,6 @@ class _CreateItemPageState extends State<_CreateItemPage> {
   final _descController = TextEditingController();
   final _priceController = TextEditingController();
   final _waController = TextEditingController();
-  final _imagePicker = ImagePicker();
   String _category = 'lainnya';
   String _condition = 'bekas_bagus';
   final List<XFile> _images = [];

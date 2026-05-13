@@ -266,7 +266,7 @@ class _NotificationCenterPageState extends State<NotificationCenterPage> {
             .maybeSingle();
 
         if (response != null && mounted) {
-          final row = response as Map<String, dynamic>;
+          final row = response;
           final profile = row['profiles'] as Map<String, dynamic>?;
           row['author_name'] = profile?['display_name'] ?? 'Anonim';
           row['author_unit'] = profile?['unit_label'] ?? '';

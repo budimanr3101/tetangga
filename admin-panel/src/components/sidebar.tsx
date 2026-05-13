@@ -55,16 +55,26 @@ export function Sidebar({ isPlatformAdmin = false, tenantName = 'Komunitas' }: S
     router.push('/login');
     router.refresh();
   }
+
   const navContent = (
     <>
       {/* Header */}
-      <div className="px-4 py-5 border-b border-[#E5E7EB]">
-        <h2 className="text-lg font-semibold text-[#111827] truncate">{tenantName}</h2>
-        <p className="text-xs text-[#6B7280] mt-0.5">Admin Panel</p>
+      <div className="px-5 py-6 border-b border-sidebar-border">
+        <div className="flex items-center gap-3">
+          <div className="w-9 h-9 rounded-btn bg-primary flex items-center justify-center flex-shrink-0">
+            <span className="text-white font-bold text-sm">
+              {tenantName.charAt(0).toUpperCase()}
+            </span>
+          </div>
+          <div className="min-w-0">
+            <h2 className="text-sm font-semibold text-white truncate">{tenantName}</h2>
+            <p className="text-xs text-sidebar-muted">Admin Panel</p>
+          </div>
+        </div>
       </div>
 
       {/* Main nav */}
-      <nav className="flex-1 px-3 py-4 space-y-1 overflow-y-auto">
+      <nav className="flex-1 px-3 py-4 space-y-0.5 overflow-y-auto" aria-label="Main navigation">
         {NAV_ITEMS.map((item) => {
           const Icon = item.icon;
           const active = isActive(item.href);
@@ -73,13 +83,14 @@ export function Sidebar({ isPlatformAdmin = false, tenantName = 'Komunitas' }: S
               key={item.href}
               href={item.href}
               onClick={() => setMobileOpen(false)}
-              className={`flex items-center gap-3 px-3 py-2.5 rounded-btn text-sm font-medium transition-colors ${
+              className={`flex items-center gap-3 px-3 py-2.5 rounded-btn text-sm font-medium transition-colors duration-150 cursor-pointer ${
                 active
-                  ? 'bg-primary/10 text-primary'
-                  : 'text-[#6B7280] hover:bg-[#F3F4F6] hover:text-[#111827]'
+                  ? 'bg-primary text-white shadow-sm'
+                  : 'text-slate-300 hover:bg-sidebar-hover hover:text-white'
               }`}
+              aria-current={active ? 'page' : undefined}
             >
-              <Icon className="w-5 h-5 flex-shrink-0" />
+              <Icon className="w-[18px] h-[18px] flex-shrink-0" />
               {item.label}
             </Link>
           );
@@ -88,8 +99,8 @@ export function Sidebar({ isPlatformAdmin = false, tenantName = 'Komunitas' }: S
         {/* Platform section (super admin only) */}
         {isPlatformAdmin && (
           <>
-            <div className="pt-4 pb-2 px-3">
-              <p className="text-xs font-medium text-[#9CA3AF] uppercase tracking-wider">
+            <div className="pt-5 pb-2 px-3">
+              <p className="text-[11px] font-semibold text-sidebar-muted uppercase tracking-wider">
                 Platform
               </p>
             </div>
@@ -101,13 +112,14 @@ export function Sidebar({ isPlatformAdmin = false, tenantName = 'Komunitas' }: S
                   key={item.href}
                   href={item.href}
                   onClick={() => setMobileOpen(false)}
-                  className={`flex items-center gap-3 px-3 py-2.5 rounded-btn text-sm font-medium transition-colors ${
+                  className={`flex items-center gap-3 px-3 py-2.5 rounded-btn text-sm font-medium transition-colors duration-150 cursor-pointer ${
                     active
-                      ? 'bg-primary/10 text-primary'
-                      : 'text-[#6B7280] hover:bg-[#F3F4F6] hover:text-[#111827]'
+                      ? 'bg-primary text-white shadow-sm'
+                      : 'text-slate-300 hover:bg-sidebar-hover hover:text-white'
                   }`}
+                  aria-current={active ? 'page' : undefined}
                 >
-                  <Icon className="w-5 h-5 flex-shrink-0" />
+                  <Icon className="w-[18px] h-[18px] flex-shrink-0" />
                   {item.label}
                 </Link>
               );
@@ -117,12 +129,12 @@ export function Sidebar({ isPlatformAdmin = false, tenantName = 'Komunitas' }: S
       </nav>
 
       {/* Logout button */}
-      <div className="px-3 py-4 border-t border-[#E5E7EB]">
+      <div className="px-3 py-4 border-t border-sidebar-border">
         <button
           onClick={handleLogout}
-          className="flex items-center gap-3 px-3 py-2.5 rounded-btn text-sm font-medium text-[#6B7280] hover:bg-red-50 hover:text-error transition-colors w-full"
+          className="flex items-center gap-3 px-3 py-2.5 rounded-btn text-sm font-medium text-slate-400 hover:bg-red-500/10 hover:text-red-400 transition-colors duration-150 w-full cursor-pointer"
         >
-          <ArrowRightOnRectangleIcon className="w-5 h-5 flex-shrink-0" />
+          <ArrowRightOnRectangleIcon className="w-[18px] h-[18px] flex-shrink-0" />
           Keluar
         </button>
       </div>
@@ -135,39 +147,44 @@ export function Sidebar({ isPlatformAdmin = false, tenantName = 'Komunitas' }: S
       <button
         type="button"
         onClick={() => setMobileOpen(true)}
-        className="lg:hidden fixed top-4 left-4 z-50 p-2 rounded-btn bg-white shadow-card border border-[#E5E7EB]"
+        className="lg:hidden fixed top-4 left-4 z-50 p-2.5 rounded-btn bg-white shadow-card border border-border cursor-pointer focus-ring"
         aria-label="Open menu"
       >
-        <Bars3Icon className="w-5 h-5 text-[#111827]" />
+        <Bars3Icon className="w-5 h-5 text-text-primary" />
       </button>
 
       {/* Mobile overlay */}
       {mobileOpen && (
         <div
-          className="lg:hidden fixed inset-0 z-40 bg-black/30"
+          className="lg:hidden fixed inset-0 z-40 bg-black/40 backdrop-blur-sm animate-fade-in"
           onClick={() => setMobileOpen(false)}
+          aria-hidden="true"
         />
       )}
 
       {/* Mobile sidebar */}
       <aside
-        className={`lg:hidden fixed inset-y-0 left-0 z-50 w-64 bg-white border-r border-[#E5E7EB] flex flex-col transform transition-transform duration-200 ${
+        className={`lg:hidden fixed inset-y-0 left-0 z-50 w-64 bg-sidebar flex flex-col transform transition-transform duration-200 ease-out ${
           mobileOpen ? 'translate-x-0' : '-translate-x-full'
         }`}
+        aria-label="Sidebar navigation"
       >
         <button
           type="button"
           onClick={() => setMobileOpen(false)}
-          className="absolute top-4 right-4 p-1"
+          className="absolute top-5 right-4 p-1 cursor-pointer"
           aria-label="Close menu"
         >
-          <XMarkIcon className="w-5 h-5 text-[#6B7280]" />
+          <XMarkIcon className="w-5 h-5 text-sidebar-muted" />
         </button>
         {navContent}
       </aside>
 
       {/* Desktop sidebar */}
-      <aside className="hidden lg:flex lg:flex-col lg:w-64 lg:fixed lg:inset-y-0 bg-white border-r border-[#E5E7EB]">
+      <aside
+        className="hidden lg:flex lg:flex-col lg:w-64 lg:fixed lg:inset-y-0 bg-sidebar shadow-sidebar"
+        aria-label="Sidebar navigation"
+      >
         {navContent}
       </aside>
     </>

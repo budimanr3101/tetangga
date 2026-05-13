@@ -31,7 +31,6 @@ class CreatePostPage extends StatefulWidget {
 
 class _CreatePostPageState extends State<CreatePostPage> {
   final _contentController = TextEditingController();
-  final _imagePicker = ImagePicker();
   String _selectedTag = 'info';
   bool _isSubmitting = false;
   final List<XFile> _selectedImages = [];

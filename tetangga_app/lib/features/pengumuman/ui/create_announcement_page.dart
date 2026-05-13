@@ -19,7 +19,6 @@ class CreateAnnouncementPage extends StatefulWidget {
 class _CreateAnnouncementPageState extends State<CreateAnnouncementPage> {
   final _titleController = TextEditingController();
   final _bodyController = TextEditingController();
-  final _imagePicker = ImagePicker();
   String _priority = 'normal';
   bool _isPinned = false;
   bool _isSubmitting = false;

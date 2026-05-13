@@ -5,7 +5,6 @@ import 'package:tetangga_app/core/auth/biometric_service.dart';
 import 'package:tetangga_app/core/auth/bloc/auth_bloc.dart';
 import 'package:tetangga_app/core/auth/bloc/auth_event.dart';
 import 'package:tetangga_app/core/auth/bloc/auth_state.dart';
-import 'package:tetangga_app/shell/widgets/pattern_background.dart';
 
 /// Production login page with email + password + biometric.
 class LoginPage extends StatefulWidget {

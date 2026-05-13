@@ -9,14 +9,14 @@ export default async function DashboardLayout({
 }) {
   const supabase = createServerSupabaseClient();
 
-  const { data: { session } } = await supabase.auth.getSession();
+  const { data: { user } } = await supabase.auth.getUser();
 
-  if (!session) {
+  if (!user) {
     redirect('/login');
   }
 
   // Get user roles and tenant info
-  const userId = session.user.id;
+  const userId = user.id;
 
   const { data: roles } = await supabase
     .from('user_roles')
@@ -51,10 +51,10 @@ export default async function DashboardLayout({
   }
 
   return (
-    <div className="min-h-screen">
+    <div className="min-h-screen bg-background">
       <Sidebar isPlatformAdmin={isPlatformAdmin} tenantName={tenantName} />
       <main className="lg:pl-64">
-        <div className="px-4 sm:px-6 lg:px-8 py-6 pt-16 lg:pt-6">
+        <div className="px-4 sm:px-6 lg:px-8 py-6 pt-16 lg:pt-8 max-w-7xl">
           {children}
         </div>
       </main>

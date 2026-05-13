@@ -265,7 +265,6 @@ class _PengeluaranTabState extends State<_PengeluaranTab> {
   int _selectedYear = DateTime.now().year;
   int _selectedMonthIncome = 0;
   int _selectedMonthExpense = 0;
-  List<_MonthlyData> _monthlyData = [];
   bool get _isAdmin =>
       widget.services.authContext.hasRole('admin') ||
       widget.services.authContext.hasRole('super_admin');
@@ -298,34 +297,11 @@ class _PengeluaranTabState extends State<_PengeluaranTab> {
         final totalSpent = expList.fold<int>(0, (sum, e) => sum + (e['amount'] as int? ?? 0));
         final totalCollected = payList.fold<int>(0, (sum, p) => sum + (p['amount'] as int? ?? 0));
 
-        // Build monthly data for chart (last 6 months)
-        final now = DateTime.now();
-        final monthly = <_MonthlyData>[];
-        for (int i = 5; i >= 0; i--) {
-          final month = DateTime(now.year, now.month - i, 1);
-          final monthEnd = DateTime(month.year, month.month + 1, 0);
-          final monthStr = '${month.year}-${month.month.toString().padLeft(2, '0')}';
-
-          final income = payList.where((p) {
-            final d = DateTime.parse(p['period_start'] as String);
-            return d.year == month.year && d.month == month.month;
-          }).fold<int>(0, (sum, p) => sum + (p['amount'] as int? ?? 0));
-
-          final expense = expList.where((e) {
-            final d = DateTime.parse(e['expenditure_date'] as String);
-            return d.year == month.year && d.month == month.month;
-          }).fold<int>(0, (sum, e) => sum + (e['amount'] as int? ?? 0));
-
-          final months = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
-          monthly.add(_MonthlyData(label: months[month.month - 1], income: income, expense: expense));
-        }
-
         setState(() {
           _expenditures = expList;
           _allPayments = payList;
           _totalSpent = totalSpent;
           _totalCollected = totalCollected;
-          _monthlyData = monthly;
           _recalculateSelectedMonth();
           _isLoading = false;
         });
@@ -479,63 +455,6 @@ class _PengeluaranTabState extends State<_PengeluaranTab> {
     return '$amount';
   }
 
-  Future<void> _addExpenditure() async {
-    final descController = TextEditingController();
-    final amountController = TextEditingController();
-
-    final result = await showModalBottomSheet<bool>(
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: AppColors.surface,
-      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(16))),
-      builder: (ctx) => Padding(
-        padding: EdgeInsets.fromLTRB(16, 16, 16, MediaQuery.of(ctx).viewInsets.bottom + 16),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Center(child: Container(width: 36, height: 4, decoration: BoxDecoration(color: AppColors.border, borderRadius: BorderRadius.circular(2)))),
-            const SizedBox(height: 16),
-            const Text('Catat Pengeluaran', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700, color: AppColors.textPrimary)),
-            const SizedBox(height: 16),
-            TextField(controller: descController, style: const TextStyle(color: AppColors.textPrimary), decoration: const InputDecoration(labelText: 'Keterangan', hintText: 'Gaji satpam Mei')),
-            const SizedBox(height: 12),
-            TextField(controller: amountController, keyboardType: TextInputType.number, style: const TextStyle(color: AppColors.textPrimary), decoration: const InputDecoration(labelText: 'Jumlah (Rp)', hintText: '5000000', prefixText: 'Rp ')),
-            const SizedBox(height: 20),
-            FilledButton(
-              onPressed: () async {
-                if (descController.text.trim().isEmpty || amountController.text.trim().isEmpty) return;
-                try {
-                  final client = Supabase.instance.client;
-                  final userId = client.auth.currentUser!.id;
-                  final profile = await client.from('profiles').select('tenant_id').eq('id', userId).single();
-                  final categories = await client.from('iuran_expenditure_categories').select('id').eq('tenant_id', profile['tenant_id']).eq('is_active', true).limit(1);
-                  final categoryId = (categories as List).isNotEmpty ? categories[0]['id'] : null;
-                  final amount = int.tryParse(amountController.text.replaceAll(RegExp(r'[^\d]'), '')) ?? 0;
-
-                  await client.from('iuran_expenditures').insert({
-                    'tenant_id': profile['tenant_id'],
-                    'category_id': categoryId,
-                    'description': descController.text.trim(),
-                    'amount': amount,
-                    'expenditure_date': DateTime.now().toIso8601String().split('T')[0],
-                    'recorded_by': userId,
-                  });
-                  if (ctx.mounted) Navigator.of(ctx).pop(true);
-                } catch (e) {
-                  if (ctx.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Gagal: $e'), behavior: SnackBarBehavior.floating));
-                }
-              },
-              child: const Text('Simpan'),
-            ),
-          ],
-        ),
-      ),
-    );
-
-    if (result == true) _loadData();
-  }
-
   @override
   Widget build(BuildContext context) {
     return _isLoading
@@ -657,13 +576,6 @@ class _PengeluaranTabState extends State<_PengeluaranTab> {
   }
 }
 
-class _MonthlyData {
-  final String label;
-  final int income;
-  final int expense;
-  const _MonthlyData({required this.label, required this.income, required this.expense});
-}
-
 /// Custom painter for donut/pie chart showing income vs expense.
 class _DonutChartPainter extends CustomPainter {
   final double incomePercent;
@@ -729,7 +641,6 @@ class _CatatPengeluaranPage extends StatefulWidget {
 class _CatatPengeluaranPageState extends State<_CatatPengeluaranPage> {
   final _descController = TextEditingController();
   final _amountController = TextEditingController();
-  final _imagePicker = ImagePicker();
   XFile? _proofImage;
   bool _isSubmitting = false;
   List<Map<String, dynamic>> _categories = [];

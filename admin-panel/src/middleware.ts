@@ -50,21 +50,21 @@ export async function middleware(request: NextRequest) {
   const pathname = request.nextUrl.pathname;
   const isLoginPage = pathname === '/login';
 
-  // Refresh session
-  const { data: { session } } = await supabase.auth.getSession();
+  // Verify user with auth server (secure)
+  const { data: { user } } = await supabase.auth.getUser();
 
   // --- Auth check ---
-  if (!session && !isLoginPage) {
+  if (!user && !isLoginPage) {
     return NextResponse.redirect(new URL('/login', request.url));
   }
 
-  if (session && isLoginPage) {
+  if (user && isLoginPage) {
     return NextResponse.redirect(new URL('/', request.url));
   }
 
   // --- RBAC check (only for authenticated users on protected routes) ---
-  if (session && !isLoginPage) {
-    const userId = session.user.id;
+  if (user && !isLoginPage) {
+    const userId = user.id;
 
     // Get user roles
     const { data: roles } = await supabase
@@ -74,7 +74,8 @@ export async function middleware(request: NextRequest) {
 
     const roleNames = roles?.map(r => r.role_name) ?? [];
     const isTenantAdmin = roleNames.includes('admin') || roleNames.includes('super_admin');
-    const isPlatformAdmin = await checkPlatformAdmin(supabase, userId);
+    const isSuperAdmin = roleNames.includes('super_admin');
+    const isPlatformAdmin = isSuperAdmin || await checkPlatformAdmin(supabase, userId);
 
     // Not admin at all -> reject
     if (!isTenantAdmin && !isPlatformAdmin) {

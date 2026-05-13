@@ -309,7 +309,6 @@ class _CreateReportPage extends StatefulWidget {
 class _CreateReportPageState extends State<_CreateReportPage> {
   final _descController = TextEditingController();
   final _locationController = TextEditingController();
-  final _imagePicker = ImagePicker();
   String _category = 'mencurigakan';
   final List<XFile> _images = [];
   bool _isSubmitting = false;
@@ -548,7 +547,6 @@ class _ResponseFormPage extends StatefulWidget {
 
 class _ResponseFormPageState extends State<_ResponseFormPage> {
   final _noteController = TextEditingController();
-  final _imagePicker = ImagePicker();
   final List<XFile> _images = [];
   bool _isSubmitting = false;
 

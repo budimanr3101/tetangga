@@ -8,8 +8,6 @@ import 'package:tetangga_app/features/marketplace/marketplace_page.dart';
 
 /// Marketplace (Dagangan) feature module — community buy/sell.
 class MarketplaceModule implements FeatureModule {
-  CoreServices? _services;
-
   @override
   String get moduleId => 'marketplace';
 
@@ -38,7 +36,7 @@ class MarketplaceModule implements FeatureModule {
 
   @override
   Future<void> initialize(CoreServices services) async {
-    _services = services;
+    // Services available if needed for future enhancements
   }
 
   @override
@@ -47,7 +45,5 @@ class MarketplaceModule implements FeatureModule {
   }
 
   @override
-  Future<void> dispose() async {
-    _services = null;
-  }
+  Future<void> dispose() async {}
 }

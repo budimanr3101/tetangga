@@ -1,6 +1,11 @@
+import 'dart:typed_data';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:image_picker/image_picker.dart';
 
+import 'package:tetangga_app/core/storage/media_picker_service.dart';
+import 'package:tetangga_app/core/storage/storage_service.dart';
 import 'package:tetangga_app/features/papan_warga/bloc/create_post_bloc.dart';
 import 'package:tetangga_app/shell/theme/app_theme.dart';
 
@@ -10,10 +15,14 @@ import 'package:tetangga_app/shell/theme/app_theme.dart';
 /// image picker button (max 3), and submit button.
 class CreatePostSheet extends StatefulWidget {
   final List<String> availableTags;
+  final MediaPickerService mediaPickerService;
+  final String tenantId;
 
   const CreatePostSheet({
     super.key,
     required this.availableTags,
+    required this.mediaPickerService,
+    required this.tenantId,
   });
 
   @override
@@ -23,7 +32,8 @@ class CreatePostSheet extends StatefulWidget {
 class _CreatePostSheetState extends State<CreatePostSheet> {
   final _contentController = TextEditingController();
   String? _selectedTag;
-  final List<String> _selectedImages = [];
+  final List<_PickedImageData> _pickedImages = [];
+  bool _isUploading = false;
 
   @override
   void dispose() {
@@ -57,175 +67,332 @@ class _CreatePostSheetState extends State<CreatePostSheet> {
           color: AppColors.surface,
           borderRadius: BorderRadius.vertical(top: Radius.circular(16)),
         ),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            // Handle bar
-            Center(
-              child: Container(
-                width: 40,
-                height: 4,
-                decoration: BoxDecoration(
-                  color: AppColors.border,
-                  borderRadius: BorderRadius.circular(2),
-                ),
-              ),
-            ),
-            const SizedBox(height: 16),
-            // Title
-            const Text(
-              'Buat Postingan',
-              style: TextStyle(
-                fontSize: 18,
-                fontWeight: FontWeight.w600,
-                color: AppColors.textPrimary,
-              ),
-            ),
-            const SizedBox(height: 16),
-            // Content field
-            TextField(
-              controller: _contentController,
-              maxLines: 5,
-              minLines: 3,
-              decoration: const InputDecoration(
-                hintText: 'Apa yang ingin Anda bagikan?',
-                hintStyle: TextStyle(color: AppColors.textTertiary),
-                border: OutlineInputBorder(
-                  borderRadius: BorderRadius.all(Radius.circular(8)),
-                  borderSide: BorderSide(color: AppColors.border),
-                ),
-                enabledBorder: OutlineInputBorder(
-                  borderRadius: BorderRadius.all(Radius.circular(8)),
-                  borderSide: BorderSide(color: AppColors.border),
-                ),
-              ),
-            ),
-            const SizedBox(height: 12),
-            // Tag selector
-            if (widget.availableTags.isNotEmpty) ...[
-              const Text(
-                'Tag',
-                style: TextStyle(
-                  fontSize: 12,
-                  fontWeight: FontWeight.w500,
-                  color: AppColors.textSecondary,
-                ),
-              ),
-              const SizedBox(height: 8),
-              Wrap(
-                spacing: 8,
-                runSpacing: 8,
-                children: widget.availableTags.map((tag) {
-                  final isSelected = _selectedTag == tag;
-                  return GestureDetector(
-                    onTap: () {
-                      setState(() {
-                        _selectedTag = isSelected ? null : tag;
-                      });
-                    },
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 12,
-                        vertical: 6,
-                      ),
-                      decoration: BoxDecoration(
-                        color: isSelected
-                            ? AppColors.primary.withValues(alpha: 0.1)
-                            : AppColors.surface,
-                        borderRadius: BorderRadius.circular(16),
-                        border: Border.all(
-                          color: isSelected
-                              ? AppColors.primary
-                              : AppColors.border,
-                        ),
-                      ),
-                      child: Text(
-                        tag,
-                        style: TextStyle(
-                          fontSize: 12,
-                          fontWeight: FontWeight.w500,
-                          color: isSelected
-                              ? AppColors.primary
-                              : AppColors.textSecondary,
-                        ),
-                      ),
-                    ),
-                  );
-                }).toList(),
-              ),
-              const SizedBox(height: 12),
-            ],
-            // Image picker row
-            Row(
-              children: [
-                GestureDetector(
-                  onTap: _selectedImages.length < 3 ? _pickImage : null,
-                  child: Container(
-                    width: 44,
-                    height: 44,
-                    decoration: BoxDecoration(
-                      borderRadius: BorderRadius.circular(8),
-                      border: Border.all(color: AppColors.border),
-                    ),
-                    child: Icon(
-                      Icons.image_outlined,
-                      color: _selectedImages.length < 3
-                          ? AppColors.textSecondary
-                          : AppColors.textTertiary,
-                      size: 20,
-                    ),
+        child: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              // Handle bar
+              Center(
+                child: Container(
+                  width: 40,
+                  height: 4,
+                  decoration: BoxDecoration(
+                    color: AppColors.border,
+                    borderRadius: BorderRadius.circular(2),
                   ),
                 ),
-                const SizedBox(width: 8),
-                Text(
-                  '${_selectedImages.length}/3 gambar',
-                  style: const TextStyle(
+              ),
+              const SizedBox(height: 16),
+              // Title
+              const Text(
+                'Buat Postingan',
+                style: TextStyle(
+                  fontSize: 18,
+                  fontWeight: FontWeight.w600,
+                  color: AppColors.textPrimary,
+                ),
+              ),
+              const SizedBox(height: 16),
+              // Content field
+              TextField(
+                controller: _contentController,
+                maxLines: 5,
+                minLines: 3,
+                decoration: const InputDecoration(
+                  hintText: 'Apa yang ingin Anda bagikan?',
+                  hintStyle: TextStyle(color: AppColors.textTertiary),
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.all(Radius.circular(8)),
+                    borderSide: BorderSide(color: AppColors.border),
+                  ),
+                  enabledBorder: OutlineInputBorder(
+                    borderRadius: BorderRadius.all(Radius.circular(8)),
+                    borderSide: BorderSide(color: AppColors.border),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 12),
+              // Tag selector
+              if (widget.availableTags.isNotEmpty) ...[
+                const Text(
+                  'Tag',
+                  style: TextStyle(
                     fontSize: 12,
+                    fontWeight: FontWeight.w500,
                     color: AppColors.textSecondary,
                   ),
                 ),
+                const SizedBox(height: 8),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: widget.availableTags.map((tag) {
+                    final isSelected = _selectedTag == tag;
+                    return GestureDetector(
+                      onTap: () {
+                        setState(() {
+                          _selectedTag = isSelected ? null : tag;
+                        });
+                      },
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 12,
+                          vertical: 6,
+                        ),
+                        constraints: const BoxConstraints(minHeight: 44),
+                        decoration: BoxDecoration(
+                          color: isSelected
+                              ? AppColors.primary.withValues(alpha: 0.1)
+                              : AppColors.surface,
+                          borderRadius: BorderRadius.circular(16),
+                          border: Border.all(
+                            color: isSelected
+                                ? AppColors.primary
+                                : AppColors.border,
+                          ),
+                        ),
+                        child: Text(
+                          tag,
+                          style: TextStyle(
+                            fontSize: 12,
+                            fontWeight: FontWeight.w500,
+                            color: isSelected
+                                ? AppColors.primary
+                                : AppColors.textSecondary,
+                          ),
+                        ),
+                      ),
+                    );
+                  }).toList(),
+                ),
+                const SizedBox(height: 12),
               ],
-            ),
-            const SizedBox(height: 16),
-            // Submit button
-            BlocBuilder<CreatePostBloc, CreatePostState>(
-              builder: (context, state) {
-                final isLoading = state is CreatePostLoading;
-                return SizedBox(
-                  height: 48,
-                  child: FilledButton(
-                    onPressed: isLoading ? null : _submitPost,
-                    child: isLoading
-                        ? const SizedBox(
-                            width: 20,
-                            height: 20,
-                            child: CircularProgressIndicator(
-                              strokeWidth: 2,
-                              color: AppColors.onPrimary,
+              // Image preview grid
+              if (_pickedImages.isNotEmpty) ...[
+                SizedBox(
+                  height: 80,
+                  child: ListView.separated(
+                    scrollDirection: Axis.horizontal,
+                    itemCount: _pickedImages.length,
+                    separatorBuilder: (_, __) => const SizedBox(width: 8),
+                    itemBuilder: (context, index) {
+                      final img = _pickedImages[index];
+                      return Stack(
+                        children: [
+                          ClipRRect(
+                            borderRadius: BorderRadius.circular(8),
+                            child: Image.memory(
+                              img.bytes,
+                              width: 80,
+                              height: 80,
+                              fit: BoxFit.cover,
                             ),
-                          )
-                        : const Text('Kirim'),
+                          ),
+                          // Remove button
+                          Positioned(
+                            top: 4,
+                            right: 4,
+                            child: GestureDetector(
+                              onTap: () {
+                                setState(() {
+                                  _pickedImages.removeAt(index);
+                                });
+                              },
+                              child: Container(
+                                width: 22,
+                                height: 22,
+                                decoration: BoxDecoration(
+                                  color: AppColors.textPrimary.withValues(alpha: 0.6),
+                                  shape: BoxShape.circle,
+                                ),
+                                child: const Icon(
+                                  Icons.close,
+                                  size: 14,
+                                  color: AppColors.onPrimary,
+                                ),
+                              ),
+                            ),
+                          ),
+                        ],
+                      );
+                    },
                   ),
-                );
-              },
-            ),
-          ],
+                ),
+                const SizedBox(height: 12),
+              ],
+              // Image picker row
+              Row(
+                children: [
+                  GestureDetector(
+                    onTap: _pickedImages.length < 3 && !_isUploading
+                        ? _pickImage
+                        : null,
+                    child: Container(
+                      width: 44,
+                      height: 44,
+                      decoration: BoxDecoration(
+                        borderRadius: BorderRadius.circular(8),
+                        border: Border.all(color: AppColors.border),
+                      ),
+                      child: Icon(
+                        Icons.image_outlined,
+                        color: _pickedImages.length < 3
+                            ? AppColors.textSecondary
+                            : AppColors.textTertiary,
+                        size: 20,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Text(
+                    '${_pickedImages.length}/3 gambar',
+                    style: const TextStyle(
+                      fontSize: 12,
+                      color: AppColors.textSecondary,
+                    ),
+                  ),
+                  if (_isUploading) ...[
+                    const SizedBox(width: 8),
+                    const SizedBox(
+                      width: 14,
+                      height: 14,
+                      child: CircularProgressIndicator(
+                        strokeWidth: 2,
+                        color: AppColors.primary,
+                      ),
+                    ),
+                    const SizedBox(width: 6),
+                    const Text(
+                      'Mengunggah...',
+                      style: TextStyle(
+                        fontSize: 12,
+                        color: AppColors.textTertiary,
+                      ),
+                    ),
+                  ],
+                ],
+              ),
+              const SizedBox(height: 16),
+              // Submit button
+              BlocBuilder<CreatePostBloc, CreatePostState>(
+                builder: (context, state) {
+                  final isLoading = state is CreatePostLoading;
+                  return SizedBox(
+                    height: 48,
+                    child: FilledButton(
+                      onPressed: isLoading || _isUploading ? null : _submitPost,
+                      child: isLoading
+                          ? const SizedBox(
+                              width: 20,
+                              height: 20,
+                              child: CircularProgressIndicator(
+                                strokeWidth: 2,
+                                color: AppColors.onPrimary,
+                              ),
+                            )
+                          : const Text('Kirim'),
+                    ),
+                  );
+                },
+              ),
+            ],
+          ),
         ),
       ),
     );
   }
 
-  void _pickImage() {
-    // Image picker integration — placeholder for actual image_picker usage
-    // In production, this would use image_picker package
+  Future<void> _pickImage() async {
+    final remaining = 3 - _pickedImages.length;
+    if (remaining <= 0) return;
+
+    // Show source picker (camera or gallery)
+    final source = await MediaPickerService.showSourcePicker(context);
+    if (source == null || !mounted) return;
+
+    try {
+      if (source == ImageSource.gallery && remaining > 1) {
+        // Pick multiple from gallery
+        final images = await widget.mediaPickerService.pickMultipleImages(
+          maxCount: remaining,
+          imageQuality: 80,
+        );
+
+        if (images.isEmpty || !mounted) return;
+
+        setState(() {
+          for (final img in images) {
+            if (_pickedImages.length < 3) {
+              _pickedImages.add(_PickedImageData(
+                bytes: img.bytes,
+                media: img,
+              ));
+            }
+          }
+        });
+      } else {
+        // Pick single (camera or gallery with 1 slot remaining)
+        final image = await widget.mediaPickerService.pickImage(source: source);
+        if (image == null || !mounted) return;
+
+        setState(() {
+          _pickedImages.add(_PickedImageData(
+            bytes: image.bytes,
+            media: image,
+          ));
+        });
+      }
+    } on StorageServiceException catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(e.message)),
+      );
+    }
   }
 
-  void _submitPost() {
-    context.read<CreatePostBloc>().add(SubmitPostEvent(
-          content: _contentController.text,
-          images: _selectedImages,
-          tag: _selectedTag,
-        ));
+  Future<void> _submitPost() async {
+    // Upload images first, then submit
+    setState(() => _isUploading = true);
+
+    try {
+      final List<String> imageUrls = [];
+
+      for (final img in _pickedImages) {
+        final url = await widget.mediaPickerService.uploadImage(
+          media: img.media,
+          bucket: StorageBuckets.postImages,
+          tenantId: widget.tenantId,
+        );
+        imageUrls.add(url);
+      }
+
+      if (!mounted) return;
+
+      setState(() => _isUploading = false);
+
+      context.read<CreatePostBloc>().add(SubmitPostEvent(
+            content: _contentController.text,
+            images: imageUrls,
+            tag: _selectedTag,
+          ));
+    } catch (e) {
+      if (!mounted) return;
+      setState(() => _isUploading = false);
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Gagal mengunggah gambar: ${e.toString()}')),
+      );
+    }
   }
+}
+
+/// Internal data class for holding picked image bytes and metadata.
+class _PickedImageData {
+  final Uint8List bytes;
+  final PickedMedia media;
+
+  const _PickedImageData({
+    required this.bytes,
+    required this.media,
+  });
 }

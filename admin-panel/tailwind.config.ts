@@ -12,47 +12,90 @@ const config: Config = {
       colors: {
         background: "var(--background)",
         foreground: "var(--foreground)",
-        // Brand colors from .kiro/steering/ui-design-system.md
+        // Refined brand palette
         primary: {
-          DEFAULT: "#0D9488", // Teal 600
-          light: "#14B8A6", // Teal 500
-          dark: "#0F766E", // Teal 700
+          DEFAULT: "#0D9488",
+          light: "#14B8A6",
+          dark: "#0F766E",
           foreground: "#FFFFFF",
+          50: "#F0FDFA",
+          100: "#CCFBF1",
+          200: "#99F6E4",
+          500: "#14B8A6",
+          600: "#0D9488",
+          700: "#0F766E",
+          800: "#115E59",
+          900: "#134E4A",
         },
         secondary: {
-          DEFAULT: "#F59E0B", // Amber 500
-          light: "#FBBF24", // Amber 400
-          dark: "#D97706", // Amber 600
+          DEFAULT: "#F59E0B",
+          light: "#FBBF24",
+          dark: "#D97706",
         },
         // Semantic colors
         error: "#EF4444",
-        success: "#22C55E",
+        success: "#10B981",
         warning: "#F59E0B",
-        info: "#3B82F6",
+        info: "#6366F1",
         // Surfaces
         surface: {
           DEFAULT: "#FFFFFF",
-          variant: "#F3F4F6",
+          raised: "#FFFFFF",
+          sunken: "#F8FAFC",
+          variant: "#F1F5F9",
+        },
+        // Sidebar
+        sidebar: {
+          DEFAULT: "#0F172A",
+          hover: "#1E293B",
+          active: "#334155",
+          muted: "#64748B",
+          border: "#1E293B",
         },
         // Text
-        "text-primary": "#111827",
-        "text-secondary": "#6B7280",
-        "text-tertiary": "#9CA3AF",
+        "text-primary": "#0F172A",
+        "text-secondary": "#475569",
+        "text-tertiary": "#94A3B8",
         // Borders
-        border: "#E5E7EB",
-        divider: "#F3F4F6",
+        border: {
+          DEFAULT: "#E2E8F0",
+          light: "#F1F5F9",
+        },
+        divider: "#F1F5F9",
       },
       fontFamily: {
         sans: ["Inter", "ui-sans-serif", "system-ui", "sans-serif"],
+        mono: ["JetBrains Mono", "Fira Code", "monospace"],
       },
       borderRadius: {
         card: "12px",
         btn: "8px",
-        pill: "16px",
+        pill: "9999px",
       },
       boxShadow: {
-        card: "0 2px 8px rgba(0, 0, 0, 0.04)",
-        "card-elevated": "0 4px 16px rgba(0, 0, 0, 0.08)",
+        card: "0 1px 3px rgba(0, 0, 0, 0.04), 0 1px 2px rgba(0, 0, 0, 0.02)",
+        "card-hover": "0 4px 12px rgba(0, 0, 0, 0.06), 0 2px 4px rgba(0, 0, 0, 0.03)",
+        "card-elevated": "0 8px 24px rgba(0, 0, 0, 0.08), 0 2px 8px rgba(0, 0, 0, 0.04)",
+        sidebar: "2px 0 8px rgba(0, 0, 0, 0.1)",
+      },
+      animation: {
+        "fade-in": "fadeIn 0.3s ease-out",
+        "slide-up": "slideUp 0.3s ease-out",
+        "pulse-soft": "pulseSoft 2s ease-in-out infinite",
+      },
+      keyframes: {
+        fadeIn: {
+          "0%": { opacity: "0" },
+          "100%": { opacity: "1" },
+        },
+        slideUp: {
+          "0%": { opacity: "0", transform: "translateY(8px)" },
+          "100%": { opacity: "1", transform: "translateY(0)" },
+        },
+        pulseSoft: {
+          "0%, 100%": { opacity: "1" },
+          "50%": { opacity: "0.6" },
+        },
       },
     },
   },
