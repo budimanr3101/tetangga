@@ -371,14 +371,16 @@ class _CreateReportPageState extends State<_CreateReportPage> {
         imageUrls.add(client.storage.from('post-images').getPublicUrl(path));
       }
 
-      await client.from('laporan_darurat').insert({
+      final insertResponse = await client.from('laporan_darurat').insert({
         'tenant_id': profile['tenant_id'],
         'reporter_id': userId,
         'category': _category,
         'description': _descController.text.trim(),
         'images': imageUrls,
         'location_text': _locationController.text.trim().isNotEmpty ? _locationController.text.trim() : null,
-      });
+      }).select('id').single();
+
+      final reportId = insertResponse['id'] as String;
 
       // Notify admins and security about the report
       try {
@@ -387,7 +389,7 @@ class _CreateReportPageState extends State<_CreateReportPage> {
           tenantId: profile['tenant_id'] as String,
           reporterName: displayName,
           category: _category,
-          reportId: 'new',
+          reportId: reportId,
         );
       } catch (_) {}
 

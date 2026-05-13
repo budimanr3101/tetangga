@@ -286,7 +286,7 @@ class _NotificationCenterPageState extends State<NotificationCenterPage> {
       } catch (_) {}
     } else if (type == 'report') {
       final reportId = data['report_id'] as String?;
-      if (reportId == null) return;
+      if (reportId == null || reportId == 'new' || reportId.isEmpty) return;
 
       try {
         final client = Supabase.instance.client;

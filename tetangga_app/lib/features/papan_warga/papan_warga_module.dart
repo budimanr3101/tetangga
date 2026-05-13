@@ -6,6 +6,7 @@ import 'package:tetangga_app/core/modules/core_services.dart';
 import 'package:tetangga_app/core/modules/feature_module.dart';
 import 'package:tetangga_app/core/modules/module_notification_type.dart';
 import 'package:tetangga_app/core/modules/module_permission.dart';
+import 'package:tetangga_app/core/widgets/user_avatar.dart';
 import 'package:tetangga_app/features/papan_warga/bloc/timeline_bloc.dart';
 import 'package:tetangga_app/features/papan_warga/data/post_repository.dart';
 import 'package:tetangga_app/features/papan_warga/ui/create_post_page.dart';
@@ -187,19 +188,13 @@ class _BerandaPageState extends State<_BerandaPage> {
             title: Row(
               children: [
                 // Avatar in AppBar
-                if (_avatarUrl != null)
-                  Container(
-                    width: 36,
-                    height: 36,
-                    margin: const EdgeInsets.only(right: 10),
-                    decoration: BoxDecoration(
-                      shape: BoxShape.circle,
-                      image: DecorationImage(
-                        image: NetworkImage(_avatarUrl!),
-                        fit: BoxFit.cover,
-                      ),
-                    ),
-                  ),
+                UserAvatar(
+                  imageUrl: _avatarUrl,
+                  name: _displayName,
+                  size: 36,
+                  fontSize: 15,
+                ),
+                const SizedBox(width: 10),
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
