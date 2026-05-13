@@ -70,6 +70,7 @@ class _StatusBayarTabState extends State<_StatusBayarTab> {
   Map<int, Set<int>> _paidMonths = {};
   bool _isLoading = true;
   int? _expandedYear;
+  int _monthlyAmount = 0;
   bool get _isAdmin =>
       widget.services.authContext.hasRole('admin') ||
       widget.services.authContext.hasRole('super_admin');
@@ -94,6 +95,13 @@ class _StatusBayarTabState extends State<_StatusBayarTab> {
           .from('iuran_payments')
           .select('period_start')
           .eq('resident_id', userId);
+
+      // Load monthly amount from active category
+      final profile = await client.from('profiles').select('tenant_id').eq('id', userId).single();
+      final categories = await client.from('iuran_categories').select('amount').eq('tenant_id', profile['tenant_id']).eq('is_active', true).limit(1);
+      if ((categories as List).isNotEmpty) {
+        _monthlyAmount = categories[0]['amount'] as int;
+      }
 
       final payments = List<Map<String, dynamic>>.from(response);
       final paidMonths = <int, Set<int>>{};
@@ -184,6 +192,10 @@ class _StatusBayarTabState extends State<_StatusBayarTab> {
                     Text('$year', style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700, color: AppColors.textPrimary)),
                     const SizedBox(height: 2),
                     Text('$paidCount/$totalMonths bulan terbayar', style: TextStyle(fontSize: 13, color: isFullyPaid ? AppColors.success : AppColors.textSecondary)),
+                    if (_monthlyAmount > 0) ...[
+                      const SizedBox(height: 2),
+                      Text('Rp ${_monthlyAmount.toString().replaceAllMapped(RegExp(r'(\d)(?=(\d{3})+(?!\d))'), (m) => '${m[1]}.')}/bulan', style: const TextStyle(fontSize: 11, color: AppColors.textTertiary)),
+                    ],
                   ])),
                   Icon(isExpanded ? Icons.keyboard_arrow_up : Icons.keyboard_arrow_down, color: AppColors.textSecondary),
                 ],
@@ -245,8 +257,15 @@ class _PengeluaranTab extends StatefulWidget {
 
 class _PengeluaranTabState extends State<_PengeluaranTab> {
   List<Map<String, dynamic>> _expenditures = [];
+  List<Map<String, dynamic>> _allPayments = [];
   bool _isLoading = true;
   int _totalSpent = 0;
+  int _totalCollected = 0;
+  int _selectedMonth = DateTime.now().month;
+  int _selectedYear = DateTime.now().year;
+  int _selectedMonthIncome = 0;
+  int _selectedMonthExpense = 0;
+  List<_MonthlyData> _monthlyData = [];
   bool get _isAdmin =>
       widget.services.authContext.hasRole('admin') ||
       widget.services.authContext.hasRole('super_admin');
@@ -254,26 +273,210 @@ class _PengeluaranTabState extends State<_PengeluaranTab> {
   @override
   void initState() {
     super.initState();
-    _loadExpenditures();
+    _loadData();
   }
 
-  Future<void> _loadExpenditures() async {
+  Future<void> _loadData() async {
     try {
       final client = Supabase.instance.client;
-      final response = await client
+
+      // Load expenditures
+      final expResponse = await client
           .from('iuran_expenditures')
           .select('*, iuran_expenditure_categories(name)')
           .order('expenditure_date', ascending: false)
           .limit(50);
 
+      // Load total collected (all payments)
+      final payResponse = await client
+          .from('iuran_payments')
+          .select('amount, period_start');
+
       if (mounted) {
-        final list = List<Map<String, dynamic>>.from(response);
-        final total = list.fold<int>(0, (sum, e) => sum + (e['amount'] as int? ?? 0));
-        setState(() { _expenditures = list; _totalSpent = total; _isLoading = false; });
+        final expList = List<Map<String, dynamic>>.from(expResponse);
+        final payList = List<Map<String, dynamic>>.from(payResponse);
+        final totalSpent = expList.fold<int>(0, (sum, e) => sum + (e['amount'] as int? ?? 0));
+        final totalCollected = payList.fold<int>(0, (sum, p) => sum + (p['amount'] as int? ?? 0));
+
+        // Build monthly data for chart (last 6 months)
+        final now = DateTime.now();
+        final monthly = <_MonthlyData>[];
+        for (int i = 5; i >= 0; i--) {
+          final month = DateTime(now.year, now.month - i, 1);
+          final monthEnd = DateTime(month.year, month.month + 1, 0);
+          final monthStr = '${month.year}-${month.month.toString().padLeft(2, '0')}';
+
+          final income = payList.where((p) {
+            final d = DateTime.parse(p['period_start'] as String);
+            return d.year == month.year && d.month == month.month;
+          }).fold<int>(0, (sum, p) => sum + (p['amount'] as int? ?? 0));
+
+          final expense = expList.where((e) {
+            final d = DateTime.parse(e['expenditure_date'] as String);
+            return d.year == month.year && d.month == month.month;
+          }).fold<int>(0, (sum, e) => sum + (e['amount'] as int? ?? 0));
+
+          final months = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
+          monthly.add(_MonthlyData(label: months[month.month - 1], income: income, expense: expense));
+        }
+
+        setState(() {
+          _expenditures = expList;
+          _allPayments = payList;
+          _totalSpent = totalSpent;
+          _totalCollected = totalCollected;
+          _monthlyData = monthly;
+          _recalculateSelectedMonth();
+          _isLoading = false;
+        });
       }
     } catch (e) {
       if (mounted) setState(() => _isLoading = false);
     }
+  }
+
+  Widget _summaryCard(String label, int amount, Color color, IconData icon) {
+    return Container(
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: AppColors.surface,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: AppColors.border),
+      ),
+      child: Row(
+        children: [
+          Container(
+            width: 36, height: 36,
+            decoration: BoxDecoration(shape: BoxShape.circle, color: color.withValues(alpha: 0.12)),
+            child: Icon(icon, size: 18, color: color),
+          ),
+          const SizedBox(width: 10),
+          Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text(label, style: const TextStyle(fontSize: 11, color: AppColors.textSecondary)),
+            const SizedBox(height: 2),
+            Text(_formatRupiah(amount), style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: color)),
+          ])),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildMonthlyChart() {
+    final total = _selectedMonthIncome + _selectedMonthExpense;
+    final incomePercent = total > 0 ? _selectedMonthIncome / total : 0.5;
+
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: AppColors.surface,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: AppColors.border),
+      ),
+      child: Column(
+        children: [
+          // Month filter
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              IconButton(
+                icon: const Icon(Icons.chevron_left, size: 20),
+                onPressed: () => _changeMonth(-1),
+                color: AppColors.textSecondary,
+              ),
+              Text(
+                '${_monthNames[_selectedMonth - 1]} $_selectedYear',
+                style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: AppColors.textPrimary),
+              ),
+              IconButton(
+                icon: const Icon(Icons.chevron_right, size: 20),
+                onPressed: () => _changeMonth(1),
+                color: AppColors.textSecondary,
+              ),
+            ],
+          ),
+          const SizedBox(height: 16),
+          // Pie chart (simple donut)
+          SizedBox(
+            width: 120,
+            height: 120,
+            child: CustomPaint(
+              painter: _DonutChartPainter(
+                incomePercent: incomePercent,
+                incomeColor: AppColors.success,
+                expenseColor: AppColors.error,
+              ),
+              child: Center(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    const Text('Saldo', style: TextStyle(fontSize: 10, color: AppColors.textTertiary)),
+                    Text(
+                      _shortAmount(_selectedMonthIncome - _selectedMonthExpense),
+                      style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: AppColors.textPrimary),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+          const SizedBox(height: 16),
+          // Legend with amounts
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+            children: [
+              _chartLegend('Pemasukan', _selectedMonthIncome, AppColors.success),
+              _chartLegend('Pengeluaran', _selectedMonthExpense, AppColors.error),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _chartLegend(String label, int amount, Color color) {
+    return Column(
+      children: [
+        Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Container(width: 10, height: 10, decoration: BoxDecoration(color: color, borderRadius: BorderRadius.circular(2))),
+            const SizedBox(width: 4),
+            Text(label, style: const TextStyle(fontSize: 11, color: AppColors.textSecondary)),
+          ],
+        ),
+        const SizedBox(height: 2),
+        Text(_formatRupiah(amount), style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: color)),
+      ],
+    );
+  }
+
+  void _changeMonth(int delta) {
+    setState(() {
+      _selectedMonth += delta;
+      if (_selectedMonth > 12) { _selectedMonth = 1; _selectedYear++; }
+      if (_selectedMonth < 1) { _selectedMonth = 12; _selectedYear--; }
+      _recalculateSelectedMonth();
+    });
+  }
+
+  void _recalculateSelectedMonth() {
+    _selectedMonthIncome = _allPayments.where((p) {
+      final d = DateTime.parse(p['period_start'] as String);
+      return d.year == _selectedYear && d.month == _selectedMonth;
+    }).fold<int>(0, (sum, p) => sum + (p['amount'] as int? ?? 0));
+
+    _selectedMonthExpense = _expenditures.where((e) {
+      final d = DateTime.parse(e['expenditure_date'] as String);
+      return d.year == _selectedYear && d.month == _selectedMonth;
+    }).fold<int>(0, (sum, e) => sum + (e['amount'] as int? ?? 0));
+  }
+
+  static const _monthNames = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
+
+  String _shortAmount(int amount) {
+    if (amount >= 1000000) return '${(amount / 1000000).toStringAsFixed(1)}jt';
+    if (amount >= 1000) return '${(amount / 1000).toStringAsFixed(0)}rb';
+    return '$amount';
   }
 
   Future<void> _addExpenditure() async {
@@ -330,7 +533,7 @@ class _PengeluaranTabState extends State<_PengeluaranTab> {
       ),
     );
 
-    if (result == true) _loadExpenditures();
+    if (result == true) _loadData();
   }
 
   @override
@@ -339,51 +542,58 @@ class _PengeluaranTabState extends State<_PengeluaranTab> {
         ? const Center(child: CircularProgressIndicator(strokeWidth: 2, color: AppColors.primary))
         : Column(
             children: [
-              // Summary card
-              Container(
-                margin: const EdgeInsets.all(16),
-                padding: const EdgeInsets.all(16),
-                decoration: BoxDecoration(
-                  color: AppColors.surface,
-                  borderRadius: BorderRadius.circular(12),
-                  border: Border.all(color: AppColors.border),
-                ),
-                child: Row(
-                  children: [
-                    Container(
-                      width: 44, height: 44,
-                      decoration: BoxDecoration(shape: BoxShape.circle, color: AppColors.error.withValues(alpha: 0.12)),
-                      child: const Icon(Icons.receipt_long, size: 22, color: AppColors.error),
-                    ),
-                    const SizedBox(width: 14),
-                    Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                      const Text('Total Pengeluaran', style: TextStyle(fontSize: 12, color: AppColors.textSecondary)),
-                      const SizedBox(height: 2),
-                      Text(_formatRupiah(_totalSpent), style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w700, color: AppColors.error)),
-                    ])),
-                  ],
-                ),
-              ),
-              // List
               Expanded(
-                child: _expenditures.isEmpty
-                    ? const Center(child: Column(mainAxisSize: MainAxisSize.min, children: [
-                        Icon(Icons.receipt_long, size: 48, color: AppColors.textTertiary),
-                        SizedBox(height: 8),
-                        Text('Belum ada pengeluaran', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600, color: AppColors.textPrimary)),
-                        SizedBox(height: 4),
-                        Text('Pengeluaran kas akan tercatat di sini', style: TextStyle(fontSize: 14, color: AppColors.textSecondary)),
-                      ]))
-                    : RefreshIndicator(
-                        onRefresh: _loadExpenditures,
-                        color: AppColors.primary,
-                        child: ListView.separated(
-                          padding: const EdgeInsets.symmetric(horizontal: 16),
-                          itemCount: _expenditures.length,
-                          separatorBuilder: (_, __) => const SizedBox(height: 8),
-                          itemBuilder: (_, i) => _buildExpenditureItem(_expenditures[i]),
+                child: RefreshIndicator(
+                  onRefresh: _loadData,
+                  color: AppColors.primary,
+                  child: SingleChildScrollView(
+                    physics: const AlwaysScrollableScrollPhysics(),
+                    padding: const EdgeInsets.all(16),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        // Summary cards: Pemasukan, Pengeluaran, Saldo
+                        Row(
+                          children: [
+                            Expanded(child: _summaryCard('Pemasukan', _totalCollected, AppColors.success, Icons.arrow_downward)),
+                            const SizedBox(width: 8),
+                            Expanded(child: _summaryCard('Pengeluaran', _totalSpent, AppColors.error, Icons.arrow_upward)),
+                          ],
                         ),
-                      ),
+                        const SizedBox(height: 8),
+                        _summaryCard('Saldo Kas', _totalCollected - _totalSpent, AppColors.primary, Icons.account_balance_wallet),
+                        const SizedBox(height: 20),
+
+                        // Monthly chart
+                        const Text('Grafik Bulanan', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: AppColors.textPrimary)),
+                        const SizedBox(height: 12),
+                        _buildMonthlyChart(),
+                        const SizedBox(height: 20),
+
+                        // Expenditure list
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          children: [
+                            const Text('Riwayat Pengeluaran', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: AppColors.textPrimary)),
+                            Text('${_expenditures.length} item', style: const TextStyle(fontSize: 12, color: AppColors.textTertiary)),
+                          ],
+                        ),
+                        const SizedBox(height: 8),
+                        if (_expenditures.isEmpty)
+                          Container(
+                            padding: const EdgeInsets.all(24),
+                            decoration: BoxDecoration(color: AppColors.surface, borderRadius: BorderRadius.circular(12), border: Border.all(color: AppColors.border)),
+                            child: const Center(child: Text('Belum ada pengeluaran', style: TextStyle(color: AppColors.textSecondary))),
+                          )
+                        else
+                          ...List.generate(_expenditures.length, (i) => Padding(
+                            padding: const EdgeInsets.only(bottom: 8),
+                            child: _buildExpenditureItem(_expenditures[i]),
+                          )),
+                      ],
+                    ),
+                  ),
+                ),
               ),
               // Admin: add expenditure button
               if (_isAdmin)
@@ -397,7 +607,7 @@ class _PengeluaranTabState extends State<_PengeluaranTab> {
                         final result = await Navigator.of(context).push<bool>(
                           MaterialPageRoute(builder: (_) => _CatatPengeluaranPage(services: widget.services)),
                         );
-                        if (result == true) _loadExpenditures();
+                        if (result == true) _loadData();
                       },
                       icon: const Icon(Icons.add, size: 18),
                       label: const Text('Catat Pengeluaran', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600)),
@@ -437,13 +647,71 @@ class _PengeluaranTabState extends State<_PengeluaranTab> {
   }
 
   String _formatRupiah(int amount) {
-    final str = amount.toString();
+    final str = amount.abs().toString();
     final buffer = StringBuffer();
     for (var i = 0; i < str.length; i++) {
       if (i > 0 && (str.length - i) % 3 == 0) buffer.write('.');
       buffer.write(str[i]);
     }
-    return 'Rp $buffer';
+    return '${amount < 0 ? '-' : ''}Rp $buffer';
+  }
+}
+
+class _MonthlyData {
+  final String label;
+  final int income;
+  final int expense;
+  const _MonthlyData({required this.label, required this.income, required this.expense});
+}
+
+/// Custom painter for donut/pie chart showing income vs expense.
+class _DonutChartPainter extends CustomPainter {
+  final double incomePercent;
+  final Color incomeColor;
+  final Color expenseColor;
+
+  _DonutChartPainter({
+    required this.incomePercent,
+    required this.incomeColor,
+    required this.expenseColor,
+  });
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final center = Offset(size.width / 2, size.height / 2);
+    final radius = size.width / 2;
+    final strokeWidth = 16.0;
+    final rect = Rect.fromCircle(center: center, radius: radius - strokeWidth / 2);
+
+    // Background circle
+    final bgPaint = Paint()
+      ..color = const Color(0xFF2A2A2A)
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = strokeWidth;
+    canvas.drawCircle(center, radius - strokeWidth / 2, bgPaint);
+
+    // Income arc (green)
+    final incomeSweep = incomePercent * 2 * 3.14159;
+    final incomePaint = Paint()
+      ..color = incomeColor
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = strokeWidth
+      ..strokeCap = StrokeCap.round;
+    canvas.drawArc(rect, -3.14159 / 2, incomeSweep, false, incomePaint);
+
+    // Expense arc (red)
+    final expenseSweep = (1 - incomePercent) * 2 * 3.14159;
+    final expensePaint = Paint()
+      ..color = expenseColor
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = strokeWidth
+      ..strokeCap = StrokeCap.round;
+    canvas.drawArc(rect, -3.14159 / 2 + incomeSweep, expenseSweep, false, expensePaint);
+  }
+
+  @override
+  bool shouldRepaint(covariant _DonutChartPainter oldDelegate) {
+    return oldDelegate.incomePercent != incomePercent;
   }
 }
 
