@@ -66,5 +66,11 @@
 		<string>UIInterfaceOrientationLandscapeLeft</string>
 		<string>UIInterfaceOrientationLandscapeRight</string>
 	</array>
+	<key>NSCameraUsageDescription</key>
+	<string>Tetangga membutuhkan akses kamera untuk mengambil foto postingan, bukti pembayaran, dan laporan darurat.</string>
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>Tetangga membutuhkan akses galeri foto untuk melampirkan gambar ke postingan dan laporan.</string>
+	<key>NSMicrophoneUsageDescription</key>
+	<string>Tetangga membutuhkan akses mikrofon untuk merekam video.</string>
 </dict>
 </plist>
