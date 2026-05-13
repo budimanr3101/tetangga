@@ -14,10 +14,8 @@ import 'package:tetangga_app/core/tenant/tenant_config.dart';
 import 'package:tetangga_app/core/tenant/tenant_repository.dart';
 import 'package:tetangga_app/features/iuran/iuran_module.dart';
 import 'package:tetangga_app/features/lainnya/lainnya_module.dart';
-import 'package:tetangga_app/features/laporan_darurat/laporan_darurat_module.dart';
 import 'package:tetangga_app/features/marketplace/marketplace_module.dart';
 import 'package:tetangga_app/features/papan_warga/papan_warga_module.dart';
-import 'package:tetangga_app/features/pengumuman/pengumuman_module.dart';
 
 /// Handles the app startup sequence.
 ///
@@ -104,8 +102,6 @@ class AppInitializer {
       PapanWargaModule(),
       MarketplaceModule(),
       IuranModule(),
-      PengumumanModule(),
-      LaporanDaruratModule(),
       LainnyaModule(),
     ]);
   }

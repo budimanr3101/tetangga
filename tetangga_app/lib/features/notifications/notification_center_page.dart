@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import 'package:tetangga_app/features/laporan_darurat/laporan_detail_page.dart';
 import 'package:tetangga_app/features/papan_warga/data/models/post_model.dart';
 import 'package:tetangga_app/features/papan_warga/ui/post_detail_page.dart';
 import 'package:tetangga_app/shell/theme/app_theme.dart';
@@ -19,11 +20,43 @@ class NotificationCenterPage extends StatefulWidget {
 class _NotificationCenterPageState extends State<NotificationCenterPage> {
   List<Map<String, dynamic>> _notifications = [];
   bool _isLoading = true;
+  RealtimeChannel? _realtimeChannel;
 
   @override
   void initState() {
     super.initState();
     _loadNotifications();
+    _subscribeToRealtime();
+  }
+
+  @override
+  void dispose() {
+    _realtimeChannel?.unsubscribe();
+    super.dispose();
+  }
+
+  void _subscribeToRealtime() {
+    final client = Supabase.instance.client;
+    final userId = client.auth.currentUser?.id;
+    if (userId == null) return;
+
+    _realtimeChannel = client
+        .channel('notifications_$userId')
+        .onPostgresChanges(
+          event: PostgresChangeEvent.insert,
+          schema: 'public',
+          table: 'notifications',
+          filter: PostgresChangeFilter(
+            type: PostgresChangeFilterType.eq,
+            column: 'recipient_id',
+            value: userId,
+          ),
+          callback: (payload) {
+            // New notification arrived — reload list
+            if (mounted) _loadNotifications();
+          },
+        )
+        .subscribe();
   }
 
   Future<void> _loadNotifications() async {
@@ -117,7 +150,9 @@ class _NotificationCenterPageState extends State<NotificationCenterPage> {
     final isRead = notif['is_read'] as bool;
     final createdAt = DateTime.parse(notif['created_at'] as String);
     final notifId = notif['id'] as String;
-    final data = notif['data'] as Map<String, dynamic>? ?? {};
+    final data = notif['data'] is Map<String, dynamic>
+        ? notif['data'] as Map<String, dynamic>
+        : <String, dynamic>{};
 
     final IconData icon;
     final Color iconColor;
@@ -249,8 +284,28 @@ class _NotificationCenterPageState extends State<NotificationCenterPage> {
           );
         }
       } catch (_) {}
+    } else if (type == 'report') {
+      final reportId = data['report_id'] as String?;
+      if (reportId == null) return;
+
+      try {
+        final client = Supabase.instance.client;
+        final response = await client
+            .from('laporan_darurat')
+            .select('*, profiles!reporter_id(display_name, unit_label)')
+            .eq('id', reportId)
+            .maybeSingle();
+
+        if (response != null && mounted) {
+          Navigator.of(context).push(
+            MaterialPageRoute(
+              builder: (_) => LaporanDetailPage(report: response),
+            ),
+          );
+        }
+      } catch (_) {}
     }
-    // For other types, just mark as read (no deep navigation yet)
+    // For announcement/iuran_reminder — just mark as read (no detail page needed)
   }
 
   String _formatTime(DateTime dt) {

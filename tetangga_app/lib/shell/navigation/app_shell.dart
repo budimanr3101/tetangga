@@ -39,22 +39,16 @@ List<NavItem> buildNavItems({
     return [];
   }
 
-  final maxDirect = maxBottomNavItems - 1; // Reserve last slot for overflow
+  // Separate 'lainnya' from other modules — it always goes last
+  final lainnya = activeModules.where((m) => m.moduleId == 'lainnya').toList();
+  final otherModules = activeModules.where((m) => m.moduleId != 'lainnya').toList();
 
-  if (activeModules.length <= maxBottomNavItems) {
-    // All modules fit in the bottom nav
-    return activeModules.map((module) {
-      return NavItem(
-        label: terminology.resolve(module.displayName),
-        icon: module.icon,
-        activeIcon: module.icon,
-        routePath: module.routePath,
-      );
-    }).toList();
-  }
+  // Max slots for non-lainnya modules (reserve 1 for lainnya)
+  final maxOtherSlots = maxBottomNavItems - 1; // 4 slots for feature modules
 
-  // More modules than slots: show first (maxDirect) + overflow
-  final directItems = activeModules.take(maxDirect).map((module) {
+  final displayModules = otherModules.take(maxOtherSlots).toList();
+
+  final items = displayModules.map((module) {
     return NavItem(
       label: terminology.resolve(module.displayName),
       icon: module.icon,
@@ -63,16 +57,17 @@ List<NavItem> buildNavItems({
     );
   }).toList();
 
-  directItems.add(
-    const NavItem(
-      label: 'Lainnya',
-      icon: Icons.more_horiz_outlined,
-      activeIcon: Icons.more_horiz,
-      routePath: '/lainnya',
-    ),
-  );
+  // Always add 'lainnya' as the last item
+  if (lainnya.isNotEmpty) {
+    items.add(NavItem(
+      label: terminology.resolve(lainnya.first.displayName),
+      icon: lainnya.first.icon,
+      activeIcon: lainnya.first.icon,
+      routePath: lainnya.first.routePath,
+    ));
+  }
 
-  return directItems;
+  return items;
 }
 
 /// The main application shell with bottom navigation.
@@ -100,7 +95,7 @@ class AppShell extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final terminology = TerminologyResolver(tenantConfig.terminology);
-    final activeModules = moduleRegistry.getActiveModules(tenantConfig);
+    final activeModules = moduleRegistry.activeModules;
     final navItems = buildNavItems(
       activeModules: activeModules,
       terminology: terminology,

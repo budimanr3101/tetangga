@@ -91,12 +91,18 @@ class _TetanggaProductionAppState extends State<TetanggaProductionApp> {
           await widget.initializer.buildCoreServices(session);
       final tenantConfig = coreServices.tenantConfig;
 
-      // Activate modules based on tenant config
+      // Activate modules based on tenant config (skip unregistered ones)
       for (final moduleId in tenantConfig.activeModuleIds) {
-        await _moduleRegistry.activateModule(moduleId, coreServices);
+        try {
+          await _moduleRegistry.activateModule(moduleId, coreServices);
+        } catch (_) {
+          // Module not in registry — skip (e.g., laporan_darurat accessed via Lainnya)
+        }
       }
       // Always activate 'lainnya' (admin/settings menu) regardless of config
-      await _moduleRegistry.activateModule('lainnya', coreServices);
+      try {
+        await _moduleRegistry.activateModule('lainnya', coreServices);
+      } catch (_) {}
 
       _router = createAppRouter(
         authBloc: _authBloc,

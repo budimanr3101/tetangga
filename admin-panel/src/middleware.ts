@@ -1,6 +1,21 @@
 import { createServerClient, type CookieOptions } from '@supabase/ssr';
 import { NextResponse, type NextRequest } from 'next/server';
 
+// Routes that require platform_admin role (cross-tenant operations)
+const PLATFORM_ROUTES = ['/platform'];
+
+// Routes accessible by tenant admin OR platform admin
+// eslint-disable-next-line @typescript-eslint/no-unused-vars
+const ADMIN_ROUTES = [
+  '/',
+  '/residents',
+  '/announcements',
+  '/iuran',
+  '/modules',
+  '/tags',
+  '/settings',
+];
+
 export async function middleware(request: NextRequest) {
   let response = NextResponse.next({
     request: { headers: request.headers },
@@ -32,22 +47,71 @@ export async function middleware(request: NextRequest) {
     }
   );
 
+  const pathname = request.nextUrl.pathname;
+  const isLoginPage = pathname === '/login';
+
   // Refresh session
   const { data: { session } } = await supabase.auth.getSession();
 
-  const isLoginPage = request.nextUrl.pathname === '/login';
-
-  // No session and not on login page -> redirect to login
+  // --- Auth check ---
   if (!session && !isLoginPage) {
     return NextResponse.redirect(new URL('/login', request.url));
   }
 
-  // Has session and on login page -> redirect to dashboard
   if (session && isLoginPage) {
     return NextResponse.redirect(new URL('/', request.url));
   }
 
+  // --- RBAC check (only for authenticated users on protected routes) ---
+  if (session && !isLoginPage) {
+    const userId = session.user.id;
+
+    // Get user roles
+    const { data: roles } = await supabase
+      .from('user_roles')
+      .select('role_name')
+      .eq('user_id', userId);
+
+    const roleNames = roles?.map(r => r.role_name) ?? [];
+    const isTenantAdmin = roleNames.includes('admin') || roleNames.includes('super_admin');
+    const isPlatformAdmin = await checkPlatformAdmin(supabase, userId);
+
+    // Not admin at all -> reject
+    if (!isTenantAdmin && !isPlatformAdmin) {
+      // Sign out and redirect to login with error
+      await supabase.auth.signOut();
+      return NextResponse.redirect(new URL('/login?error=unauthorized', request.url));
+    }
+
+    // Platform routes -> require platform admin
+    const isAccessingPlatformRoute = PLATFORM_ROUTES.some(route =>
+      pathname.startsWith(route)
+    );
+
+    if (isAccessingPlatformRoute && !isPlatformAdmin) {
+      // Tenant admin trying to access platform routes -> redirect to dashboard
+      return NextResponse.redirect(new URL('/?error=no_platform_access', request.url));
+    }
+
+    // Pass role info via headers for downstream use
+    response.headers.set('x-user-role', isTenantAdmin ? 'tenant_admin' : 'resident');
+    response.headers.set('x-is-platform-admin', isPlatformAdmin ? 'true' : 'false');
+  }
+
   return response;
+}
+
+async function checkPlatformAdmin(
+  supabase: ReturnType<typeof createServerClient>,
+  userId: string
+): Promise<boolean> {
+  const { data } = await supabase
+    .from('platform_admins')
+    .select('id')
+    .eq('user_id', userId)
+    .maybeSingle();
+
+  return data !== null;
 }
 
 export const config = {

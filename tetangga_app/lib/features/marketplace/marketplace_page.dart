@@ -5,6 +5,8 @@ import 'package:image_picker/image_picker.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import 'package:tetangga_app/core/widgets/image_source_picker.dart';
+import 'package:tetangga_app/features/marketplace/my_items_page.dart';
 import 'package:tetangga_app/shell/theme/app_theme.dart';
 
 /// Community Marketplace page — browse and sell items.
@@ -33,7 +35,7 @@ class _MarketplacePageState extends State<MarketplacePage> {
       final response = await Supabase.instance.client
           .from('marketplace_items')
           .select('*, profiles!seller_id(display_name, unit_label, avatar_url)')
-          .eq('status', 'tersedia')
+          .inFilter('status', ['tersedia', 'dipesan'])
           .order('created_at', ascending: false);
       if (mounted) {
         setState(() {
@@ -54,7 +56,20 @@ class _MarketplacePageState extends State<MarketplacePage> {
 
     return Scaffold(
       
-      appBar: AppBar(title: const Text('Marketplace')),
+      appBar: AppBar(
+        title: const Text('Marketplace'),
+        actions: [
+          IconButton(
+            icon: const Icon(Icons.inventory_2_outlined),
+            tooltip: 'Dagangan Saya',
+            onPressed: () {
+              Navigator.of(context).push(
+                MaterialPageRoute(builder: (_) => const MyItemsPage()),
+              );
+            },
+          ),
+        ],
+      ),
       body: Column(
         children: [
           // Category filter
@@ -146,6 +161,7 @@ class _MarketplacePageState extends State<MarketplacePage> {
     final images = List<String>.from(item['images'] ?? []);
     final profile = item['profiles'] as Map<String, dynamic>?;
     final sellerName = profile?['display_name'] as String? ?? 'Anonim';
+    final status = item['status'] as String? ?? 'tersedia';
 
     return GestureDetector(
       onTap: () => _showItemDetail(item),
@@ -158,17 +174,37 @@ class _MarketplacePageState extends State<MarketplacePage> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            // Image
+            // Image with status badge
             Expanded(
-              child: ClipRRect(
-                borderRadius: const BorderRadius.vertical(top: Radius.circular(12)),
-                child: Container(
-                  width: double.infinity,
-                  color: AppColors.surfaceVariant,
-                  child: images.isNotEmpty
-                      ? Image.network(images[0], fit: BoxFit.cover, errorBuilder: (_, __, ___) => const Center(child: Icon(Icons.image_outlined, color: AppColors.textTertiary)))
-                      : const Center(child: Icon(Icons.storefront_outlined, size: 32, color: AppColors.textTertiary)),
-                ),
+              child: Stack(
+                children: [
+                  ClipRRect(
+                    borderRadius: const BorderRadius.vertical(top: Radius.circular(12)),
+                    child: Container(
+                      width: double.infinity,
+                      color: AppColors.surfaceVariant,
+                      child: images.isNotEmpty
+                          ? Image.network(images[0], fit: BoxFit.cover, errorBuilder: (_, __, ___) => const Center(child: Icon(Icons.image_outlined, color: AppColors.textTertiary)))
+                          : const Center(child: Icon(Icons.storefront_outlined, size: 32, color: AppColors.textTertiary)),
+                    ),
+                  ),
+                  if (status != 'tersedia')
+                    Positioned(
+                      top: 6,
+                      left: 6,
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                        decoration: BoxDecoration(
+                          color: status == 'dipesan' ? AppColors.warning : AppColors.textTertiary,
+                          borderRadius: BorderRadius.circular(10),
+                        ),
+                        child: Text(
+                          status == 'dipesan' ? 'Dipesan' : 'Terjual',
+                          style: const TextStyle(fontSize: 10, fontWeight: FontWeight.w700, color: Colors.white),
+                        ),
+                      ),
+                    ),
+                ],
               ),
             ),
             // Info
@@ -437,7 +473,7 @@ class _CreateItemPageState extends State<_CreateItemPage> {
                   GestureDetector(
                     onTap: () async {
                       if (_images.length >= 3) return;
-                      final imgs = await _imagePicker.pickMultiImage(maxWidth: 1200, imageQuality: 80);
+                      final imgs = await showMultiImageSourcePicker(context, maxImages: 3 - _images.length);
                       setState(() => _images.addAll(imgs.take(3 - _images.length)));
                     },
                     child: Container(

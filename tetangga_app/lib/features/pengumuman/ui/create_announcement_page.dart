@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import 'package:tetangga_app/core/widgets/image_source_picker.dart';
 import 'package:tetangga_app/shell/theme/app_theme.dart';
 
 /// Page for creating a new announcement (admin/super_admin only).
@@ -145,7 +146,7 @@ class _CreateAnnouncementPageState extends State<CreateAnnouncementPage> {
                   GestureDetector(
                     onTap: () async {
                       if (_selectedImages.length >= 3) return;
-                      final imgs = await _imagePicker.pickMultiImage(maxWidth: 1200, imageQuality: 80);
+                      final imgs = await showMultiImageSourcePicker(context, maxImages: 3 - _selectedImages.length);
                       if (imgs.isNotEmpty) setState(() => _selectedImages.addAll(imgs.take(3 - _selectedImages.length)));
                     },
                     child: Container(

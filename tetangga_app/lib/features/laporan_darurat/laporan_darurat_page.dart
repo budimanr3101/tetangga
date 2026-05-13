@@ -5,6 +5,7 @@ import 'package:image_picker/image_picker.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'package:tetangga_app/core/notifications/notification_helper.dart';
+import 'package:tetangga_app/core/widgets/image_source_picker.dart';
 import 'package:tetangga_app/features/laporan_darurat/laporan_detail_page.dart';
 import 'package:tetangga_app/shell/theme/app_theme.dart';
 
@@ -323,6 +324,25 @@ class _CreateReportPageState extends State<_CreateReportPage> {
   ];
 
   @override
+  void initState() {
+    super.initState();
+    _setDefaultLocation();
+  }
+
+  Future<void> _setDefaultLocation() async {
+    try {
+      final client = Supabase.instance.client;
+      final userId = client.auth.currentUser?.id;
+      if (userId == null) return;
+      final profile = await client.from('profiles').select('unit_label').eq('id', userId).single();
+      final unitLabel = profile['unit_label'] as String? ?? '';
+      if (unitLabel.isNotEmpty && mounted) {
+        _locationController.text = 'Dekat $unitLabel';
+      }
+    } catch (_) {}
+  }
+
+  @override
   void dispose() {
     _descController.dispose();
     _locationController.dispose();
@@ -439,7 +459,7 @@ class _CreateReportPageState extends State<_CreateReportPage> {
                   GestureDetector(
                     onTap: () async {
                       if (_images.length >= 3) return;
-                      final imgs = await _imagePicker.pickMultiImage(maxWidth: 1200, imageQuality: 80);
+                      final imgs = await showMultiImageSourcePicker(context, maxImages: 3 - _images.length);
                       setState(() => _images.addAll(imgs.take(3 - _images.length)));
                     },
                     child: Container(
@@ -624,7 +644,7 @@ class _ResponseFormPageState extends State<_ResponseFormPage> {
                   GestureDetector(
                     onTap: () async {
                       if (_images.length >= 3) return;
-                      final imgs = await _imagePicker.pickMultiImage(maxWidth: 1200, imageQuality: 80);
+                      final imgs = await showMultiImageSourcePicker(context, maxImages: 3 - _images.length);
                       if (imgs.isNotEmpty) setState(() => _images.addAll(imgs.take(3 - _images.length)));
                     },
                     child: Container(

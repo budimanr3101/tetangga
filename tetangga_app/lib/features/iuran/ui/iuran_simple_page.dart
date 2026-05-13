@@ -5,6 +5,7 @@ import 'package:image_picker/image_picker.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'package:tetangga_app/core/modules/core_services.dart';
+import 'package:tetangga_app/core/widgets/image_source_picker.dart';
 import 'package:tetangga_app/shell/theme/app_theme.dart';
 
 /// Iuran page with 2 tabs: Status Bayar + Pengeluaran.
@@ -628,7 +629,7 @@ class _CatatPengeluaranPageState extends State<_CatatPengeluaranPage> {
                   ],
                   GestureDetector(
                     onTap: () async {
-                      final image = await _imagePicker.pickImage(source: ImageSource.gallery, maxWidth: 1200, imageQuality: 80);
+                      final image = await showImageSourcePicker(context);
                       if (image != null) setState(() => _proofImage = image);
                     },
                     child: Container(

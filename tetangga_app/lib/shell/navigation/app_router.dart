@@ -17,7 +17,7 @@ GoRouter createAppRouter({
   required ModuleRegistry moduleRegistry,
   required TenantConfig tenantConfig,
 }) {
-  final activeModules = moduleRegistry.getActiveModules(tenantConfig);
+  final activeModules = moduleRegistry.activeModules;
 
   return GoRouter(
     initialLocation: activeModules.isNotEmpty

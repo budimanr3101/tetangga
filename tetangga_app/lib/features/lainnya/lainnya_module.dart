@@ -13,6 +13,8 @@ import 'package:tetangga_app/core/modules/module_permission.dart';
 import 'package:tetangga_app/features/lainnya/kelola_warga_page.dart';
 import 'package:tetangga_app/features/lainnya/kelola_tag_page.dart';
 import 'package:tetangga_app/features/lainnya/kelola_role_page.dart';
+import 'package:tetangga_app/features/lainnya/notification_preferences_page.dart';
+import 'package:tetangga_app/features/laporan_darurat/laporan_darurat_page.dart';
 import 'package:tetangga_app/features/pengumuman/bloc/announcement_list_bloc.dart';
 import 'package:tetangga_app/features/pengumuman/data/announcement_repository.dart';
 import 'package:tetangga_app/features/pengumuman/ui/announcement_list_page.dart';
@@ -142,7 +144,11 @@ class _LainnyaPageState extends State<_LainnyaPage> {
                 _MenuItem(Icons.lock_outline, 'Ubah Password', onTap: () {
                   _showChangePasswordSheet(context);
                 }),
-                _MenuItem(Icons.notifications_outlined, 'Notifikasi', onTap: () {}),
+                _MenuItem(Icons.notifications_outlined, 'Notifikasi', onTap: () {
+                  Navigator.of(context).push(
+                    MaterialPageRoute(builder: (_) => const NotificationPreferencesPage()),
+                  );
+                }),
               ]),
               const SizedBox(height: 24),
               // Admin section (only for admin/super_admin)
@@ -172,10 +178,17 @@ class _LainnyaPageState extends State<_LainnyaPage> {
               _sectionLabel('Fitur'),
               const SizedBox(height: 8),
               _buildMenuCard([
-                if (isAdmin)
+                if (isAdmin && tenantConfig.activeModuleIds.contains('pengumuman'))
                   _MenuItem(Icons.campaign_outlined, 'Pengumuman', onTap: () {
                     Navigator.of(context).push(
                       MaterialPageRoute(builder: (_) => _buildPengumumanPage()),
+                    );
+                  }),
+                if (tenantConfig.activeModuleIds.contains('laporan_darurat'))
+                  _MenuItem(Icons.warning_amber, 'Laporan Darurat', onTap: () {
+                    final canManageReports = isAdmin || services.authContext.hasRole('security');
+                    Navigator.of(context).push(
+                      MaterialPageRoute(builder: (_) => LaporanDaruratPage(isAdmin: canManageReports)),
                     );
                   }),
               ]),
@@ -184,7 +197,9 @@ class _LainnyaPageState extends State<_LainnyaPage> {
               _sectionLabel('Aplikasi'),
               const SizedBox(height: 8),
               _buildMenuCard([
-                _MenuItem(Icons.help_outline, 'Bantuan', onTap: () {}),
+                _MenuItem(Icons.help_outline, 'Bantuan', onTap: () {
+                  _showHelpPage(context);
+                }),
                 _MenuItem(Icons.info_outline, 'Tentang Tetangga', onTap: () {
                   _showAboutDialog(context);
                 }),
@@ -600,6 +615,116 @@ class _LainnyaPageState extends State<_LainnyaPage> {
             child: const Text('Tutup'),
           ),
         ],
+      ),
+    );
+  }
+
+  void _showHelpPage(BuildContext context) {
+    Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (_) => Scaffold(
+          appBar: AppBar(title: const Text('Bantuan')),
+          body: ListView(
+            padding: const EdgeInsets.all(16),
+            children: [
+              _helpSection(
+                'Papan Warga',
+                'Buat postingan untuk berbagi info dengan tetangga. '
+                    'Tap tombol + di halaman utama untuk membuat post baru. '
+                    'Kamu bisa menambahkan foto (maks 3) dan memilih tag.',
+              ),
+              _helpSection(
+                'Pengumuman',
+                'Pengumuman resmi dari pengurus komunitas. '
+                    'Pengumuman penting akan muncul dengan warna kuning, '
+                    'dan darurat dengan warna merah.',
+              ),
+              _helpSection(
+                'Iuran',
+                'Lihat status pembayaran iuran kamu. '
+                    'Admin akan mencatat pembayaran setelah kamu transfer. '
+                    'Kamu juga bisa lihat transparansi keuangan komunitas.',
+              ),
+              _helpSection(
+                'Laporan Darurat',
+                'Laporkan kejadian darurat di lingkungan (kebakaran, pencurian, banjir, dll). '
+                    'Laporan akan langsung diterima oleh pengurus.',
+              ),
+              _helpSection(
+                'Marketplace',
+                'Jual beli barang antar warga. '
+                    'Komunikasi dilakukan via WhatsApp langsung dengan penjual.',
+              ),
+              const SizedBox(height: 24),
+              Container(
+                padding: const EdgeInsets.all(16),
+                decoration: BoxDecoration(
+                  color: AppColors.primary.withValues(alpha: 0.08),
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: const Column(
+                  children: [
+                    Icon(Icons.support_agent, size: 32, color: AppColors.primary),
+                    SizedBox(height: 8),
+                    Text(
+                      'Butuh bantuan lebih?',
+                      style: TextStyle(
+                        fontSize: 15,
+                        fontWeight: FontWeight.w600,
+                        color: AppColors.textPrimary,
+                      ),
+                    ),
+                    SizedBox(height: 4),
+                    Text(
+                      'Hubungi pengurus komunitas kamu atau kirim pesan ke admin melalui Papan Warga.',
+                      textAlign: TextAlign.center,
+                      style: TextStyle(
+                        fontSize: 13,
+                        color: AppColors.textSecondary,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _helpSection(String title, String description) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 16),
+      child: Container(
+        padding: const EdgeInsets.all(16),
+        decoration: BoxDecoration(
+          color: AppColors.surface,
+          borderRadius: BorderRadius.circular(12),
+          border: Border.all(color: AppColors.border),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              title,
+              style: const TextStyle(
+                fontSize: 15,
+                fontWeight: FontWeight.w600,
+                color: AppColors.textPrimary,
+              ),
+            ),
+            const SizedBox(height: 6),
+            Text(
+              description,
+              style: const TextStyle(
+                fontSize: 13,
+                color: AppColors.textSecondary,
+                height: 1.5,
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }

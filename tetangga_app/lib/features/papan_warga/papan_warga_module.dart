@@ -239,18 +239,20 @@ class _BerandaPageState extends State<_BerandaPage> {
                     Positioned(
                       right: 8,
                       top: 8,
-                      child: Container(
-                        padding: const EdgeInsets.all(4),
-                        decoration: const BoxDecoration(
-                          color: AppColors.error,
-                          shape: BoxShape.circle,
-                        ),
-                        constraints: const BoxConstraints(minWidth: 16, minHeight: 16),
-                        child: Text(
-                          _unreadNotifCount > 9 ? '9+' : '$_unreadNotifCount',
+                      child: IgnorePointer(
+                        child: Container(
+                          padding: const EdgeInsets.all(4),
+                          decoration: const BoxDecoration(
+                            color: AppColors.error,
+                            shape: BoxShape.circle,
+                          ),
+                          constraints: const BoxConstraints(minWidth: 16, minHeight: 16),
+                          child: Text(
+                            _unreadNotifCount > 9 ? '9+' : '$_unreadNotifCount',
                           style: const TextStyle(fontSize: 9, fontWeight: FontWeight.w700, color: Colors.white),
                           textAlign: TextAlign.center,
                         ),
+                      ),
                       ),
                     ),
                 ],

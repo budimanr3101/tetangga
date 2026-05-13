@@ -78,7 +78,21 @@ class SupabaseAuthService implements AuthService {
       email: email,
       password: password,
     );
-    return _buildSession(response.session!);
+
+    // Update JWT claims with tenant_id and roles
+    final userId = response.user!.id;
+    final profile = await _client
+        .from('profiles')
+        .select('tenant_id')
+        .eq('id', userId)
+        .single();
+    final tenantId = profile['tenant_id'] as String;
+    await _updateClaims(userId, tenantId);
+
+    // Refresh session to get new JWT with updated claims
+    await _client.auth.refreshSession();
+
+    return _buildSession(_client.auth.currentSession!);
   }
 
   @override
@@ -92,7 +106,15 @@ class SupabaseAuthService implements AuthService {
       email: email,
       password: password,
     );
-    return _buildSession(response.session!);
+
+    // Update JWT claims with tenant_id and roles
+    final userId = response.user!.id;
+    await _updateClaims(userId, tenantId);
+
+    // Refresh session to get new JWT with updated claims
+    await _client.auth.refreshSession();
+
+    return _buildSession(_client.auth.currentSession!);
   }
 
   @override
@@ -155,7 +177,10 @@ class SupabaseAuthService implements AuthService {
     // 5. Call set-claims edge function to update JWT metadata
     await _updateClaims(userId, tenantId);
 
-    return _buildSession(response.session!);
+    // 6. Refresh session to get new JWT with tenant_id in claims
+    await _client.auth.refreshSession();
+
+    return _buildSession(_client.auth.currentSession!);
   }
 
   @override
@@ -229,13 +254,22 @@ class SupabaseAuthService implements AuthService {
   }
 
   /// Call the set-claims edge function to update JWT app_metadata.
+  ///
+  /// This is best-effort — if it fails, the app still works because
+  /// get_tenant_id() in PostgreSQL falls back to profile lookup.
+  /// But having claims in JWT is faster and more reliable for RLS.
   Future<void> _updateClaims(String userId, String tenantId) async {
-    await _client.functions.invoke(
-      'set-claims',
-      body: {
-        'user_id': userId,
-        'tenant_id': tenantId,
-      },
-    );
+    try {
+      await _client.functions.invoke(
+        'set-claims',
+        body: {
+          'user_id': userId,
+          'tenant_id': tenantId,
+        },
+      );
+    } catch (_) {
+      // Best-effort: if edge function is not deployed or fails,
+      // RLS still works via get_tenant_id() profile fallback.
+    }
   }
 }

@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import 'package:tetangga_app/core/widgets/image_source_picker.dart';
 import 'package:tetangga_app/shell/theme/app_theme.dart';
 
 /// Page for creating a new post in Papan Warga.
@@ -165,7 +166,7 @@ class _CreatePostPageState extends State<CreatePostPage> {
                         ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Maksimal 3 gambar'), behavior: SnackBarBehavior.floating));
                         return;
                       }
-                      final images = await _imagePicker.pickMultiImage(maxWidth: 1200, maxHeight: 1200, imageQuality: 80);
+                      final images = await showMultiImageSourcePicker(context, maxImages: 3 - _selectedImages.length);
                       if (images.isNotEmpty) {
                         setState(() {
                           final remaining = 3 - _selectedImages.length;
