@@ -11,13 +11,18 @@ class CommentRepository {
   Future<List<CommentModel>> getComments(String postId) async {
     final response = await _client
         .from('papan_warga_comments')
-        .select()
+        .select('*, profiles!author_id(display_name, unit_label, avatar_url)')
         .eq('post_id', postId)
         .order('created_at', ascending: true);
 
-    return (response as List<dynamic>)
-        .map((json) => CommentModel.fromJson(json as Map<String, dynamic>))
-        .toList();
+    return (response as List<dynamic>).map((json) {
+      final row = json as Map<String, dynamic>;
+      final profile = row['profiles'] as Map<String, dynamic>?;
+      row['author_name'] = profile?['display_name'] ?? 'Anonim';
+      row['author_unit'] = profile?['unit_label'] ?? '';
+      row['author_avatar_url'] = profile?['avatar_url'];
+      return CommentModel.fromJson(row);
+    }).toList();
   }
 
   /// Add a comment to a post and increment the post's comment_count.

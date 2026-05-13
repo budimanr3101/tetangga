@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
+import 'package:tetangga_app/core/widgets/user_avatar.dart';
 import 'package:tetangga_app/features/papan_warga/data/models/post_model.dart';
 import 'package:tetangga_app/features/papan_warga/ui/image_viewer_page.dart';
 import 'package:tetangga_app/shell/theme/app_theme.dart';
@@ -458,7 +459,7 @@ class _RealCommentSectionState extends State<_RealCommentSection> {
       final client = Supabase.instance.client;
       final response = await client
           .from('papan_warga_comments')
-          .select('*, profiles!author_id(display_name, unit_label)')
+          .select('*, profiles!author_id(display_name, unit_label, avatar_url)')
           .eq('post_id', widget.postId)
           .order('created_at', ascending: true);
 
@@ -515,6 +516,7 @@ class _RealCommentSectionState extends State<_RealCommentSection> {
     final profile = comment['profiles'] as Map<String, dynamic>?;
     final name = profile?['display_name'] as String? ?? 'Anonim';
     final unit = profile?['unit_label'] as String? ?? '';
+    final avatarUrl = profile?['avatar_url'] as String?;
     final content = comment['content'] as String? ?? '';
     final createdAt = DateTime.parse(comment['created_at'] as String);
 
@@ -523,24 +525,11 @@ class _RealCommentSectionState extends State<_RealCommentSection> {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // Same avatar style as PostCard (32px, surfaceVariant, textSecondary)
-          Container(
-            width: 32,
-            height: 32,
-            decoration: const BoxDecoration(
-              shape: BoxShape.circle,
-              color: AppColors.surfaceVariant,
-            ),
-            child: Center(
-              child: Text(
-                name.isNotEmpty ? name[0].toUpperCase() : '?',
-                style: const TextStyle(
-                  fontSize: 14,
-                  fontWeight: FontWeight.w600,
-                  color: AppColors.textSecondary,
-                ),
-              ),
-            ),
+          UserAvatar(
+            imageUrl: avatarUrl,
+            name: name,
+            size: 32,
+            fontSize: 13,
           ),
           const SizedBox(width: 8),
           Expanded(

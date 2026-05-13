@@ -8,6 +8,7 @@ class CommentModel extends Equatable {
   final String authorId;
   final String authorName;
   final String authorUnit;
+  final String? authorAvatarUrl;
   final String content;
   final DateTime createdAt;
 
@@ -18,6 +19,7 @@ class CommentModel extends Equatable {
     required this.authorId,
     required this.authorName,
     required this.authorUnit,
+    this.authorAvatarUrl,
     required this.content,
     required this.createdAt,
   });
@@ -28,8 +30,9 @@ class CommentModel extends Equatable {
       postId: json['post_id'] as String,
       tenantId: json['tenant_id'] as String,
       authorId: json['author_id'] as String,
-      authorName: json['author_name'] as String,
-      authorUnit: json['author_unit'] as String,
+      authorName: json['author_name'] as String? ?? 'Anonim',
+      authorUnit: json['author_unit'] as String? ?? '',
+      authorAvatarUrl: json['author_avatar_url'] as String?,
       content: json['content'] as String,
       createdAt: DateTime.parse(json['created_at'] as String),
     );
