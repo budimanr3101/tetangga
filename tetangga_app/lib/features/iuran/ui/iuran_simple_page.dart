@@ -6,6 +6,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'package:tetangga_app/core/modules/core_services.dart';
 import 'package:tetangga_app/core/widgets/image_source_picker.dart';
+import 'package:tetangga_app/features/iuran/ui/payment_webview_page.dart';
 import 'package:tetangga_app/shell/theme/app_theme.dart';
 
 /// Iuran page with 2 tabs: Status Bayar + Pengeluaran.
@@ -225,7 +226,7 @@ class _StatusBayarTabState extends State<_StatusBayarTab> {
         final isFuture = isCurrentYear && month > currentMonth;
 
         return GestureDetector(
-          onTap: (_isAdmin && !isPaid && !isFuture) ? () => _markAsPaid(year, month) : null,
+          onTap: (!isPaid && !isFuture) ? () => _handleMonthTap(year, month) : null,
           child: Container(
             width: 72, padding: const EdgeInsets.symmetric(vertical: 10),
             decoration: BoxDecoration(
@@ -237,11 +238,68 @@ class _StatusBayarTabState extends State<_StatusBayarTab> {
               Text(monthNames[i], style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: isFuture ? AppColors.textTertiary : isPaid ? AppColors.success : AppColors.error)),
               const SizedBox(height: 2),
               Icon(isPaid ? Icons.check : isFuture ? Icons.remove : Icons.close, size: 14, color: isFuture ? AppColors.textTertiary : isPaid ? AppColors.success : AppColors.error),
+              if (!isPaid && !isFuture) ...[
+                const SizedBox(height: 4),
+                Text(
+                  _isAdmin ? 'Catat' : 'Bayar',
+                  style: TextStyle(fontSize: 9, fontWeight: FontWeight.w600, color: _isAdmin ? AppColors.primary : AppColors.error),
+                ),
+              ],
             ]),
           ),
         );
       }),
     );
+  }
+
+  Future<void> _handleMonthTap(int year, int month) async {
+    if (_isAdmin) {
+      // Admin: mark as paid directly
+      await _markAsPaid(year, month);
+    } else {
+      // Resident: open online payment
+      await _openPayment(year, month);
+    }
+  }
+
+  Future<void> _openPayment(int year, int month) async {
+    // Get category info
+    final client = Supabase.instance.client;
+    final userId = client.auth.currentUser!.id;
+    final profile = await client.from('profiles').select('tenant_id').eq('id', userId).single();
+    final categories = await client.from('iuran_categories').select('id, name, amount').eq('tenant_id', profile['tenant_id']).eq('is_active', true).limit(1);
+
+    if ((categories as List).isEmpty) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Belum ada kategori iuran aktif'), behavior: SnackBarBehavior.floating),
+        );
+      }
+      return;
+    }
+
+    final category = categories[0];
+    final categoryId = category['id'] as String;
+    final categoryName = category['name'] as String;
+    final amount = category['amount'] as int;
+
+    if (!mounted) return;
+
+    final result = await Navigator.of(context).push<bool>(
+      MaterialPageRoute(
+        builder: (_) => PaymentWebViewPage(
+          categoryId: categoryId,
+          categoryName: categoryName,
+          amount: amount,
+          year: year,
+          month: month,
+        ),
+      ),
+    );
+
+    if (result == true) {
+      await _loadPayments();
+    }
   }
 }
 

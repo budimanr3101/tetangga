@@ -297,9 +297,23 @@ class _NotificationCenterPageState extends State<NotificationCenterPage> {
             .maybeSingle();
 
         if (response != null && mounted) {
+          // Check if current user is admin/super_admin/security
+          final userId = client.auth.currentUser!.id;
+          final roles = await client
+              .from('user_roles')
+              .select('role_name')
+              .eq('user_id', userId);
+          final roleNames = (roles as List).map((r) => r['role_name'] as String).toList();
+          final isAdmin = roleNames.contains('admin') || roleNames.contains('super_admin') || roleNames.contains('security');
+
+          if (!mounted) return;
+
           Navigator.of(context).push(
             MaterialPageRoute(
-              builder: (_) => LaporanDetailPage(report: response),
+              builder: (_) => LaporanDetailPage(
+                report: response,
+                isAdmin: isAdmin,
+              ),
             ),
           );
         }

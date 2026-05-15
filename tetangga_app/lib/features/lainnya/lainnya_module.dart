@@ -6,6 +6,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import 'package:tetangga_app/core/auth/biometric_service.dart';
 import 'package:tetangga_app/core/modules/core_services.dart';
 import 'package:tetangga_app/core/modules/feature_module.dart';
 import 'package:tetangga_app/core/modules/module_notification_type.dart';
@@ -143,6 +144,9 @@ class _LainnyaPageState extends State<_LainnyaPage> {
                 }),
                 _MenuItem(Icons.lock_outline, 'Ubah Password', onTap: () {
                   _showChangePasswordSheet(context);
+                }),
+                _MenuItem(Icons.fingerprint, 'Login Biometrik', onTap: () {
+                  _showBiometricSettings(context);
                 }),
                 _MenuItem(Icons.notifications_outlined, 'Notifikasi', onTap: () {
                   Navigator.of(context).push(
@@ -636,6 +640,17 @@ class _LainnyaPageState extends State<_LainnyaPage> {
     );
   }
 
+  void _showBiometricSettings(BuildContext context) {
+    showModalBottomSheet(
+      context: context,
+      backgroundColor: AppColors.surface,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(16)),
+      ),
+      builder: (ctx) => _BiometricSettingsSheet(),
+    );
+  }
+
   void _showAboutDialog(BuildContext context) {
     showDialog(
       context: context,
@@ -1033,6 +1048,197 @@ class _EditProfilePageState extends State<_EditProfilePage> {
             ),
           ),
         ],
+      ),
+    );
+  }
+}
+
+/// Bottom sheet for biometric login settings.
+class _BiometricSettingsSheet extends StatefulWidget {
+  @override
+  State<_BiometricSettingsSheet> createState() => _BiometricSettingsSheetState();
+}
+
+class _BiometricSettingsSheetState extends State<_BiometricSettingsSheet> {
+  bool _isEnabled = false;
+  bool _isHardwareAvailable = false;
+  bool _isLoading = true;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadState();
+  }
+
+  Future<void> _loadState() async {
+    final hardwareAvailable = await BiometricService.isHardwareAvailable();
+    final enabled = await BiometricService.isAvailable();
+    final hasCreds = await BiometricService.hasCredentials();
+
+    if (mounted) {
+      setState(() {
+        _isHardwareAvailable = hardwareAvailable;
+        _isEnabled = enabled && hasCreds;
+        _isLoading = false;
+      });
+    }
+  }
+
+  Future<void> _toggleBiometric(bool value) async {
+    if (value) {
+      // Enable: verify biometric first
+      final authenticated = await BiometricService.authenticate();
+      if (!authenticated) {
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(content: Text('Verifikasi biometrik gagal'), behavior: SnackBarBehavior.floating),
+          );
+        }
+        return;
+      }
+      await BiometricService.enable();
+      if (mounted) {
+        setState(() => _isEnabled = true);
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Login biometrik diaktifkan'), behavior: SnackBarBehavior.floating),
+        );
+      }
+    } else {
+      // Disable
+      await BiometricService.disable();
+      if (mounted) {
+        setState(() => _isEnabled = false);
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Login biometrik dinonaktifkan'), behavior: SnackBarBehavior.floating),
+        );
+      }
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return SafeArea(
+      child: Padding(
+        padding: const EdgeInsets.all(20),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            // Handle bar
+            Center(
+              child: Container(
+                width: 36, height: 4,
+                decoration: BoxDecoration(color: AppColors.border, borderRadius: BorderRadius.circular(2)),
+              ),
+            ),
+            const SizedBox(height: 20),
+            const Text(
+              'Login Biometrik',
+              style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700, color: AppColors.textPrimary),
+            ),
+            const SizedBox(height: 8),
+            const Text(
+              'Gunakan Face ID atau sidik jari untuk masuk lebih cepat tanpa mengetik password.',
+              style: TextStyle(fontSize: 14, color: AppColors.textSecondary, height: 1.5),
+            ),
+            const SizedBox(height: 24),
+            if (_isLoading)
+              const Center(child: CircularProgressIndicator(strokeWidth: 2, color: AppColors.primary))
+            else if (!_isHardwareAvailable)
+              Container(
+                padding: const EdgeInsets.all(16),
+                decoration: BoxDecoration(
+                  color: AppColors.surfaceVariant,
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: const Row(
+                  children: [
+                    Icon(Icons.info_outline, size: 20, color: AppColors.textTertiary),
+                    SizedBox(width: 12),
+                    Expanded(
+                      child: Text(
+                        'Perangkat Anda tidak mendukung biometrik (Face ID / Fingerprint).',
+                        style: TextStyle(fontSize: 13, color: AppColors.textSecondary),
+                      ),
+                    ),
+                  ],
+                ),
+              )
+            else ...[
+              // Toggle
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                decoration: BoxDecoration(
+                  color: AppColors.surface,
+                  borderRadius: BorderRadius.circular(12),
+                  border: Border.all(color: AppColors.border),
+                ),
+                child: Row(
+                  children: [
+                    Container(
+                      width: 44, height: 44,
+                      decoration: BoxDecoration(
+                        color: (_isEnabled ? AppColors.primary : AppColors.textTertiary).withValues(alpha: 0.1),
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                      child: Icon(
+                        Icons.fingerprint,
+                        size: 24,
+                        color: _isEnabled ? AppColors.primary : AppColors.textTertiary,
+                      ),
+                    ),
+                    const SizedBox(width: 14),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          const Text(
+                            'Aktifkan Biometrik',
+                            style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: AppColors.textPrimary),
+                          ),
+                          const SizedBox(height: 2),
+                          Text(
+                            _isEnabled ? 'Face ID / Fingerprint aktif' : 'Nonaktif',
+                            style: TextStyle(fontSize: 12, color: _isEnabled ? AppColors.success : AppColors.textTertiary),
+                          ),
+                        ],
+                      ),
+                    ),
+                    Switch(
+                      value: _isEnabled,
+                      onChanged: _toggleBiometric,
+                      activeColor: AppColors.primary,
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 16),
+              // Info
+              Container(
+                padding: const EdgeInsets.all(14),
+                decoration: BoxDecoration(
+                  color: AppColors.primary.withValues(alpha: 0.05),
+                  borderRadius: BorderRadius.circular(10),
+                  border: Border.all(color: AppColors.primary.withValues(alpha: 0.15)),
+                ),
+                child: const Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Icon(Icons.shield_outlined, size: 18, color: AppColors.primary),
+                    SizedBox(width: 10),
+                    Expanded(
+                      child: Text(
+                        'Kredensial Anda disimpan secara aman di Keychain/Keystore perangkat dan hanya bisa diakses setelah verifikasi biometrik.',
+                        style: TextStyle(fontSize: 12, color: AppColors.textSecondary, height: 1.4),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+            const SizedBox(height: 16),
+          ],
+        ),
       ),
     );
   }

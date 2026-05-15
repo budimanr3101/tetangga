@@ -232,6 +232,8 @@ class _MyItemsPageState extends State<MyItemsPage> {
                               ),
                               child: Row(
                                 children: [
+                                  _actionButton('Edit', Icons.edit_outlined, () => _editItem(item)),
+                                  const SizedBox(width: 8),
                                   if (status == 'tersedia') ...[
                                     _actionButton('Dipesan', Icons.bookmark_outline, () => _updateStatus(item['id'], 'dipesan')),
                                     const SizedBox(width: 8),
@@ -257,6 +259,13 @@ class _MyItemsPageState extends State<MyItemsPage> {
     );
   }
 
+  Future<void> _editItem(Map<String, dynamic> item) async {
+    final result = await Navigator.of(context).push<bool>(
+      MaterialPageRoute(builder: (_) => _EditItemPage(item: item)),
+    );
+    if (result == true) _loadMyItems();
+  }
+
   Widget _actionButton(String label, IconData icon, VoidCallback onTap, {bool isDestructive = false}) {
     final color = isDestructive ? AppColors.error : AppColors.primary;
     return GestureDetector(
@@ -276,6 +285,228 @@ class _MyItemsPageState extends State<MyItemsPage> {
             Text(label, style: TextStyle(fontSize: 12, fontWeight: FontWeight.w500, color: color)),
           ],
         ),
+      ),
+    );
+  }
+}
+
+/// Page for editing an existing marketplace item.
+class _EditItemPage extends StatefulWidget {
+  final Map<String, dynamic> item;
+
+  const _EditItemPage({required this.item});
+
+  @override
+  State<_EditItemPage> createState() => _EditItemPageState();
+}
+
+class _EditItemPageState extends State<_EditItemPage> {
+  late final TextEditingController _titleController;
+  late final TextEditingController _priceController;
+  late final TextEditingController _descController;
+  late String _condition;
+  late String _category;
+  bool _isSubmitting = false;
+
+  final _conditions = [
+    ('baru', 'Baru'),
+    ('seperti_baru', 'Seperti Baru'),
+    ('bekas_bagus', 'Bekas Bagus'),
+    ('bekas', 'Bekas'),
+  ];
+
+  final _categories = [
+    'elektronik', 'furniture', 'pakaian', 'mainan', 'dapur', 'otomotif', 'lainnya',
+  ];
+
+  @override
+  void initState() {
+    super.initState();
+    _titleController = TextEditingController(text: widget.item['title'] as String? ?? '');
+    _priceController = TextEditingController(text: (widget.item['price'] as int?)?.toString() ?? '');
+    _descController = TextEditingController(text: widget.item['description'] as String? ?? '');
+    _condition = widget.item['condition'] as String? ?? 'bekas_bagus';
+    _category = widget.item['category'] as String? ?? 'lainnya';
+  }
+
+  @override
+  void dispose() {
+    _titleController.dispose();
+    _priceController.dispose();
+    _descController.dispose();
+    super.dispose();
+  }
+
+  Future<void> _submit() async {
+    final title = _titleController.text.trim();
+    final priceText = _priceController.text.replaceAll(RegExp(r'[^\d]'), '');
+
+    if (title.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Nama barang wajib diisi'), behavior: SnackBarBehavior.floating),
+      );
+      return;
+    }
+    if (priceText.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Harga wajib diisi'), behavior: SnackBarBehavior.floating),
+      );
+      return;
+    }
+
+    setState(() => _isSubmitting = true);
+
+    try {
+      final price = int.tryParse(priceText) ?? 0;
+      final description = _descController.text.trim();
+
+      await Supabase.instance.client.from('marketplace_items').update({
+        'title': title,
+        'price': price,
+        'description': description.isNotEmpty ? description : null,
+        'condition': _condition,
+        'category': _category,
+        'updated_at': DateTime.now().toIso8601String(),
+      }).eq('id', widget.item['id']);
+
+      if (mounted) Navigator.of(context).pop(true);
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Gagal menyimpan: $e'), behavior: SnackBarBehavior.floating),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _isSubmitting = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(title: const Text('Edit Dagangan')),
+      body: Column(
+        children: [
+          Expanded(
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.all(16),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  // Nama Barang
+                  TextField(
+                    controller: _titleController,
+                    style: const TextStyle(color: AppColors.textPrimary),
+                    decoration: const InputDecoration(
+                      labelText: 'Nama Barang',
+                      hintText: 'Sofa L bekas',
+                    ),
+                  ),
+                  const SizedBox(height: 14),
+                  // Harga
+                  TextField(
+                    controller: _priceController,
+                    keyboardType: TextInputType.number,
+                    style: const TextStyle(color: AppColors.textPrimary),
+                    decoration: const InputDecoration(
+                      labelText: 'Harga (Rp)',
+                      hintText: '1500000',
+                      prefixText: 'Rp ',
+                    ),
+                  ),
+                  const SizedBox(height: 14),
+                  // Deskripsi
+                  TextField(
+                    controller: _descController,
+                    maxLines: 3,
+                    style: const TextStyle(color: AppColors.textPrimary),
+                    decoration: const InputDecoration(
+                      labelText: 'Deskripsi (opsional)',
+                      hintText: 'Kondisi 90%, baru pakai 6 bulan',
+                      alignLabelWithHint: true,
+                    ),
+                  ),
+                  const SizedBox(height: 20),
+                  // Kondisi
+                  const Text('Kondisi', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: AppColors.textSecondary)),
+                  const SizedBox(height: 8),
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    children: _conditions.map((c) {
+                      final isSelected = _condition == c.$1;
+                      return GestureDetector(
+                        onTap: () => setState(() => _condition = c.$1),
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                          constraints: const BoxConstraints(minHeight: 44),
+                          decoration: BoxDecoration(
+                            color: isSelected ? AppColors.primary.withValues(alpha: 0.12) : Colors.transparent,
+                            borderRadius: BorderRadius.circular(8),
+                            border: Border.all(color: isSelected ? AppColors.primary : AppColors.border),
+                          ),
+                          child: Text(
+                            c.$2,
+                            style: TextStyle(
+                              fontSize: 13,
+                              fontWeight: isSelected ? FontWeight.w600 : FontWeight.w400,
+                              color: isSelected ? AppColors.primary : AppColors.textSecondary,
+                            ),
+                          ),
+                        ),
+                      );
+                    }).toList(),
+                  ),
+                  const SizedBox(height: 20),
+                  // Kategori
+                  const Text('Kategori', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: AppColors.textSecondary)),
+                  const SizedBox(height: 8),
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    children: _categories.map((c) {
+                      final isSelected = _category == c;
+                      return GestureDetector(
+                        onTap: () => setState(() => _category = c),
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                          constraints: const BoxConstraints(minHeight: 44),
+                          decoration: BoxDecoration(
+                            color: isSelected ? AppColors.primary.withValues(alpha: 0.12) : Colors.transparent,
+                            borderRadius: BorderRadius.circular(8),
+                            border: Border.all(color: isSelected ? AppColors.primary : AppColors.border),
+                          ),
+                          child: Text(
+                            c,
+                            style: TextStyle(
+                              fontSize: 13,
+                              fontWeight: isSelected ? FontWeight.w600 : FontWeight.w400,
+                              color: isSelected ? AppColors.primary : AppColors.textSecondary,
+                            ),
+                          ),
+                        ),
+                      );
+                    }).toList(),
+                  ),
+                ],
+              ),
+            ),
+          ),
+          // Save button
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
+            child: SizedBox(
+              width: double.infinity,
+              height: 48,
+              child: FilledButton(
+                onPressed: _isSubmitting ? null : _submit,
+                child: _isSubmitting
+                    ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
+                    : const Text('Simpan Perubahan', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600)),
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }

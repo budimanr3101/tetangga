@@ -233,8 +233,12 @@ class _LaporanDetailPageState extends State<LaporanDetailPage> {
                       height: 48,
                       child: FilledButton.icon(
                         onPressed: () async {
-                          widget.onRespond?.call(_report);
-                          // Refresh after action
+                          if (widget.onRespond != null) {
+                            widget.onRespond!.call(_report);
+                          } else {
+                            // Handle response inline when no callback provided (e.g., from notifications)
+                            await _showInlineResponseForm(context, status);
+                          }
                           await Future.delayed(const Duration(milliseconds: 500));
                           await _refreshReport();
                         },
@@ -252,6 +256,82 @@ class _LaporanDetailPageState extends State<LaporanDetailPage> {
               ],
             ),
     );
+  }
+
+  Future<void> _showInlineResponseForm(BuildContext context, String currentStatus) async {
+    final newStatus = currentStatus == 'dilaporkan' ? 'diproses' : 'selesai';
+    final noteController = TextEditingController();
+
+    final confirmed = await showModalBottomSheet<bool>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: AppColors.surface,
+      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(16))),
+      builder: (ctx) => Padding(
+        padding: EdgeInsets.fromLTRB(16, 16, 16, MediaQuery.of(ctx).viewInsets.bottom + 16),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Center(child: Container(width: 36, height: 4, decoration: BoxDecoration(color: AppColors.border, borderRadius: BorderRadius.circular(2)))),
+            const SizedBox(height: 16),
+            Text(
+              newStatus == 'selesai' ? 'Selesaikan Laporan' : 'Tanggapi Laporan',
+              style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700, color: AppColors.textPrimary),
+            ),
+            const SizedBox(height: 4),
+            Text(
+              'Status akan diubah ke "${newStatus == 'selesai' ? 'Selesai' : 'Diproses'}"',
+              style: TextStyle(fontSize: 13, color: newStatus == 'selesai' ? AppColors.success : AppColors.secondary),
+            ),
+            const SizedBox(height: 16),
+            TextField(
+              controller: noteController,
+              maxLines: 3,
+              style: const TextStyle(color: AppColors.textPrimary),
+              decoration: InputDecoration(
+                labelText: newStatus == 'selesai' ? 'Catatan Penyelesaian' : 'Catatan Tindakan',
+                hintText: 'Jelaskan tindakan yang diambil...',
+                alignLabelWithHint: true,
+              ),
+            ),
+            const SizedBox(height: 16),
+            FilledButton(
+              onPressed: () {
+                if (noteController.text.trim().isEmpty) {
+                  ScaffoldMessenger.of(ctx).showSnackBar(const SnackBar(content: Text('Tulis catatan'), behavior: SnackBarBehavior.floating));
+                  return;
+                }
+                Navigator.of(ctx).pop(true);
+              },
+              style: FilledButton.styleFrom(backgroundColor: newStatus == 'selesai' ? AppColors.success : AppColors.primary),
+              child: Text(newStatus == 'selesai' ? 'Selesaikan' : 'Kirim Tanggapan'),
+            ),
+          ],
+        ),
+      ),
+    );
+
+    if (confirmed == true && mounted) {
+      try {
+        final client = Supabase.instance.client;
+        final userId = client.auth.currentUser!.id;
+        final updates = <String, dynamic>{
+          'status': newStatus,
+          'response_note': noteController.text.trim(),
+        };
+        if (newStatus == 'selesai') {
+          updates['resolved_by'] = userId;
+          updates['resolved_at'] = DateTime.now().toIso8601String();
+        }
+        await client.from('laporan_darurat').update(updates).eq('id', _report['id']);
+        await _refreshReport();
+      } catch (e) {
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Gagal: $e'), behavior: SnackBarBehavior.floating));
+        }
+      }
+    }
   }
 
   IconData _categoryIcon(String category) {
