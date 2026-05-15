@@ -254,10 +254,52 @@ class _StatusBayarTabState extends State<_StatusBayarTab> {
 
   Future<void> _handleMonthTap(int year, int month) async {
     if (_isAdmin) {
-      // Admin: mark as paid directly
-      await _markAsPaid(year, month);
+      // Admin: show options — record manually or pay online
+      final choice = await showModalBottomSheet<String>(
+        context: context,
+        backgroundColor: AppColors.surface,
+        shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(16))),
+        builder: (ctx) => SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.symmetric(vertical: 16),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Container(width: 36, height: 4, decoration: BoxDecoration(color: AppColors.border, borderRadius: BorderRadius.circular(2))),
+                const SizedBox(height: 16),
+                ListTile(
+                  leading: Container(
+                    width: 44, height: 44,
+                    decoration: BoxDecoration(color: AppColors.primary.withValues(alpha: 0.1), borderRadius: BorderRadius.circular(12)),
+                    child: const Icon(Icons.payment, color: AppColors.primary),
+                  ),
+                  title: const Text('Bayar Online', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: AppColors.textPrimary)),
+                  subtitle: const Text('Via QRIS, Transfer, E-Wallet', style: TextStyle(fontSize: 12, color: AppColors.textSecondary)),
+                  onTap: () => Navigator.of(ctx).pop('online'),
+                ),
+                ListTile(
+                  leading: Container(
+                    width: 44, height: 44,
+                    decoration: BoxDecoration(color: AppColors.success.withValues(alpha: 0.1), borderRadius: BorderRadius.circular(12)),
+                    child: const Icon(Icons.check_circle_outline, color: AppColors.success),
+                  ),
+                  title: const Text('Catat Manual', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: AppColors.textPrimary)),
+                  subtitle: const Text('Tandai sudah bayar (admin)', style: TextStyle(fontSize: 12, color: AppColors.textSecondary)),
+                  onTap: () => Navigator.of(ctx).pop('manual'),
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+
+      if (choice == 'online') {
+        await _openPayment(year, month);
+      } else if (choice == 'manual') {
+        await _markAsPaid(year, month);
+      }
     } else {
-      // Resident: open online payment
+      // Resident: open online payment directly
       await _openPayment(year, month);
     }
   }

@@ -87,11 +87,23 @@ serve(async (req) => {
       .update(updateData)
       .eq("order_id", order_id)
       .select("tenant_id, resident_id, category_id, amount, period_start, period_end")
-      .single();
+      .maybeSingle();
 
     if (updateError) {
       console.error("Failed to update transaction:", updateError);
-      return new Response(JSON.stringify({ error: "Failed to update" }), { status: 500 });
+      // Still return 200 to acknowledge receipt (Midtrans requirement)
+      return new Response(JSON.stringify({ status: "ok", note: "update_failed" }), {
+        status: 200,
+        headers: { "Content-Type": "application/json" },
+      });
+    }
+
+    if (!transaction) {
+      console.log(`Order ${order_id} not found in database — possibly a test notification`);
+      return new Response(JSON.stringify({ status: "ok", note: "order_not_found" }), {
+        status: 200,
+        headers: { "Content-Type": "application/json" },
+      });
     }
 
     // If payment is settled, create the iuran_payments record (mark as paid)
@@ -126,6 +138,10 @@ serve(async (req) => {
     });
   } catch (error) {
     console.error("Webhook error:", error);
-    return new Response(JSON.stringify({ error: error.message }), { status: 500 });
+    // Always return 200 to Midtrans to prevent retry loops
+    return new Response(JSON.stringify({ status: "ok", note: "internal_error" }), {
+      status: 200,
+      headers: { "Content-Type": "application/json" },
+    });
   }
 });

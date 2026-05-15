@@ -24,4 +24,17 @@ class EnvConfig {
         defaultValue: 'development',
       ) ==
       'development';
+
+  /// Midtrans Client Key (public, safe to embed in client)
+  static const String midtransClientKey = String.fromEnvironment(
+    'MIDTRANS_CLIENT_KEY',
+    defaultValue: 'Mid-client-hzU5Gd4K2xmQN9Mm',
+  );
+
+  /// Whether Midtrans is in production mode
+  static const bool midtransIsProduction = String.fromEnvironment(
+        'MIDTRANS_IS_PRODUCTION',
+        defaultValue: 'false',
+      ) ==
+      'true';
 }
