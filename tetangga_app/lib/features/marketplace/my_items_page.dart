@@ -1,6 +1,10 @@
+import 'dart:typed_data';
+
 import 'package:flutter/material.dart';
+import 'package:image_picker/image_picker.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import 'package:tetangga_app/core/widgets/image_source_picker.dart';
 import 'package:tetangga_app/shell/theme/app_theme.dart';
 
 /// Page for managing the current user's marketplace items.
@@ -308,6 +312,12 @@ class _EditItemPageState extends State<_EditItemPage> {
   late String _category;
   bool _isSubmitting = false;
 
+  // Photo management
+  late List<String> _existingImages; // URLs from database
+  final List<XFile> _newImages = []; // Newly picked images
+
+  int get _totalImageCount => _existingImages.length + _newImages.length;
+
   final _conditions = [
     ('baru', 'Baru'),
     ('seperti_baru', 'Seperti Baru'),
@@ -327,6 +337,7 @@ class _EditItemPageState extends State<_EditItemPage> {
     _descController = TextEditingController(text: widget.item['description'] as String? ?? '');
     _condition = widget.item['condition'] as String? ?? 'bekas_bagus';
     _category = widget.item['category'] as String? ?? 'lainnya';
+    _existingImages = List<String>.from(widget.item['images'] ?? []);
   }
 
   @override
@@ -357,15 +368,28 @@ class _EditItemPageState extends State<_EditItemPage> {
     setState(() => _isSubmitting = true);
 
     try {
+      final client = Supabase.instance.client;
+      final userId = client.auth.currentUser!.id;
       final price = int.tryParse(priceText) ?? 0;
       final description = _descController.text.trim();
 
-      await Supabase.instance.client.from('marketplace_items').update({
+      // Upload new images
+      List<String> allImageUrls = List.from(_existingImages);
+      for (final img in _newImages) {
+        final bytes = await img.readAsBytes();
+        final ext = img.name.split('.').last;
+        final path = 'marketplace/$userId/${DateTime.now().millisecondsSinceEpoch}_${allImageUrls.length}.$ext';
+        await client.storage.from('post-images').uploadBinary(path, bytes, fileOptions: const FileOptions(upsert: true));
+        allImageUrls.add(client.storage.from('post-images').getPublicUrl(path));
+      }
+
+      await client.from('marketplace_items').update({
         'title': title,
         'price': price,
         'description': description.isNotEmpty ? description : null,
         'condition': _condition,
         'category': _category,
+        'images': allImageUrls,
         'updated_at': DateTime.now().toIso8601String(),
       }).eq('id', widget.item['id']);
 
@@ -426,6 +450,55 @@ class _EditItemPageState extends State<_EditItemPage> {
                       alignLabelWithHint: true,
                     ),
                   ),
+                  const SizedBox(height: 20),
+                  // Photos section
+                  const Text('Foto', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: AppColors.textSecondary)),
+                  const SizedBox(height: 8),
+                  // Existing + new images preview
+                  if (_totalImageCount > 0) ...[
+                    SizedBox(
+                      height: 88,
+                      child: ListView.separated(
+                        scrollDirection: Axis.horizontal,
+                        itemCount: _totalImageCount,
+                        separatorBuilder: (_, _) => const SizedBox(width: 8),
+                        itemBuilder: (_, i) {
+                          if (i < _existingImages.length) {
+                            // Existing image from URL
+                            return _buildExistingImageTile(i);
+                          } else {
+                            // New image from XFile
+                            return _buildNewImageTile(i - _existingImages.length);
+                          }
+                        },
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+                  ],
+                  // Add photo button
+                  if (_totalImageCount < 3)
+                    GestureDetector(
+                      onTap: () async {
+                        final remaining = 3 - _totalImageCount;
+                        if (remaining <= 0) return;
+                        final imgs = await showMultiImageSourcePicker(context, maxImages: remaining);
+                        if (imgs.isNotEmpty) {
+                          setState(() => _newImages.addAll(imgs.take(remaining)));
+                        }
+                      },
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(vertical: 12),
+                        decoration: BoxDecoration(border: Border.all(color: AppColors.border), borderRadius: BorderRadius.circular(8)),
+                        child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+                          const Icon(Icons.camera_alt_outlined, size: 20, color: AppColors.primary),
+                          const SizedBox(width: 8),
+                          Text(
+                            _totalImageCount == 0 ? 'Tambah Foto' : 'Tambah Foto ($_totalImageCount/3)',
+                            style: const TextStyle(fontSize: 14, color: AppColors.primary, fontWeight: FontWeight.w500),
+                          ),
+                        ]),
+                      ),
+                    ),
                   const SizedBox(height: 20),
                   // Kondisi
                   const Text('Kondisi', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: AppColors.textSecondary)),
@@ -508,6 +581,77 @@ class _EditItemPageState extends State<_EditItemPage> {
           ),
         ],
       ),
+    );
+  }
+
+  Widget _buildExistingImageTile(int index) {
+    return Stack(
+      children: [
+        ClipRRect(
+          borderRadius: BorderRadius.circular(8),
+          child: Image.network(
+            _existingImages[index],
+            width: 88,
+            height: 88,
+            fit: BoxFit.cover,
+            errorBuilder: (_, __, ___) => Container(
+              width: 88, height: 88,
+              color: AppColors.surfaceVariant,
+              child: const Icon(Icons.image_outlined, color: AppColors.textTertiary),
+            ),
+          ),
+        ),
+        Positioned(
+          top: 4,
+          right: 4,
+          child: GestureDetector(
+            onTap: () => setState(() => _existingImages.removeAt(index)),
+            child: Container(
+              width: 22, height: 22,
+              decoration: const BoxDecoration(color: Colors.black54, shape: BoxShape.circle),
+              child: const Icon(Icons.close, size: 13, color: Colors.white),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildNewImageTile(int index) {
+    return Stack(
+      children: [
+        ClipRRect(
+          borderRadius: BorderRadius.circular(8),
+          child: FutureBuilder<Uint8List>(
+            future: _newImages[index].readAsBytes(),
+            builder: (_, snap) => snap.hasData
+                ? Image.memory(snap.data!, width: 88, height: 88, fit: BoxFit.cover)
+                : Container(width: 88, height: 88, color: AppColors.surfaceVariant),
+          ),
+        ),
+        Positioned(
+          top: 4,
+          right: 4,
+          child: GestureDetector(
+            onTap: () => setState(() => _newImages.removeAt(index)),
+            child: Container(
+              width: 22, height: 22,
+              decoration: const BoxDecoration(color: Colors.black54, shape: BoxShape.circle),
+              child: const Icon(Icons.close, size: 13, color: Colors.white),
+            ),
+          ),
+        ),
+        // "NEW" badge
+        Positioned(
+          bottom: 4,
+          left: 4,
+          child: Container(
+            padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 2),
+            decoration: BoxDecoration(color: AppColors.primary, borderRadius: BorderRadius.circular(4)),
+            child: const Text('BARU', style: TextStyle(fontSize: 8, fontWeight: FontWeight.w700, color: Colors.white)),
+          ),
+        ),
+      ],
     );
   }
 }
