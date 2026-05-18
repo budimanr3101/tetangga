@@ -42,6 +42,7 @@ class _PostDetailPageState extends State<PostDetailPage> {
     _isLiked = widget.isLiked;
     _likeCount = widget.likeCount;
     _loadLikeStatus();
+    _loadAdminStatus();
   }
 
   Future<void> _loadLikeStatus() async {
@@ -147,12 +148,99 @@ class _PostDetailPageState extends State<PostDetailPage> {
     // _onCommentsLoaded will be called after load completes and will sync the count.
   }
 
+  bool _isAdminUser() {
+    // Check cached roles from user metadata or profile
+    // For simplicity, check via a synchronous flag loaded at init
+    return _userIsAdmin;
+  }
+
+  bool _userIsAdmin = false;
+
+  Future<void> _loadAdminStatus() async {
+    final client = Supabase.instance.client;
+    final userId = client.auth.currentUser?.id;
+    if (userId == null) return;
+
+    final roles = await client
+        .from('user_roles')
+        .select('role_name')
+        .eq('user_id', userId);
+
+    final roleNames = (roles as List).map((r) => r['role_name'] as String).toList();
+    if (mounted) {
+      setState(() {
+        _userIsAdmin = roleNames.contains('admin') || roleNames.contains('super_admin');
+      });
+    }
+  }
+
+  Future<void> _deletePost() async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        backgroundColor: AppColors.surface,
+        title: const Text('Hapus Postingan', style: TextStyle(color: AppColors.textPrimary)),
+        content: const Text(
+          'Yakin ingin menghapus postingan ini? Semua komentar juga akan dihapus.',
+          style: TextStyle(color: AppColors.textSecondary),
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.of(ctx).pop(false), child: const Text('Batal')),
+          FilledButton(
+            onPressed: () => Navigator.of(ctx).pop(true),
+            style: FilledButton.styleFrom(backgroundColor: AppColors.error),
+            child: const Text('Hapus'),
+          ),
+        ],
+      ),
+    );
+
+    if (confirmed == true) {
+      try {
+        await Supabase.instance.client.from('papan_warga_posts').delete().eq('id', post.id);
+        if (mounted) {
+          Navigator.of(context).pop(true); // Return true to indicate post was deleted
+        }
+      } catch (e) {
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(content: Text('Gagal menghapus: $e'), behavior: SnackBarBehavior.floating),
+          );
+        }
+      }
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
+    final currentUserId = Supabase.instance.client.auth.currentUser?.id;
+    final isPostAuthor = currentUserId == post.authorId;
+
     return Scaffold(
       
       appBar: AppBar(
         title: const Text('Detail Post'),
+        actions: [
+          if (isPostAuthor)
+            PopupMenuButton<String>(
+              icon: const Icon(Icons.more_vert, size: 20),
+              onSelected: (value) {
+                if (value == 'delete') _deletePost();
+              },
+              itemBuilder: (_) => [
+                const PopupMenuItem(
+                  value: 'delete',
+                  child: Row(
+                    children: [
+                      Icon(Icons.delete_outline, size: 18, color: AppColors.error),
+                      SizedBox(width: 8),
+                      Text('Hapus Postingan', style: TextStyle(color: AppColors.error)),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+        ],
       ),
       body: Column(
         children: [
@@ -405,6 +493,8 @@ class _PostDetailPageState extends State<PostDetailPage> {
     return _RealCommentSection(
       key: _commentKey,
       postId: post.id,
+      postAuthorId: post.authorId,
+      isAdmin: _userIsAdmin,
       onLoaded: _onCommentsLoaded,
     );
   }
@@ -437,8 +527,10 @@ class _PostDetailPageState extends State<PostDetailPage> {
 /// Real comment section that loads from Supabase.
 class _RealCommentSection extends StatefulWidget {
   final String postId;
+  final String postAuthorId;
+  final bool isAdmin;
   final void Function(int count)? onLoaded;
-  const _RealCommentSection({super.key, required this.postId, this.onLoaded});
+  const _RealCommentSection({super.key, required this.postId, required this.postAuthorId, this.isAdmin = false, this.onLoaded});
 
   @override
   State<_RealCommentSection> createState() => _RealCommentSectionState();
@@ -519,6 +611,12 @@ class _RealCommentSectionState extends State<_RealCommentSection> {
     final avatarUrl = profile?['avatar_url'] as String?;
     final content = comment['content'] as String? ?? '';
     final createdAt = DateTime.parse(comment['created_at'] as String);
+    final commentId = comment['id'] as String;
+    final commentAuthorId = comment['author_id'] as String?;
+
+    final currentUserId = Supabase.instance.client.auth.currentUser?.id;
+    // Only the comment author can delete their own comment
+    final canDelete = currentUserId == commentAuthorId;
 
     return Padding(
       padding: const EdgeInsets.only(bottom: 16),
@@ -536,33 +634,45 @@ class _RealCommentSectionState extends State<_RealCommentSection> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                // Same header format as PostCard: Name · Unit · time
-                Text.rich(
-                  TextSpan(
-                    children: [
-                      TextSpan(
-                        text: name,
-                        style: const TextStyle(
-                          fontSize: 14,
-                          fontWeight: FontWeight.w600,
-                          color: AppColors.textPrimary,
+                Row(
+                  children: [
+                    Expanded(
+                      child: Text.rich(
+                        TextSpan(
+                          children: [
+                            TextSpan(
+                              text: name,
+                              style: const TextStyle(
+                                fontSize: 14,
+                                fontWeight: FontWeight.w600,
+                                color: AppColors.textPrimary,
+                              ),
+                            ),
+                            TextSpan(
+                              text: ' · $unit · ${_formatTime(createdAt)}',
+                              style: const TextStyle(
+                                fontSize: 12,
+                                fontWeight: FontWeight.w400,
+                                color: AppColors.textSecondary,
+                              ),
+                            ),
+                          ],
+                        ),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ),
+                    if (canDelete)
+                      GestureDetector(
+                        onTap: () => _deleteComment(commentId),
+                        child: const Padding(
+                          padding: EdgeInsets.all(4),
+                          child: Icon(Icons.close, size: 14, color: AppColors.textTertiary),
                         ),
                       ),
-                      TextSpan(
-                        text: ' · $unit · ${_formatTime(createdAt)}',
-                        style: const TextStyle(
-                          fontSize: 12,
-                          fontWeight: FontWeight.w400,
-                          color: AppColors.textSecondary,
-                        ),
-                      ),
-                    ],
-                  ),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
+                  ],
                 ),
                 const SizedBox(height: 6),
-                // Comment content — same style as PostCard content
                 Text(
                   content,
                   style: const TextStyle(
@@ -577,6 +687,36 @@ class _RealCommentSectionState extends State<_RealCommentSection> {
         ],
       ),
     );
+  }
+
+  Future<void> _deleteComment(String commentId) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        backgroundColor: AppColors.surface,
+        title: const Text('Hapus Komentar', style: TextStyle(color: AppColors.textPrimary)),
+        content: const Text('Yakin ingin menghapus komentar ini?', style: TextStyle(color: AppColors.textSecondary)),
+        actions: [
+          TextButton(onPressed: () => Navigator.of(ctx).pop(false), child: const Text('Batal')),
+          FilledButton(
+            onPressed: () => Navigator.of(ctx).pop(true),
+            style: FilledButton.styleFrom(backgroundColor: AppColors.error),
+            child: const Text('Hapus'),
+          ),
+        ],
+      ),
+    );
+
+    if (confirmed == true) {
+      try {
+        await Supabase.instance.client.from('papan_warga_comments').delete().eq('id', commentId);
+        _loadComments();
+      } catch (e) {
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Gagal: $e'), behavior: SnackBarBehavior.floating));
+        }
+      }
+    }
   }
 
   String _formatTime(DateTime dt) {
