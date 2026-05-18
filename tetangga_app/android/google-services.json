@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "1039077536375",
+    "project_id": "tetangga-app-f4519",
+    "storage_bucket": "tetangga-app-f4519.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:1039077536375:android:c4ae471591d4f808f48c72",
+        "android_client_info": {
+          "package_name": "com.raharjo.tetangga"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyAeVVTndQVHmIBsOVsc3YKVHvThlZfUqV4"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
