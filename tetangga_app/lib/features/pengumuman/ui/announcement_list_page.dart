@@ -3,6 +3,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'package:tetangga_app/features/pengumuman/bloc/announcement_list_bloc.dart';
+import 'package:tetangga_app/features/pengumuman/ui/edit_announcement_page.dart';
 import 'package:tetangga_app/features/pengumuman/ui/widgets/announcement_card.dart';
 import 'package:tetangga_app/shell/theme/app_theme.dart';
 
@@ -120,6 +121,16 @@ class AnnouncementListPage extends StatelessWidget {
                     showAdminActions: isAdmin,
                     onTap: () =>
                         onAnnouncementTap?.call(announcement.id),
+                    onEdit: () async {
+                      final result = await Navigator.of(context).push<bool>(
+                        MaterialPageRoute(
+                          builder: (_) => EditAnnouncementPage(announcement: announcement),
+                        ),
+                      );
+                      if (result == true && context.mounted) {
+                        context.read<AnnouncementListBloc>().add(const RefreshAnnouncementsEvent());
+                      }
+                    },
                     onTogglePin: () async {
                       final client = Supabase.instance.client;
                       await client

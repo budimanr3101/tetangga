@@ -89,7 +89,8 @@ class ReadTrackingBloc extends Bloc<ReadTrackingEvent, ReadTrackingState> {
       final readCount = await _repository.getReadCount(event.announcementId);
       final unreadResidents =
           await _repository.getUnreadResidents(event.announcementId);
-      final total = event.totalRecipients;
+      // Calculate total from actual data (readCount + unread count)
+      final total = readCount + unreadResidents.length;
       final percentage = total > 0 ? (readCount / total) * 100 : 0.0;
 
       emit(ReadTrackingLoaded(

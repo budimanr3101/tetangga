@@ -80,7 +80,9 @@ Dokumen ini mendefinisikan role, permission, dan akses kontrol di Tetangga App.
 | Hapus dagangan sendiri | ✅ | ✅ | ✅ | ✅ |
 | Ubah status dagangan sendiri | ✅ | ✅ | ✅ | ✅ |
 | Hubungi penjual (WhatsApp) | ✅ | ✅ | ✅ | ✅ |
-| Hapus dagangan orang lain | ❌ | ❌ | ✅ | ✅ |
+| Hapus dagangan orang lain | ❌ | ❌ | ❌ | ❌ |
+
+> **Prinsip:** Dagangan adalah tanggung jawab penjual. Tidak ada role yang bisa menghapus atau mengedit dagangan milik orang lain.
 
 ---
 

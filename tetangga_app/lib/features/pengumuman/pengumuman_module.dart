@@ -1,12 +1,16 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'package:tetangga_app/core/modules/core_services.dart';
 import 'package:tetangga_app/core/modules/feature_module.dart';
 import 'package:tetangga_app/core/modules/module_notification_type.dart';
 import 'package:tetangga_app/core/modules/module_permission.dart';
 import 'package:tetangga_app/features/pengumuman/bloc/announcement_list_bloc.dart';
+import 'package:tetangga_app/features/pengumuman/bloc/read_tracking_bloc.dart';
 import 'package:tetangga_app/features/pengumuman/data/announcement_repository.dart';
+import 'package:tetangga_app/features/pengumuman/data/read_receipt_repository.dart';
+import 'package:tetangga_app/features/pengumuman/ui/announcement_detail_page.dart';
 import 'package:tetangga_app/features/pengumuman/ui/announcement_list_page.dart';
 import 'package:tetangga_app/features/pengumuman/ui/create_announcement_page.dart';
 
@@ -91,6 +95,29 @@ class PengumumanModule implements FeatureModule {
       child: Builder(
         builder: (context) => AnnouncementListPage(
           isAdmin: isAdmin,
+          onAnnouncementTap: (announcementId) {
+            final state = context.read<AnnouncementListBloc>().state;
+            if (state is AnnouncementsLoaded) {
+              final announcement = state.announcements
+                  .where((a) => a.id == announcementId)
+                  .firstOrNull;
+              if (announcement != null) {
+                Navigator.of(context).push(
+                  MaterialPageRoute(
+                    builder: (_) => BlocProvider(
+                      create: (_) => ReadTrackingBloc(
+                        repository: ReadReceiptRepository(Supabase.instance.client),
+                      ),
+                      child: AnnouncementDetailPage(
+                        announcement: announcement,
+                        isAdmin: isAdmin,
+                      ),
+                    ),
+                  ),
+                );
+              }
+            }
+          },
           onCreateTap: () async {
             final result = await Navigator.of(context).push<bool>(
               MaterialPageRoute(builder: (_) => const CreateAnnouncementPage()),

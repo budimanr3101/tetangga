@@ -11,16 +11,32 @@ class ReadReceiptRepository {
     final userId = _client.auth.currentUser?.id;
     if (userId == null) return;
 
-    await _client.from('announcement_read_receipts').upsert({
-      'announcement_id': announcementId,
-      'user_id': userId,
-    });
+    // Get tenant_id from profile
+    try {
+      final profile = await _client
+          .from('profiles')
+          .select('tenant_id')
+          .eq('id', userId)
+          .single();
+
+      await _client.from('pengumuman_read_receipts').upsert(
+        {
+          'announcement_id': announcementId,
+          'user_id': userId,
+          'tenant_id': profile['tenant_id'],
+          'read_at': DateTime.now().toIso8601String(),
+        },
+        onConflict: 'announcement_id,user_id',
+      );
+    } catch (_) {
+      // Silently fail — read tracking is non-critical
+    }
   }
 
   /// Get the read count for an announcement.
   Future<int> getReadCount(String announcementId) async {
     final response = await _client
-        .from('announcement_read_receipts')
+        .from('pengumuman_read_receipts')
         .select()
         .eq('announcement_id', announcementId)
         .count(CountOption.exact);

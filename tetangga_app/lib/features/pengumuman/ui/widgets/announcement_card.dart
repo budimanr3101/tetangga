@@ -13,6 +13,7 @@ class AnnouncementCard extends StatelessWidget {
   final VoidCallback? onTap;
   final VoidCallback? onTogglePin;
   final VoidCallback? onDelete;
+  final VoidCallback? onEdit;
   final bool showAdminActions;
 
   const AnnouncementCard({
@@ -22,6 +23,7 @@ class AnnouncementCard extends StatelessWidget {
     this.onTap,
     this.onTogglePin,
     this.onDelete,
+    this.onEdit,
     this.showAdminActions = false,
   });
 
@@ -45,6 +47,13 @@ class AnnouncementCard extends StatelessWidget {
       case AnnouncementPriority.urgent:
         return 'DARURAT';
     }
+  }
+
+  String? get _firstImageUrl {
+    final imageAttachment = announcement.attachments
+        .where((a) => a.type == 'image' && a.url.isNotEmpty)
+        .firstOrNull;
+    return imageAttachment?.url;
   }
 
   String _formatTimestamp(DateTime dateTime) {
@@ -110,29 +119,59 @@ class AnnouncementCard extends StatelessWidget {
                       ],
                     ),
                     const SizedBox(height: 8),
-                    // Title
-                    Text(
-                      announcement.title,
-                      style: const TextStyle(
-                        fontSize: 18,
-                        fontWeight: FontWeight.w600,
-                        color: AppColors.textPrimary,
-                      ),
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                    const SizedBox(height: 4),
-                    // Body preview
-                    Text(
-                      announcement.body,
-                      style: const TextStyle(
-                        fontSize: 14,
-                        fontWeight: FontWeight.w400,
-                        color: AppColors.textSecondary,
-                        height: 1.5,
-                      ),
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
+                    // Title + image thumbnail row
+                    Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                announcement.title,
+                                style: const TextStyle(
+                                  fontSize: 18,
+                                  fontWeight: FontWeight.w600,
+                                  color: AppColors.textPrimary,
+                                ),
+                                maxLines: 2,
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                              const SizedBox(height: 4),
+                              // Body preview
+                              Text(
+                                announcement.body,
+                                style: const TextStyle(
+                                  fontSize: 14,
+                                  fontWeight: FontWeight.w400,
+                                  color: AppColors.textSecondary,
+                                  height: 1.5,
+                                ),
+                                maxLines: 2,
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                            ],
+                          ),
+                        ),
+                        // Image thumbnail if has attachments
+                        if (_firstImageUrl != null) ...[
+                          const SizedBox(width: 12),
+                          ClipRRect(
+                            borderRadius: BorderRadius.circular(8),
+                            child: Image.network(
+                              _firstImageUrl!,
+                              width: 64,
+                              height: 64,
+                              fit: BoxFit.cover,
+                              errorBuilder: (_, __, ___) => Container(
+                                width: 64, height: 64,
+                                color: AppColors.surfaceVariant,
+                                child: const Icon(Icons.image_outlined, size: 20, color: AppColors.textTertiary),
+                              ),
+                            ),
+                          ),
+                        ],
+                      ],
                     ),
                     const SizedBox(height: 8),
                     // Timestamp + author
@@ -214,6 +253,15 @@ class AnnouncementCard extends StatelessWidget {
                 onTap: () {
                   Navigator.of(ctx).pop();
                   onTogglePin?.call();
+                },
+              ),
+              _sheetItem(
+                ctx,
+                icon: Icons.edit_outlined,
+                label: 'Edit Pengumuman',
+                onTap: () {
+                  Navigator.of(ctx).pop();
+                  onEdit?.call();
                 },
               ),
               _sheetItem(

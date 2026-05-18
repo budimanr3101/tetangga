@@ -236,6 +236,10 @@ class _TimelinePageState extends State<TimelinePage> {
     final createdAt = DateTime.parse(ann['created_at'] as String);
     final authorProfile = ann['profiles'] as Map<String, dynamic>?;
     final authorName = authorProfile?['display_name'] as String? ?? 'Admin';
+    final attachments = ann['attachments'] as List<dynamic>? ?? [];
+    final imageUrl = attachments.isNotEmpty
+        ? (attachments.first as Map<String, dynamic>)['url'] as String?
+        : null;
 
     final Color priorityColor;
     final String priorityLabel;
@@ -271,56 +275,78 @@ class _TimelinePageState extends State<TimelinePage> {
               left: BorderSide(color: priorityColor, width: 4),
             ),
           ),
-          padding: const EdgeInsets.all(16),
-          child: Column(
+          padding: const EdgeInsets.all(12),
+          child: Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Row(
-                children: [
-                  const Text('📌', style: TextStyle(fontSize: 12)),
-                  const SizedBox(width: 4),
-                  Text(
-                    priorityLabel,
-                    style: TextStyle(
-                      fontSize: 11,
-                      fontWeight: FontWeight.w600,
-                      color: priorityColor,
-                      letterSpacing: 0.5,
+              // Text content
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        const Text('📌', style: TextStyle(fontSize: 11)),
+                        const SizedBox(width: 4),
+                        Text(
+                          priorityLabel,
+                          style: TextStyle(
+                            fontSize: 10,
+                            fontWeight: FontWeight.w600,
+                            color: priorityColor,
+                            letterSpacing: 0.5,
+                          ),
+                        ),
+                      ],
                     ),
+                    const SizedBox(height: 6),
+                    Text(
+                      title,
+                      style: const TextStyle(
+                        fontSize: 15,
+                        fontWeight: FontWeight.w600,
+                        color: AppColors.textPrimary,
+                      ),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      body,
+                      style: const TextStyle(
+                        fontSize: 12,
+                        color: AppColors.textSecondary,
+                        height: 1.4,
+                      ),
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                    const Spacer(),
+                    Text(
+                      '${_formatRelativeTime(createdAt)} · $authorName',
+                      style: const TextStyle(
+                        fontSize: 10,
+                        fontWeight: FontWeight.w500,
+                        color: AppColors.textTertiary,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              // Image thumbnail (if available)
+              if (imageUrl != null && imageUrl.isNotEmpty) ...[
+                const SizedBox(width: 10),
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(8),
+                  child: Image.network(
+                    imageUrl,
+                    width: 72,
+                    height: 72,
+                    fit: BoxFit.cover,
+                    errorBuilder: (_, __, ___) => const SizedBox.shrink(),
                   ),
-                ],
-              ),
-              const SizedBox(height: 8),
-              Text(
-                title,
-                style: const TextStyle(
-                  fontSize: 16,
-                  fontWeight: FontWeight.w600,
-                  color: AppColors.textPrimary,
                 ),
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-              ),
-              const SizedBox(height: 4),
-              Text(
-                body,
-                style: const TextStyle(
-                  fontSize: 13,
-                  color: AppColors.textSecondary,
-                  height: 1.5,
-                ),
-                maxLines: 2,
-                overflow: TextOverflow.ellipsis,
-              ),
-              const SizedBox(height: 8),
-              Text(
-                '${_formatRelativeTime(createdAt)} · $authorName',
-                style: const TextStyle(
-                  fontSize: 11,
-                  fontWeight: FontWeight.w500,
-                  color: AppColors.textTertiary,
-                ),
-              ),
+              ],
             ],
           ),
         ),
@@ -336,6 +362,7 @@ class _TimelinePageState extends State<TimelinePage> {
     final createdAt = DateTime.parse(ann['created_at'] as String);
     final authorProfile = ann['profiles'] as Map<String, dynamic>?;
     final authorName = authorProfile?['display_name'] as String? ?? 'Admin';
+    final attachments = ann['attachments'] as List<dynamic>? ?? [];
 
     showModalBottomSheet(
       context: context,
@@ -372,6 +399,36 @@ class _TimelinePageState extends State<TimelinePage> {
               const SizedBox(height: 8),
               Text('$authorName · ${_formatRelativeTime(createdAt)}', style: const TextStyle(fontSize: 12, color: AppColors.textTertiary)),
               const SizedBox(height: 16),
+              // Attachment images
+              if (attachments.isNotEmpty) ...[
+                ...attachments.map((a) {
+                  final attachment = a as Map<String, dynamic>;
+                  final url = attachment['url'] as String? ?? '';
+                  final type = attachment['type'] as String? ?? '';
+                  if (type == 'image' && url.isNotEmpty) {
+                    return Padding(
+                      padding: const EdgeInsets.only(bottom: 12),
+                      child: ClipRRect(
+                        borderRadius: BorderRadius.circular(10),
+                        child: Image.network(
+                          url,
+                          width: double.infinity,
+                          fit: BoxFit.cover,
+                          errorBuilder: (_, __, ___) => Container(
+                            height: 120,
+                            decoration: BoxDecoration(
+                              color: AppColors.surfaceVariant,
+                              borderRadius: BorderRadius.circular(10),
+                            ),
+                            child: const Center(child: Icon(Icons.broken_image_outlined, color: AppColors.textTertiary)),
+                          ),
+                        ),
+                      ),
+                    );
+                  }
+                  return const SizedBox.shrink();
+                }),
+              ],
               Text(body, style: const TextStyle(fontSize: 15, color: AppColors.textPrimary, height: 1.6)),
             ],
           ),

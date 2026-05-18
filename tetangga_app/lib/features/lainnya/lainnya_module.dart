@@ -17,7 +17,10 @@ import 'package:tetangga_app/features/lainnya/kelola_role_page.dart';
 import 'package:tetangga_app/features/lainnya/notification_preferences_page.dart';
 import 'package:tetangga_app/features/laporan_darurat/laporan_darurat_page.dart';
 import 'package:tetangga_app/features/pengumuman/bloc/announcement_list_bloc.dart';
+import 'package:tetangga_app/features/pengumuman/bloc/read_tracking_bloc.dart';
 import 'package:tetangga_app/features/pengumuman/data/announcement_repository.dart';
+import 'package:tetangga_app/features/pengumuman/data/read_receipt_repository.dart';
+import 'package:tetangga_app/features/pengumuman/ui/announcement_detail_page.dart';
 import 'package:tetangga_app/features/pengumuman/ui/announcement_list_page.dart';
 import 'package:tetangga_app/features/pengumuman/ui/create_announcement_page.dart';
 import 'package:tetangga_app/shell/theme/app_theme.dart';
@@ -798,6 +801,29 @@ class _LainnyaPageState extends State<_LainnyaPage> {
       child: Builder(
         builder: (context) => AnnouncementListPage(
           isAdmin: isAdmin,
+          onAnnouncementTap: (announcementId) {
+            final state = context.read<AnnouncementListBloc>().state;
+            if (state is AnnouncementsLoaded) {
+              final announcement = state.announcements
+                  .where((a) => a.id == announcementId)
+                  .firstOrNull;
+              if (announcement != null) {
+                Navigator.of(context).push(
+                  MaterialPageRoute(
+                    builder: (_) => BlocProvider(
+                      create: (_) => ReadTrackingBloc(
+                        repository: ReadReceiptRepository(Supabase.instance.client),
+                      ),
+                      child: AnnouncementDetailPage(
+                        announcement: announcement,
+                        isAdmin: isAdmin,
+                      ),
+                    ),
+                  ),
+                );
+              }
+            }
+          },
           onCreateTap: () async {
             final result = await Navigator.of(context).push<bool>(
               MaterialPageRoute(builder: (_) => const CreateAnnouncementPage()),
