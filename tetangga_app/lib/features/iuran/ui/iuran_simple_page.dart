@@ -147,18 +147,88 @@ class _StatusBayarTabState extends State<_StatusBayarTab> {
 
   @override
   Widget build(BuildContext context) {
-    return _isLoading
-        ? const Center(child: CircularProgressIndicator(strokeWidth: 2, color: AppColors.primary))
-        : RefreshIndicator(
-            onRefresh: _loadPayments,
-            color: AppColors.primary,
-            child: ListView.separated(
-              padding: const EdgeInsets.all(16),
-              itemCount: _years.length,
-              separatorBuilder: (_, __) => const SizedBox(height: 12),
-              itemBuilder: (_, i) => _buildYearCard(_years[i]),
+    if (_isLoading) {
+      return const Center(child: CircularProgressIndicator(strokeWidth: 2, color: AppColors.primary));
+    }
+
+    final currentYear = DateTime.now().year;
+    final currentMonth = DateTime.now().month;
+    final paidThisYear = _paidMonths[currentYear]?.length ?? 0;
+    final unpaidThisYear = currentMonth - paidThisYear;
+
+    return RefreshIndicator(
+      onRefresh: _loadPayments,
+      color: AppColors.primary,
+      child: ListView(
+        padding: const EdgeInsets.all(16),
+        children: [
+          // Summary card
+          Container(
+            padding: const EdgeInsets.all(16),
+            decoration: BoxDecoration(
+              gradient: LinearGradient(
+                colors: [AppColors.primary, AppColors.primary.withValues(alpha: 0.85)],
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+              ),
+              borderRadius: BorderRadius.circular(12),
             ),
-          );
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    const Icon(Icons.account_balance_wallet, size: 20, color: Colors.white70),
+                    const SizedBox(width: 8),
+                    const Text('Iuran Bulanan', style: TextStyle(fontSize: 13, color: Colors.white70, fontWeight: FontWeight.w500)),
+                    const Spacer(),
+                    Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                      decoration: BoxDecoration(
+                        color: unpaidThisYear == 0 ? Colors.white24 : Colors.red.withValues(alpha: 0.3),
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                      child: Text(
+                        unpaidThisYear == 0 ? 'Lunas' : '$unpaidThisYear belum bayar',
+                        style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: Colors.white),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 12),
+                if (_monthlyAmount > 0)
+                  Text(
+                    'Rp ${_monthlyAmount.toString().replaceAllMapped(RegExp(r'(\d)(?=(\d{3})+(?!\d))'), (m) => '${m[1]}.')}',
+                    style: const TextStyle(fontSize: 28, fontWeight: FontWeight.w800, color: Colors.white, letterSpacing: -1),
+                  ),
+                const SizedBox(height: 4),
+                Text(
+                  '$paidThisYear dari $currentMonth bulan terbayar di $currentYear',
+                  style: const TextStyle(fontSize: 13, color: Colors.white70),
+                ),
+                const SizedBox(height: 12),
+                // Progress bar
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(4),
+                  child: LinearProgressIndicator(
+                    value: currentMonth > 0 ? paidThisYear / currentMonth : 0,
+                    backgroundColor: Colors.white24,
+                    valueColor: const AlwaysStoppedAnimation<Color>(Colors.white),
+                    minHeight: 6,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 20),
+          // Year cards
+          ..._years.map((year) => Padding(
+            padding: const EdgeInsets.only(bottom: 12),
+            child: _buildYearCard(year),
+          )),
+        ],
+      ),
+    );
   }
 
   Widget _buildYearCard(int year) {
@@ -218,37 +288,74 @@ class _StatusBayarTabState extends State<_StatusBayarTab> {
     final isCurrentYear = year == DateTime.now().year;
     final currentMonth = DateTime.now().month;
 
-    return Wrap(
-      spacing: 8, runSpacing: 8,
-      children: List.generate(12, (i) {
+    return GridView.builder(
+      shrinkWrap: true,
+      physics: const NeverScrollableScrollPhysics(),
+      gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+        crossAxisCount: 4,
+        mainAxisSpacing: 8,
+        crossAxisSpacing: 8,
+        childAspectRatio: 1.4,
+      ),
+      itemCount: 12,
+      itemBuilder: (_, i) {
         final month = i + 1;
         final isPaid = paidSet.contains(month);
         final isFuture = isCurrentYear && month > currentMonth;
+        final isCurrent = isCurrentYear && month == currentMonth && !isPaid;
 
         return GestureDetector(
           onTap: (!isPaid && !isFuture) ? () => _handleMonthTap(year, month) : null,
           child: Container(
-            width: 72, padding: const EdgeInsets.symmetric(vertical: 10),
             decoration: BoxDecoration(
-              color: isPaid ? AppColors.success.withValues(alpha: 0.12) : isFuture ? AppColors.surfaceVariant.withValues(alpha: 0.5) : AppColors.error.withValues(alpha: 0.08),
-              borderRadius: BorderRadius.circular(8),
-              border: Border.all(color: isPaid ? AppColors.success.withValues(alpha: 0.4) : isFuture ? AppColors.border : AppColors.error.withValues(alpha: 0.3)),
+              color: isPaid
+                  ? AppColors.success.withValues(alpha: 0.12)
+                  : isCurrent
+                      ? AppColors.error.withValues(alpha: 0.1)
+                      : isFuture
+                          ? AppColors.surfaceVariant.withValues(alpha: 0.4)
+                          : AppColors.error.withValues(alpha: 0.06),
+              borderRadius: BorderRadius.circular(10),
+              border: Border.all(
+                color: isPaid
+                    ? AppColors.success.withValues(alpha: 0.4)
+                    : isCurrent
+                        ? AppColors.error.withValues(alpha: 0.5)
+                        : isFuture
+                            ? AppColors.border.withValues(alpha: 0.5)
+                            : AppColors.error.withValues(alpha: 0.2),
+                width: isCurrent ? 1.5 : 1,
+              ),
             ),
-            child: Column(children: [
-              Text(monthNames[i], style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: isFuture ? AppColors.textTertiary : isPaid ? AppColors.success : AppColors.error)),
-              const SizedBox(height: 2),
-              Icon(isPaid ? Icons.check : isFuture ? Icons.remove : Icons.close, size: 14, color: isFuture ? AppColors.textTertiary : isPaid ? AppColors.success : AppColors.error),
-              if (!isPaid && !isFuture) ...[
-                const SizedBox(height: 4),
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
                 Text(
-                  _isAdmin ? 'Catat' : 'Bayar',
-                  style: TextStyle(fontSize: 9, fontWeight: FontWeight.w600, color: _isAdmin ? AppColors.primary : AppColors.error),
+                  monthNames[i],
+                  style: TextStyle(
+                    fontSize: 13,
+                    fontWeight: FontWeight.w600,
+                    color: isFuture ? AppColors.textTertiary : isPaid ? AppColors.success : AppColors.error,
+                  ),
                 ),
+                const SizedBox(height: 3),
+                Icon(
+                  isPaid ? Icons.check_circle : isFuture ? Icons.circle_outlined : Icons.cancel,
+                  size: 16,
+                  color: isFuture ? AppColors.textTertiary.withValues(alpha: 0.4) : isPaid ? AppColors.success : AppColors.error,
+                ),
+                if (!isPaid && !isFuture) ...[
+                  const SizedBox(height: 2),
+                  Text(
+                    _isAdmin ? 'Catat' : 'Bayar',
+                    style: TextStyle(fontSize: 9, fontWeight: FontWeight.w700, color: _isAdmin ? AppColors.primary : AppColors.error),
+                  ),
+                ],
               ],
-            ]),
+            ),
           ),
         );
-      }),
+      },
     );
   }
 
@@ -437,6 +544,24 @@ class _PengeluaranTabState extends State<_PengeluaranTab> {
     );
   }
 
+  Widget _financeItem(String label, int amount, Color color, IconData icon) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 12),
+      child: Column(
+        children: [
+          Icon(icon, size: 20, color: color),
+          const SizedBox(height: 6),
+          Text(label, style: const TextStyle(fontSize: 11, color: AppColors.textSecondary)),
+          const SizedBox(height: 2),
+          Text(
+            _formatRupiah(amount),
+            style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: color),
+          ),
+        ],
+      ),
+    );
+  }
+
   Widget _buildMonthlyChart() {
     final total = _selectedMonthIncome + _selectedMonthExpense;
     final incomePercent = total > 0 ? _selectedMonthIncome / total : 0.5;
@@ -571,16 +696,46 @@ class _PengeluaranTabState extends State<_PengeluaranTab> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        // Summary cards: Pemasukan, Pengeluaran, Saldo
-                        Row(
-                          children: [
-                            Expanded(child: _summaryCard('Pemasukan', _totalCollected, AppColors.success, Icons.arrow_downward)),
-                            const SizedBox(width: 8),
-                            Expanded(child: _summaryCard('Pengeluaran', _totalSpent, AppColors.error, Icons.arrow_upward)),
-                          ],
+                        // Finance summary card
+                        Container(
+                          padding: const EdgeInsets.all(16),
+                          decoration: BoxDecoration(
+                            color: AppColors.surface,
+                            borderRadius: BorderRadius.circular(12),
+                            border: Border.all(color: AppColors.border),
+                          ),
+                          child: Column(
+                            children: [
+                              Row(
+                                children: [
+                                  Expanded(child: _financeItem('Pemasukan', _totalCollected, AppColors.success, Icons.trending_up)),
+                                  Container(width: 1, height: 40, color: AppColors.border),
+                                  Expanded(child: _financeItem('Pengeluaran', _totalSpent, AppColors.error, Icons.trending_down)),
+                                ],
+                              ),
+                              const SizedBox(height: 12),
+                              Container(
+                                padding: const EdgeInsets.all(12),
+                                decoration: BoxDecoration(
+                                  color: AppColors.primary.withValues(alpha: 0.06),
+                                  borderRadius: BorderRadius.circular(8),
+                                ),
+                                child: Row(
+                                  mainAxisAlignment: MainAxisAlignment.center,
+                                  children: [
+                                    const Icon(Icons.account_balance_wallet, size: 18, color: AppColors.primary),
+                                    const SizedBox(width: 8),
+                                    const Text('Saldo Kas: ', style: TextStyle(fontSize: 13, color: AppColors.textSecondary)),
+                                    Text(
+                                      _formatRupiah(_totalCollected - _totalSpent),
+                                      style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: AppColors.primary),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ],
+                          ),
                         ),
-                        const SizedBox(height: 8),
-                        _summaryCard('Saldo Kas', _totalCollected - _totalSpent, AppColors.primary, Icons.account_balance_wallet),
                         const SizedBox(height: 20),
 
                         // Monthly chart
@@ -594,15 +749,27 @@ class _PengeluaranTabState extends State<_PengeluaranTab> {
                           mainAxisAlignment: MainAxisAlignment.spaceBetween,
                           children: [
                             const Text('Riwayat Pengeluaran', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: AppColors.textPrimary)),
-                            Text('${_expenditures.length} item', style: const TextStyle(fontSize: 12, color: AppColors.textTertiary)),
+                            Container(
+                              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                              decoration: BoxDecoration(color: AppColors.surfaceVariant, borderRadius: BorderRadius.circular(10)),
+                              child: Text('${_expenditures.length} item', style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w500, color: AppColors.textTertiary)),
+                            ),
                           ],
                         ),
-                        const SizedBox(height: 8),
+                        const SizedBox(height: 10),
                         if (_expenditures.isEmpty)
                           Container(
-                            padding: const EdgeInsets.all(24),
+                            padding: const EdgeInsets.all(32),
                             decoration: BoxDecoration(color: AppColors.surface, borderRadius: BorderRadius.circular(12), border: Border.all(color: AppColors.border)),
-                            child: const Center(child: Text('Belum ada pengeluaran', style: TextStyle(color: AppColors.textSecondary))),
+                            child: const Center(
+                              child: Column(
+                                children: [
+                                  Icon(Icons.receipt_long_outlined, size: 36, color: AppColors.textTertiary),
+                                  SizedBox(height: 8),
+                                  Text('Belum ada pengeluaran', style: TextStyle(fontSize: 14, color: AppColors.textSecondary)),
+                                ],
+                              ),
+                            ),
                           )
                         else
                           ...List.generate(_expenditures.length, (i) => Padding(
