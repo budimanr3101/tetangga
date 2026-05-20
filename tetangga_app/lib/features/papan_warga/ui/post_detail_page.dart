@@ -11,7 +11,6 @@ class PostDetailPage extends StatefulWidget {
   final int likeCount;
   final bool isAdmin;
   final VoidCallback? onLikeTap;
-  final VoidCallback? onShareTap;
 
   const PostDetailPage({
     super.key,
@@ -20,7 +19,6 @@ class PostDetailPage extends StatefulWidget {
     required this.likeCount,
     this.isAdmin = false,
     this.onLikeTap,
-    this.onShareTap,
   });
 
   @override
@@ -35,7 +33,6 @@ class _PostDetailPageState extends State<PostDetailPage> {
   bool _likeToggling = false;
 
   PostModel get post => widget.post;
-  VoidCallback? get onShareTap => widget.onShareTap;
 
   @override
   void initState() {

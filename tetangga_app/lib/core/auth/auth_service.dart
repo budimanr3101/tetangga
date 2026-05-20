@@ -278,7 +278,6 @@ class SupabaseAuthService implements AuthService {
   Future<AuthSession> _buildSession(Session session) async {
     final userId = session.user.id;
 
-    // Load profile
     final profile = await _client
         .from('profiles')
         .select()
@@ -287,17 +286,14 @@ class SupabaseAuthService implements AuthService {
 
     final tenantId = profile['tenant_id'] as String;
 
-    // Load user's roles
     final userRoles = await _client
         .from('user_roles')
         .select('role_name')
-        .eq('user_id', userId)
-        .eq('tenant_id', tenantId);
+        .eq('user_id', userId);
 
     final roleNames =
-        (userRoles as List).map((r) => r['role_name'] as String).toList();
+        (userRoles as List).map((r) => (r as Map<String, dynamic>)['role_name'] as String).toList();
 
-    // Load role definitions with permissions
     List<Map<String, dynamic>> roleDefinitions = [];
     if (roleNames.isNotEmpty) {
       final defs = await _client

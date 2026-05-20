@@ -21,13 +21,32 @@ class _MarketplacePageState extends State<MarketplacePage> {
   List<Map<String, dynamic>> _items = [];
   bool _isLoading = true;
   String? _filterCategory;
+  String _searchQuery = '';
+  final _searchController = TextEditingController();
 
   final _categories = ['elektronik', 'furniture', 'pakaian', 'mainan', 'dapur', 'otomotif', 'lainnya'];
+  final _scrollController = ScrollController();
+  bool _hasMore = true;
+  bool _isLoadingMore = false;
 
   @override
   void initState() {
     super.initState();
+    _scrollController.addListener(_onScroll);
     _loadItems();
+  }
+
+  @override
+  void dispose() {
+    _scrollController.dispose();
+    _searchController.dispose();
+    super.dispose();
+  }
+
+  void _onScroll() {
+    if (_scrollController.position.pixels >= _scrollController.position.maxScrollExtent - 200) {
+      _loadMore();
+    }
   }
 
   Future<void> _loadItems() async {
@@ -39,9 +58,11 @@ class _MarketplacePageState extends State<MarketplacePage> {
           .order('created_at', ascending: false)
           .limit(30);
       if (mounted) {
+        final list = List<Map<String, dynamic>>.from(response);
         setState(() {
-          _items = List<Map<String, dynamic>>.from(response);
+          _items = list;
           _isLoading = false;
+          _hasMore = list.length >= 30;
         });
       }
     } catch (e) {
@@ -49,11 +70,48 @@ class _MarketplacePageState extends State<MarketplacePage> {
     }
   }
 
+  Future<void> _loadMore() async {
+    if (_isLoadingMore || !_hasMore || _items.isEmpty) return;
+    _isLoadingMore = true;
+
+    try {
+      final lastItem = _items.last;
+      final lastCreatedAt = lastItem['created_at'] as String;
+
+      final response = await Supabase.instance.client
+          .from('marketplace_items')
+          .select('*, profiles!seller_id(display_name, unit_label, avatar_url)')
+          .inFilter('status', ['tersedia', 'dipesan'])
+          .lt('created_at', lastCreatedAt)
+          .order('created_at', ascending: false)
+          .limit(30);
+
+      if (mounted) {
+        final list = List<Map<String, dynamic>>.from(response);
+        setState(() {
+          _items.addAll(list);
+          _hasMore = list.length >= 30;
+        });
+      }
+    } catch (_) {}
+    _isLoadingMore = false;
+  }
+
   @override
   Widget build(BuildContext context) {
-    final filteredItems = _filterCategory == null
+    var filteredItems = _filterCategory == null
         ? _items
         : _items.where((i) => i['category'] == _filterCategory).toList();
+
+    // Apply search filter
+    if (_searchQuery.isNotEmpty) {
+      final q = _searchQuery.toLowerCase();
+      filteredItems = filteredItems.where((i) {
+        final title = (i['title'] as String? ?? '').toLowerCase();
+        final desc = (i['description'] as String? ?? '').toLowerCase();
+        return title.contains(q) || desc.contains(q);
+      }).toList();
+    }
 
     return Scaffold(
       
@@ -73,6 +131,38 @@ class _MarketplacePageState extends State<MarketplacePage> {
       ),
       body: Column(
         children: [
+          // Search bar
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+            child: Container(
+              height: 42,
+              decoration: BoxDecoration(
+                color: AppColors.surfaceVariant,
+                borderRadius: BorderRadius.circular(8),
+              ),
+              child: TextField(
+                controller: _searchController,
+                style: const TextStyle(fontSize: 14, color: AppColors.textPrimary),
+                decoration: InputDecoration(
+                  hintText: 'Cari barang...',
+                  hintStyle: const TextStyle(fontSize: 14, color: AppColors.textTertiary),
+                  prefixIcon: const Icon(Icons.search, size: 20, color: AppColors.textTertiary),
+                  suffixIcon: _searchQuery.isNotEmpty
+                      ? IconButton(
+                          icon: const Icon(Icons.close, size: 18, color: AppColors.textTertiary),
+                          onPressed: () {
+                            _searchController.clear();
+                            setState(() => _searchQuery = '');
+                          },
+                        )
+                      : null,
+                  border: InputBorder.none,
+                  contentPadding: const EdgeInsets.symmetric(vertical: 10),
+                ),
+                onChanged: (value) => setState(() => _searchQuery = value.trim()),
+              ),
+            ),
+          ),
           // Category filter
           SizedBox(
             height: 44,
@@ -113,6 +203,7 @@ class _MarketplacePageState extends State<MarketplacePage> {
                         onRefresh: _loadItems,
                         color: AppColors.primary,
                         child: GridView.builder(
+                          controller: _scrollController,
                           padding: const EdgeInsets.all(16),
                           gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
                             crossAxisCount: 2,
@@ -120,8 +211,16 @@ class _MarketplacePageState extends State<MarketplacePage> {
                             crossAxisSpacing: 12,
                             childAspectRatio: 0.72,
                           ),
-                          itemCount: filteredItems.length,
-                          itemBuilder: (_, i) => _buildItemCard(filteredItems[i]),
+                          itemCount: filteredItems.length + (_hasMore ? 1 : 0),
+                          itemBuilder: (_, i) {
+                            if (i >= filteredItems.length) {
+                              return const Center(child: Padding(
+                                padding: EdgeInsets.all(16),
+                                child: CircularProgressIndicator(strokeWidth: 2, color: AppColors.primary),
+                              ));
+                            }
+                            return _buildItemCard(filteredItems[i]);
+                          },
                         ),
                       ),
           ),
