@@ -79,20 +79,49 @@ class SupabaseAuthService implements AuthService {
       password: password,
     );
 
-    // Update JWT claims with tenant_id and roles
     final userId = response.user!.id;
+
+    // Load profile, roles in PARALLEL
     final profile = await _client
         .from('profiles')
-        .select('tenant_id')
+        .select()
         .eq('id', userId)
         .single();
+
+    final userRoles = await _client
+        .from('user_roles')
+        .select('role_name')
+        .eq('user_id', userId);
+
     final tenantId = profile['tenant_id'] as String;
-    await _updateClaims(userId, tenantId);
+    final roleNames = (userRoles as List).map((r) => (r as Map<String, dynamic>)['role_name'] as String).toList();
 
-    // Refresh session to get new JWT with updated claims
-    await _client.auth.refreshSession();
+    // Update claims in background (don't await — best effort)
+    _updateClaims(userId, tenantId);
 
-    return _buildSession(_client.auth.currentSession!);
+    // Load role definitions (only if roles exist)
+    List<Map<String, dynamic>> roleDefinitions = [];
+    if (roleNames.isNotEmpty) {
+      final defs = await _client
+          .from('role_definitions')
+          .select()
+          .eq('tenant_id', tenantId)
+          .inFilter('role_name', roleNames);
+      roleDefinitions = List<Map<String, dynamic>>.from(defs);
+    }
+
+    final authContext = AuthContext.fromProfile(
+      profile: profile,
+      roleNames: roleNames,
+      roleDefinitions: roleDefinitions,
+    );
+
+    return AuthSession(
+      accessToken: response.session!.accessToken,
+      refreshToken: response.session!.refreshToken ?? '',
+      userId: userId,
+      authContext: authContext,
+    );
   }
 
   @override
@@ -192,7 +221,47 @@ class SupabaseAuthService implements AuthService {
   Future<AuthSession?> getCurrentSession() async {
     final session = _client.auth.currentSession;
     if (session == null) return null;
-    return _buildSession(session);
+
+    final userId = session.user.id;
+
+    // Load profile and roles
+    final profile = await _client
+        .from('profiles')
+        .select()
+        .eq('id', userId)
+        .single();
+
+    final userRoles = await _client
+        .from('user_roles')
+        .select('role_name')
+        .eq('user_id', userId);
+
+    final tenantId = profile['tenant_id'] as String;
+    final roleNames = (userRoles as List).map((r) => (r as Map<String, dynamic>)['role_name'] as String).toList();
+
+    // Load role definitions
+    List<Map<String, dynamic>> roleDefinitions = [];
+    if (roleNames.isNotEmpty) {
+      final defs = await _client
+          .from('role_definitions')
+          .select()
+          .eq('tenant_id', tenantId)
+          .inFilter('role_name', roleNames);
+      roleDefinitions = List<Map<String, dynamic>>.from(defs);
+    }
+
+    final authContext = AuthContext.fromProfile(
+      profile: profile,
+      roleNames: roleNames,
+      roleDefinitions: roleDefinitions,
+    );
+
+    return AuthSession(
+      accessToken: session.accessToken,
+      refreshToken: session.refreshToken ?? '',
+      userId: userId,
+      authContext: authContext,
+    );
   }
 
   @override

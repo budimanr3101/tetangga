@@ -9,6 +9,7 @@ class PostDetailPage extends StatefulWidget {
   final PostModel post;
   final bool isLiked;
   final int likeCount;
+  final bool isAdmin;
   final VoidCallback? onLikeTap;
   final VoidCallback? onShareTap;
 
@@ -17,6 +18,7 @@ class PostDetailPage extends StatefulWidget {
     required this.post,
     required this.isLiked,
     required this.likeCount,
+    this.isAdmin = false,
     this.onLikeTap,
     this.onShareTap,
   });
@@ -42,7 +44,6 @@ class _PostDetailPageState extends State<PostDetailPage> {
     _isLiked = widget.isLiked;
     _likeCount = widget.likeCount;
     _loadLikeStatus();
-    _loadAdminStatus();
   }
 
   Future<void> _loadLikeStatus() async {
@@ -149,29 +150,7 @@ class _PostDetailPageState extends State<PostDetailPage> {
   }
 
   bool _isAdminUser() {
-    // Check cached roles from user metadata or profile
-    // For simplicity, check via a synchronous flag loaded at init
-    return _userIsAdmin;
-  }
-
-  bool _userIsAdmin = false;
-
-  Future<void> _loadAdminStatus() async {
-    final client = Supabase.instance.client;
-    final userId = client.auth.currentUser?.id;
-    if (userId == null) return;
-
-    final roles = await client
-        .from('user_roles')
-        .select('role_name')
-        .eq('user_id', userId);
-
-    final roleNames = (roles as List).map((r) => r['role_name'] as String).toList();
-    if (mounted) {
-      setState(() {
-        _userIsAdmin = roleNames.contains('admin') || roleNames.contains('super_admin');
-      });
-    }
+    return widget.isAdmin;
   }
 
   Future<void> _deletePost() async {
@@ -494,7 +473,7 @@ class _PostDetailPageState extends State<PostDetailPage> {
       key: _commentKey,
       postId: post.id,
       postAuthorId: post.authorId,
-      isAdmin: _userIsAdmin,
+      isAdmin: widget.isAdmin,
       onLoaded: _onCommentsLoaded,
     );
   }

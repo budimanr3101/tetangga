@@ -279,12 +279,15 @@ class _BerandaPageState extends State<_BerandaPage> {
               if (state is TimelineLoaded) {
                 final post = state.posts.where((p) => p.id == postId).firstOrNull;
                 if (post != null) {
+                  final isAdmin = widget.services.authContext.hasRole('admin') ||
+                      widget.services.authContext.hasRole('super_admin');
                   await Navigator.of(context).push(
                     MaterialPageRoute(
                       builder: (_) => PostDetailPage(
                         post: post,
                         isLiked: post.isLiked,
                         likeCount: post.likeCount,
+                        isAdmin: isAdmin,
                       ),
                     ),
                   );

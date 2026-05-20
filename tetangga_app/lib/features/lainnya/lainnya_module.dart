@@ -347,7 +347,6 @@ class _LainnyaPageState extends State<_LainnyaPage> {
               ],
             ),
           ),
-          const Icon(Icons.chevron_right, color: AppColors.textTertiary, size: 20),
         ],
       ),
     );

@@ -30,6 +30,7 @@ class _TimelinePageState extends State<TimelinePage> {
   final _scrollController = ScrollController();
   String? _selectedTag;
   List<Map<String, dynamic>> _pinnedAnnouncements = [];
+  DateTime? _lastAnnouncementLoad;
 
   @override
   void initState() {
@@ -42,8 +43,12 @@ class _TimelinePageState extends State<TimelinePage> {
   @override
   void didUpdateWidget(covariant TimelinePage oldWidget) {
     super.didUpdateWidget(oldWidget);
-    // Reload when widget rebuilds (e.g., tab switch triggers parent rebuild)
-    _loadPinnedAnnouncements();
+    // Only reload if data was loaded more than 30 seconds ago
+    final now = DateTime.now();
+    if (_lastAnnouncementLoad == null ||
+        now.difference(_lastAnnouncementLoad!).inSeconds >= 30) {
+      _loadPinnedAnnouncements();
+    }
   }
 
   void _subscribeToAnnouncements() {
@@ -72,6 +77,7 @@ class _TimelinePageState extends State<TimelinePage> {
 
       if (mounted) {
         setState(() => _pinnedAnnouncements = List<Map<String, dynamic>>.from(response));
+        _lastAnnouncementLoad = DateTime.now();
       }
     } catch (_) {}
   }

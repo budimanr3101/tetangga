@@ -36,7 +36,8 @@ class _MarketplacePageState extends State<MarketplacePage> {
           .from('marketplace_items')
           .select('*, profiles!seller_id(display_name, unit_label, avatar_url)')
           .inFilter('status', ['tersedia', 'dipesan'])
-          .order('created_at', ascending: false);
+          .order('created_at', ascending: false)
+          .limit(30);
       if (mounted) {
         setState(() {
           _items = List<Map<String, dynamic>>.from(response);
