@@ -436,13 +436,6 @@ class _PostDetailPageState extends State<PostDetailPage> {
             label: '$_commentCount',
             color: AppColors.textSecondary,
           ),
-          const SizedBox(width: 24),
-          _engagementBtn(
-            icon: Icons.share_outlined,
-            label: 'Bagikan',
-            color: AppColors.textSecondary,
-            onTap: onShareTap,
-          ),
         ],
       ),
     );
