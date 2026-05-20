@@ -48,7 +48,8 @@ class _LaporanDaruratPageState extends State<LaporanDaruratPage> {
 
   Future<void> _updateStatus(String reportId, String newStatus, {String? note, List<String>? images}) async {
     try {
-      final userId = Supabase.instance.client.auth.currentUser!.id;
+      final client = Supabase.instance.client;
+      final userId = client.auth.currentUser!.id;
       final updates = <String, dynamic>{
         'status': newStatus,
         'resolved_by': newStatus == 'selesai' ? userId : null,
@@ -57,7 +58,20 @@ class _LaporanDaruratPageState extends State<LaporanDaruratPage> {
       if (note != null && note.isNotEmpty) updates['response_note'] = note;
       if (images != null && images.isNotEmpty) updates['response_images'] = images;
 
-      await Supabase.instance.client.from('laporan_darurat').update(updates).eq('id', reportId);
+      await client.from('laporan_darurat').update(updates).eq('id', reportId);
+
+      // Notify the reporter about the response
+      try {
+        final report = await client.from('laporan_darurat').select('reporter_id').eq('id', reportId).single();
+        final responderProfile = await client.from('profiles').select('display_name').eq('id', userId).single();
+        await NotificationHelper.notifyReportResponse(
+          reportId: reportId,
+          reporterId: report['reporter_id'] as String,
+          newStatus: newStatus,
+          responderName: responderProfile['display_name'] as String,
+        );
+      } catch (_) {}
+
       await _loadReports();
     } catch (e) {
       if (mounted) {

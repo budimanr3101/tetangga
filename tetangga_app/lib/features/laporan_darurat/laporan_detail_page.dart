@@ -1,6 +1,11 @@
+import 'dart:typed_data';
+
 import 'package:flutter/material.dart';
+import 'package:image_picker/image_picker.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import 'package:tetangga_app/core/notifications/notification_helper.dart';
+import 'package:tetangga_app/core/widgets/image_source_picker.dart';
 import 'package:tetangga_app/shell/theme/app_theme.dart';
 
 /// Detail page for a laporan darurat with timeline view.
@@ -261,53 +266,110 @@ class _LaporanDetailPageState extends State<LaporanDetailPage> {
   Future<void> _showInlineResponseForm(BuildContext context, String currentStatus) async {
     final newStatus = currentStatus == 'dilaporkan' ? 'diproses' : 'selesai';
     final noteController = TextEditingController();
+    List<XFile> pickedImages = [];
 
     final confirmed = await showModalBottomSheet<bool>(
       context: context,
       isScrollControlled: true,
       backgroundColor: AppColors.surface,
       shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(16))),
-      builder: (ctx) => Padding(
-        padding: EdgeInsets.fromLTRB(16, 16, 16, MediaQuery.of(ctx).viewInsets.bottom + 16),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Center(child: Container(width: 36, height: 4, decoration: BoxDecoration(color: AppColors.border, borderRadius: BorderRadius.circular(2)))),
-            const SizedBox(height: 16),
-            Text(
-              newStatus == 'selesai' ? 'Selesaikan Laporan' : 'Tanggapi Laporan',
-              style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700, color: AppColors.textPrimary),
-            ),
-            const SizedBox(height: 4),
-            Text(
-              'Status akan diubah ke "${newStatus == 'selesai' ? 'Selesai' : 'Diproses'}"',
-              style: TextStyle(fontSize: 13, color: newStatus == 'selesai' ? AppColors.success : AppColors.secondary),
-            ),
-            const SizedBox(height: 16),
-            TextField(
-              controller: noteController,
-              maxLines: 3,
-              style: const TextStyle(color: AppColors.textPrimary),
-              decoration: InputDecoration(
-                labelText: newStatus == 'selesai' ? 'Catatan Penyelesaian' : 'Catatan Tindakan',
-                hintText: 'Jelaskan tindakan yang diambil...',
-                alignLabelWithHint: true,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setSheetState) => Padding(
+          padding: EdgeInsets.fromLTRB(16, 16, 16, MediaQuery.of(ctx).viewInsets.bottom + 16),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Center(child: Container(width: 36, height: 4, decoration: BoxDecoration(color: AppColors.border, borderRadius: BorderRadius.circular(2)))),
+              const SizedBox(height: 16),
+              Text(
+                newStatus == 'selesai' ? 'Selesaikan Laporan' : 'Tanggapi Laporan',
+                style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700, color: AppColors.textPrimary),
               ),
-            ),
-            const SizedBox(height: 16),
-            FilledButton(
-              onPressed: () {
-                if (noteController.text.trim().isEmpty) {
-                  ScaffoldMessenger.of(ctx).showSnackBar(const SnackBar(content: Text('Tulis catatan'), behavior: SnackBarBehavior.floating));
-                  return;
-                }
-                Navigator.of(ctx).pop(true);
-              },
-              style: FilledButton.styleFrom(backgroundColor: newStatus == 'selesai' ? AppColors.success : AppColors.primary),
-              child: Text(newStatus == 'selesai' ? 'Selesaikan' : 'Kirim Tanggapan'),
-            ),
-          ],
+              const SizedBox(height: 4),
+              Text(
+                'Status akan diubah ke "${newStatus == 'selesai' ? 'Selesai' : 'Diproses'}"',
+                style: TextStyle(fontSize: 13, color: newStatus == 'selesai' ? AppColors.success : AppColors.secondary),
+              ),
+              const SizedBox(height: 16),
+              TextField(
+                controller: noteController,
+                maxLines: 3,
+                style: const TextStyle(color: AppColors.textPrimary),
+                decoration: InputDecoration(
+                  labelText: newStatus == 'selesai' ? 'Catatan Penyelesaian' : 'Catatan Tindakan',
+                  hintText: 'Jelaskan tindakan yang diambil...',
+                  alignLabelWithHint: true,
+                ),
+              ),
+              const SizedBox(height: 12),
+              // Optional photo attachment
+              if (pickedImages.isNotEmpty) ...[
+                SizedBox(
+                  height: 64,
+                  child: ListView.separated(
+                    scrollDirection: Axis.horizontal,
+                    itemCount: pickedImages.length,
+                    separatorBuilder: (_, _) => const SizedBox(width: 8),
+                    itemBuilder: (_, i) => Stack(
+                      children: [
+                        ClipRRect(
+                          borderRadius: BorderRadius.circular(8),
+                          child: FutureBuilder<Uint8List>(
+                            future: pickedImages[i].readAsBytes(),
+                            builder: (_, snap) => snap.hasData
+                                ? Image.memory(snap.data!, width: 64, height: 64, fit: BoxFit.cover)
+                                : Container(width: 64, height: 64, color: AppColors.surfaceVariant),
+                          ),
+                        ),
+                        Positioned(
+                          top: 2, right: 2,
+                          child: GestureDetector(
+                            onTap: () => setSheetState(() => pickedImages.removeAt(i)),
+                            child: Container(width: 18, height: 18, decoration: const BoxDecoration(color: Colors.black54, shape: BoxShape.circle), child: const Icon(Icons.close, size: 11, color: Colors.white)),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 12),
+              ],
+              GestureDetector(
+                onTap: () async {
+                  if (pickedImages.length >= 3) return;
+                  final imgs = await showMultiImageSourcePicker(ctx, maxImages: 3 - pickedImages.length);
+                  if (imgs.isNotEmpty) {
+                    setSheetState(() => pickedImages.addAll(imgs.take(3 - pickedImages.length)));
+                  }
+                },
+                child: Container(
+                  padding: const EdgeInsets.symmetric(vertical: 10),
+                  decoration: BoxDecoration(border: Border.all(color: AppColors.border), borderRadius: BorderRadius.circular(8)),
+                  child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+                    const Icon(Icons.camera_alt_outlined, size: 18, color: AppColors.primary),
+                    const SizedBox(width: 6),
+                    Text(
+                      pickedImages.isEmpty ? 'Lampirkan Foto (opsional)' : '${pickedImages.length}/3 foto',
+                      style: const TextStyle(fontSize: 13, color: AppColors.primary, fontWeight: FontWeight.w500),
+                    ),
+                  ]),
+                ),
+              ),
+              const SizedBox(height: 16),
+              FilledButton(
+                onPressed: () {
+                  if (noteController.text.trim().isEmpty) {
+                    ScaffoldMessenger.of(ctx).showSnackBar(const SnackBar(content: Text('Tulis catatan'), behavior: SnackBarBehavior.floating));
+                    return;
+                  }
+                  Navigator.of(ctx).pop(true);
+                },
+                style: FilledButton.styleFrom(backgroundColor: newStatus == 'selesai' ? AppColors.success : AppColors.primary),
+                child: Text(newStatus == 'selesai' ? 'Selesaikan' : 'Kirim Tanggapan'),
+              ),
+            ],
+          ),
         ),
       ),
     );
@@ -316,15 +378,42 @@ class _LaporanDetailPageState extends State<LaporanDetailPage> {
       try {
         final client = Supabase.instance.client;
         final userId = client.auth.currentUser!.id;
+
+        // Upload response images if any
+        List<String> imageUrls = [];
+        for (final img in pickedImages) {
+          final bytes = await img.readAsBytes();
+          final ext = img.name.split('.').last;
+          final path = 'reports/responses/$userId/${DateTime.now().millisecondsSinceEpoch}_${imageUrls.length}.$ext';
+          await client.storage.from('post-images').uploadBinary(path, bytes, fileOptions: const FileOptions(upsert: true));
+          imageUrls.add(client.storage.from('post-images').getPublicUrl(path));
+        }
+
         final updates = <String, dynamic>{
           'status': newStatus,
           'response_note': noteController.text.trim(),
         };
+        if (imageUrls.isNotEmpty) {
+          updates['response_images'] = imageUrls;
+        }
         if (newStatus == 'selesai') {
           updates['resolved_by'] = userId;
           updates['resolved_at'] = DateTime.now().toIso8601String();
         }
         await client.from('laporan_darurat').update(updates).eq('id', _report['id']);
+
+        // Notify reporter
+        try {
+          final reporterId = _report['reporter_id'] as String;
+          final responderProfile = await client.from('profiles').select('display_name').eq('id', userId).single();
+          await NotificationHelper.notifyReportResponse(
+            reportId: _report['id'] as String,
+            reporterId: reporterId,
+            newStatus: newStatus,
+            responderName: responderProfile['display_name'] as String,
+          );
+        } catch (_) {}
+
         await _refreshReport();
       } catch (e) {
         if (mounted) {

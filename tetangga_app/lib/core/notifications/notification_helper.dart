@@ -114,4 +114,35 @@ class NotificationHelper {
       }
     } catch (_) {}
   }
+
+  /// Notify reporter that their report has been responded to.
+  static Future<void> notifyReportResponse({
+    required String reportId,
+    required String reporterId,
+    required String newStatus,
+    required String responderName,
+  }) async {
+    try {
+      final userId = _client.auth.currentUser?.id;
+      if (userId == reporterId) return; // Don't notify self
+
+      final profile = await _client.from('profiles').select('tenant_id').eq('id', userId!).single();
+
+      final title = newStatus == 'selesai'
+          ? '✅ Laporan Anda telah diselesaikan'
+          : '🔄 Laporan Anda sedang ditindaklanjuti';
+      final body = newStatus == 'selesai'
+          ? '$responderName telah menyelesaikan laporan Anda'
+          : '$responderName sedang menangani laporan Anda';
+
+      await _client.from('notifications').insert({
+        'tenant_id': profile['tenant_id'],
+        'recipient_id': reporterId,
+        'type': 'report',
+        'title': title,
+        'body': body,
+        'data': {'report_id': reportId},
+      });
+    } catch (_) {}
+  }
 }

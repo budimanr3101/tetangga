@@ -94,6 +94,9 @@ serve(async (req) => {
         first_name: profile.display_name,
         phone: profile.phone,
       },
+      callbacks: {
+        finish: "tetangga://payment/finish",
+      },
       expiry: {
         unit: "hours",
         duration: 24,

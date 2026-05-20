@@ -74,5 +74,16 @@
 	<string>Tetangga membutuhkan akses mikrofon untuk merekam video.</string>
 	<key>NSFaceIDUsageDescription</key>
 	<string>Tetangga menggunakan Face ID untuk login cepat dan aman ke akun Anda.</string>
+	<key>CFBundleURLTypes</key>
+	<array>
+		<dict>
+			<key>CFBundleURLSchemes</key>
+			<array>
+				<string>tetangga</string>
+			</array>
+			<key>CFBundleURLName</key>
+			<string>com.tetangga.tetangga_app</string>
+		</dict>
+	</array>
 </dict>
 </plist>
