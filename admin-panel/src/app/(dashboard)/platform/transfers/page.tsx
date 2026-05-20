@@ -29,22 +29,36 @@ export default function TransferLogPage() {
   async function load() {
     const supabase = createClient();
 
+    // Load transfers with joined profile data in one query
     const { data } = await supabase
       .from('account_transfer_log')
       .select('id, old_phone_masked, new_phone_masked, created_at, resident_id, performed_by')
       .order('created_at', { ascending: false });
 
-    // Enrich with names
-    const enriched: TransferEntry[] = [];
-    for (const entry of data ?? []) {
-      const { data: resident } = await supabase.from('profiles').select('display_name').eq('id', entry.resident_id).single();
-      const { data: admin } = await supabase.from('profiles').select('display_name').eq('id', entry.performed_by).single();
-      enriched.push({
-        ...entry,
-        profiles_resident: resident,
-        profiles_admin: admin,
+    // Get all unique user IDs
+    const userIds = new Set<string>();
+    (data ?? []).forEach(entry => {
+      if (entry.resident_id) userIds.add(entry.resident_id);
+      if (entry.performed_by) userIds.add(entry.performed_by);
+    });
+
+    // Single query for all profiles
+    let profileMap = new Map<string, string>();
+    if (userIds.size > 0) {
+      const { data: profiles } = await supabase
+        .from('profiles')
+        .select('id, display_name')
+        .in('id', Array.from(userIds));
+      (profiles ?? []).forEach((p: { id: string; display_name: string }) => {
+        profileMap.set(p.id, p.display_name);
       });
     }
+
+    const enriched: TransferEntry[] = (data ?? []).map(entry => ({
+      ...entry,
+      profiles_resident: { display_name: profileMap.get(entry.resident_id) ?? '-' },
+      profiles_admin: { display_name: profileMap.get(entry.performed_by) ?? '-' },
+    }));
 
     setEntries(enriched);
 

@@ -34,17 +34,22 @@ export default function PlatformTenantsPage() {
       .select('id, name, community_type, invite_code, created_at')
       .order('created_at', { ascending: false });
 
-    // Get resident counts per tenant
-    const tenantList: TenantRow[] = (data ?? []) as TenantRow[];
+    // Get all resident counts in one query
+    const { data: counts } = await supabase
+      .from('profiles')
+      .select('tenant_id')
+      .eq('status', 'active');
 
-    for (const t of tenantList) {
-      const { count } = await supabase
-        .from('profiles')
-        .select('*', { count: 'exact', head: true })
-        .eq('tenant_id', t.id)
-        .eq('status', 'active');
-      t.resident_count = count ?? 0;
-    }
+    // Count per tenant
+    const countMap = new Map<string, number>();
+    (counts ?? []).forEach((p: { tenant_id: string }) => {
+      countMap.set(p.tenant_id, (countMap.get(p.tenant_id) ?? 0) + 1);
+    });
+
+    const tenantList: TenantRow[] = (data ?? []).map((t: TenantRow) => ({
+      ...t,
+      resident_count: countMap.get(t.id) ?? 0,
+    }));
 
     setTenants(tenantList);
     setLoading(false);

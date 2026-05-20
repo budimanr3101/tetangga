@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import { createClient } from '@/lib/supabase/client';
 import type { Profile } from '@/types';
 import { MagnifyingGlassIcon } from '@heroicons/react/24/outline';
+import { approveResident, rejectResident, suspendResident, reactivateResident } from './actions';
 
 type StatusFilter = 'all' | 'active' | 'pending' | 'suspended';
 
@@ -164,12 +165,13 @@ export default function ResidentsPage() {
                 <th className="text-left px-5 py-3 font-medium text-text-secondary text-xs uppercase tracking-wider">Status</th>
                 <th className="text-left px-5 py-3 font-medium text-text-secondary text-xs uppercase tracking-wider">Role</th>
                 <th className="text-left px-5 py-3 font-medium text-text-secondary text-xs uppercase tracking-wider">Bergabung</th>
+                <th className="text-left px-5 py-3 font-medium text-text-secondary text-xs uppercase tracking-wider">Aksi</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-divider">
               {filtered.length === 0 ? (
                 <tr>
-                  <td colSpan={5} className="px-5 py-10 text-center text-text-tertiary">
+                  <td colSpan={6} className="px-5 py-10 text-center text-text-tertiary">
                     Tidak ada data
                   </td>
                 </tr>
@@ -195,6 +197,22 @@ export default function ResidentsPage() {
                     </td>
                     <td className="px-5 py-3.5 text-text-secondary whitespace-nowrap tabular-nums">
                       {new Date(r.created_at).toLocaleDateString('id-ID')}
+                    </td>
+                    <td className="px-5 py-3.5">
+                      <div className="flex gap-1">
+                        {r.status === 'pending' && (
+                          <>
+                            <button onClick={() => { approveResident(r.id).then(loadResidents); }} className="text-xs px-2 py-1 bg-emerald-50 text-emerald-700 rounded hover:bg-emerald-100">Approve</button>
+                            <button onClick={() => { rejectResident(r.id).then(loadResidents); }} className="text-xs px-2 py-1 bg-red-50 text-red-700 rounded hover:bg-red-100">Reject</button>
+                          </>
+                        )}
+                        {r.status === 'active' && (
+                          <button onClick={() => { suspendResident(r.id).then(loadResidents); }} className="text-xs px-2 py-1 bg-amber-50 text-amber-700 rounded hover:bg-amber-100">Suspend</button>
+                        )}
+                        {r.status === 'suspended' && (
+                          <button onClick={() => { reactivateResident(r.id).then(loadResidents); }} className="text-xs px-2 py-1 bg-emerald-50 text-emerald-700 rounded hover:bg-emerald-100">Aktifkan</button>
+                        )}
+                      </div>
                     </td>
                   </tr>
                 ))

@@ -156,42 +156,19 @@ export default function DashboardPage() {
 
       setActivities(recentActivities.slice(0, 8));
 
-      // Load daily activity for chart (last 14 days)
-      const dailyData: DailyActivity[] = [];
-      const today = new Date();
-      for (let i = 13; i >= 0; i--) {
-        const date = new Date(today);
-        date.setDate(date.getDate() - i);
-        const dayStart = new Date(date.getFullYear(), date.getMonth(), date.getDate()).toISOString();
-        const dayEnd = new Date(date.getFullYear(), date.getMonth(), date.getDate() + 1).toISOString();
-
-        const { count: postCount } = await supabase
-          .from('papan_warga_posts')
-          .select('*', { count: 'exact', head: true })
-          .gte('created_at', dayStart)
-          .lt('created_at', dayEnd);
-
-        const { count: commentCount } = await supabase
-          .from('papan_warga_comments')
-          .select('*', { count: 'exact', head: true })
-          .gte('created_at', dayStart)
-          .lt('created_at', dayEnd);
-
-        const { count: announcementCount } = await supabase
-          .from('pengumuman_announcements')
-          .select('*', { count: 'exact', head: true })
-          .gte('created_at', dayStart)
-          .lt('created_at', dayEnd);
-
-        dailyData.push({
-          date: date.toLocaleDateString('id-ID', { day: 'numeric', month: 'short' }),
-          posts: postCount ?? 0,
-          comments: commentCount ?? 0,
-          announcements: announcementCount ?? 0,
-        });
+      // Load daily activity for chart (last 14 days) — single RPC call
+      try {
+        const { data: dailyRaw } = await supabase.rpc('get_daily_activity', { days_back: 14 });
+        const dailyData: DailyActivity[] = (dailyRaw ?? []).map((row: { activity_date: string; posts: number; comments: number; announcements: number }) => ({
+          date: new Date(row.activity_date).toLocaleDateString('id-ID', { day: 'numeric', month: 'short' }),
+          posts: row.posts ?? 0,
+          comments: row.comments ?? 0,
+          announcements: row.announcements ?? 0,
+        }));
+        setDailyActivity(dailyData);
+      } catch {
+        setDailyActivity([]);
       }
-
-      setDailyActivity(dailyData);
     } catch (err) {
       console.error('Failed to load dashboard data:', err);
     } finally {

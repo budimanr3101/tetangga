@@ -70,6 +70,40 @@ export default function NewTenantPage() {
     ];
     await supabase.from('role_definitions').insert(defaultRoles);
 
+    // Create admin user account if phone provided
+    if (form.adminPhone.trim()) {
+      try {
+        const adminEmail = `${form.adminPhone.replace(/[^0-9]/g, '')}@tetangga.app`;
+        const { data: authData } = await supabase.auth.signUp({
+          email: adminEmail,
+          password: 'tetangga123', // Default password, admin should change
+          options: { data: { phone: form.adminPhone, tenant_id: tenant.id } },
+        });
+
+        if (authData.user) {
+          // Create profile
+          await supabase.from('profiles').insert({
+            id: authData.user.id,
+            tenant_id: tenant.id,
+            display_name: form.adminName || 'Admin',
+            phone: form.adminPhone.trim(),
+            unit_label: 'Admin',
+            unit_data: {},
+            status: 'active',
+          });
+
+          // Assign super_admin role
+          await supabase.from('user_roles').insert({
+            user_id: authData.user.id,
+            tenant_id: tenant.id,
+            role_name: 'super_admin',
+          });
+        }
+      } catch {
+        // Non-critical: tenant is created, admin can register manually
+      }
+    }
+
     // Seed default tags
     const tagDefaults: Record<string, string[]> = {
       cluster: ['info', 'jual-beli', 'kehilangan', 'diskusi', 'keamanan'],
