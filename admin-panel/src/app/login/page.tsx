@@ -6,8 +6,7 @@ import { createClient } from '@/lib/supabase/client';
 
 export default function LoginPage() {
   const router = useRouter();
-  const [loginMethod, setLoginMethod] = useState<'phone' | 'username'>('phone');
-  const [identifier, setIdentifier] = useState('');
+  const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
@@ -20,15 +19,13 @@ export default function LoginPage() {
     const supabase = createClient();
 
     try {
-      const credential = loginMethod === 'phone' ? identifier : `${identifier}@tetangga.local`;
-
       const { data, error: authError } = await supabase.auth.signInWithPassword({
-        email: credential,
+        email,
         password,
       });
 
       if (authError) {
-        setError('Login gagal. Periksa kembali kredensial Anda.');
+        setError('Email atau password salah.');
         setLoading(false);
         return;
       }
@@ -83,44 +80,19 @@ export default function LoginPage() {
 
         {/* Login card */}
         <div className="bg-white rounded-card p-6 shadow-card-elevated border border-border">
-          {/* Login method toggle */}
-          <div className="flex mb-6 bg-surface-variant rounded-btn p-1">
-            <button
-              type="button"
-              onClick={() => setLoginMethod('phone')}
-              className={`flex-1 py-2 text-sm font-medium rounded-[6px] transition-all duration-200 cursor-pointer ${
-                loginMethod === 'phone'
-                  ? 'bg-white text-text-primary shadow-sm'
-                  : 'text-text-secondary hover:text-text-primary'
-              }`}
-            >
-              No. Telepon
-            </button>
-            <button
-              type="button"
-              onClick={() => setLoginMethod('username')}
-              className={`flex-1 py-2 text-sm font-medium rounded-[6px] transition-all duration-200 cursor-pointer ${
-                loginMethod === 'username'
-                  ? 'bg-white text-text-primary shadow-sm'
-                  : 'text-text-secondary hover:text-text-primary'
-              }`}
-            >
-              Username
-            </button>
-          </div>
-
           <form onSubmit={handleLogin} className="space-y-4">
             <div>
-              <label htmlFor="identifier" className="block text-sm font-medium text-text-primary mb-1.5">
-                {loginMethod === 'phone' ? 'Nomor Telepon' : 'Username'}
+              <label htmlFor="email" className="block text-sm font-medium text-text-primary mb-1.5">
+                Email
               </label>
               <input
-                id="identifier"
-                type={loginMethod === 'phone' ? 'tel' : 'text'}
-                value={identifier}
-                onChange={(e) => setIdentifier(e.target.value)}
-                placeholder={loginMethod === 'phone' ? '+628xxxxxxxxxx' : 'username'}
+                id="email"
+                type="email"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                placeholder="admin@email.com"
                 required
+                autoComplete="email"
                 className="w-full px-3.5 py-2.5 border border-border rounded-btn text-sm text-text-primary
                   focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary
                   placeholder:text-text-tertiary transition-colors duration-150"
@@ -138,6 +110,7 @@ export default function LoginPage() {
                 onChange={(e) => setPassword(e.target.value)}
                 placeholder="••••••••"
                 required
+                autoComplete="current-password"
                 className="w-full px-3.5 py-2.5 border border-border rounded-btn text-sm text-text-primary
                   focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary
                   placeholder:text-text-tertiary transition-colors duration-150"

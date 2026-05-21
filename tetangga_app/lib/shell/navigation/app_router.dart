@@ -30,6 +30,20 @@ GoRouter createAppRouter({
         redirect: (context, state) => activeModules.isNotEmpty
             ? activeModules.first.routePath
             : null,
+        builder: (context, state) => const Scaffold(
+          body: Center(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(Icons.info_outline, size: 48, color: Colors.grey),
+                SizedBox(height: 12),
+                Text('Tidak ada modul aktif', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600)),
+                SizedBox(height: 4),
+                Text('Hubungi admin untuk mengaktifkan modul', style: TextStyle(fontSize: 14, color: Colors.grey)),
+              ],
+            ),
+          ),
+        ),
       ),
       // Main shell with bottom navigation
       StatefulShellRoute.indexedStack(

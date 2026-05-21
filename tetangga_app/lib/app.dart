@@ -87,8 +87,10 @@ class _TetanggaProductionAppState extends State<TetanggaProductionApp> {
 
   Future<void> _initializeWithSession(AuthSession session) async {
     try {
-      final coreServices =
-          await widget.initializer.buildCoreServices(session);
+      final coreServices = await widget.initializer.buildCoreServices(session)
+          .timeout(const Duration(seconds: 10), onTimeout: () {
+        throw TimeoutException('Gagal memuat konfigurasi komunitas');
+      });
       final tenantConfig = coreServices.tenantConfig;
 
       // Activate modules based on tenant config (skip unregistered ones)
