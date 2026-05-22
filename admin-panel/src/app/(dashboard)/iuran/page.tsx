@@ -1,27 +1,32 @@
+'use client';
+
 import Link from 'next/link';
-import { BanknotesIcon, TagIcon, ArrowTrendingDownIcon } from '@heroicons/react/24/outline';
+import { BanknotesIcon, TagIcon, ArrowTrendingDownIcon, DocumentTextIcon } from '@heroicons/react/24/outline';
 
 export default function IuranPage() {
   const sections = [
-    { label: 'Kategori Iuran', href: '/iuran/categories', icon: TagIcon, desc: 'Kelola jenis iuran' },
-    { label: 'Catat Pembayaran', href: '/iuran/payments', icon: BanknotesIcon, desc: 'Catat pembayaran warga' },
-    { label: 'Pengeluaran', href: '/iuran/expenditures', icon: ArrowTrendingDownIcon, desc: 'Catat pengeluaran kas' },
+    { label: 'Kategori Iuran', href: '/iuran/categories', icon: TagIcon, desc: 'Kelola jenis iuran dan jumlah per tenant' },
+    { label: 'Catat Pembayaran', href: '/iuran/payments', icon: BanknotesIcon, desc: 'Catat pembayaran warga (individual/bulk)' },
+    { label: 'Pengeluaran', href: '/iuran/expenditures', icon: ArrowTrendingDownIcon, desc: 'Catat pengeluaran kas komunitas' },
+    { label: 'Terbitkan Tagihan', href: '/iuran/publish', icon: DocumentTextIcon, desc: 'Broadcast tagihan ke semua warga' },
   ];
 
   return (
-    <div className="space-y-4">
-      <div>
-        <h1 className="text-2xl font-bold text-[#111827]">Iuran</h1>
-        <p className="text-sm text-[#6B7280] mt-1">Kelola keuangan komunitas</p>
+    <div>
+      <div className="mb-6">
+        <h1 className="text-xl font-bold text-slate-900">Iuran</h1>
+        <p className="text-sm text-slate-500 mt-1">Kelola keuangan komunitas</p>
       </div>
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
         {sections.map(s => {
           const Icon = s.icon;
           return (
-            <Link key={s.href} href={s.href} className="bg-white rounded-card border border-[#E5E7EB] p-5 hover:shadow-card transition-shadow">
-              <Icon className="w-8 h-8 text-primary mb-3" />
-              <h3 className="text-sm font-semibold text-[#111827]">{s.label}</h3>
-              <p className="text-xs text-[#6B7280] mt-1">{s.desc}</p>
+            <Link key={s.href} href={s.href} className="group bg-white rounded-xl border border-slate-200 shadow-sm p-5 hover:border-teal-300 hover:shadow-md transition-all">
+              <div className="w-10 h-10 rounded-lg bg-teal-50 flex items-center justify-center mb-3 group-hover:bg-teal-100 transition-colors">
+                <Icon className="w-5 h-5 text-teal-600" />
+              </div>
+              <h3 className="text-sm font-semibold text-slate-900">{s.label}</h3>
+              <p className="text-xs text-slate-500 mt-1">{s.desc}</p>
             </Link>
           );
         })}

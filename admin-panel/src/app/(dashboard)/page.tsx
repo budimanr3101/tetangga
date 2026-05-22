@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { createClient } from '@/lib/supabase/client';
+import { useTenantId } from '@/lib/use-tenant';
 import { ActivityChart } from '@/components/activity-chart';
 import {
   UsersIcon,
@@ -47,20 +48,24 @@ export default function DashboardPage() {
   const [activities, setActivities] = useState<RecentActivity[]>([]);
   const [dailyActivity, setDailyActivity] = useState<DailyActivity[]>([]);
   const [loading, setLoading] = useState(true);
+  const tenantId = useTenantId();
 
   useEffect(() => {
+    if (!tenantId) return;
     loadDashboardData();
     const interval = setInterval(loadDashboardData, 30000);
     return () => clearInterval(interval);
-  }, []);
+  }, [tenantId]);
 
   async function loadDashboardData() {
+    if (!tenantId) return;
     const supabase = createClient();
 
     try {
       const { data: profiles } = await supabase
         .from('profiles')
-        .select('status');
+        .select('status')
+        .eq('tenant_id', tenantId);
 
       const total = profiles?.length ?? 0;
       const pending = profiles?.filter(p => p.status === 'pending').length ?? 0;
@@ -73,11 +78,13 @@ export default function DashboardPage() {
       const { count: postsCount } = await supabase
         .from('papan_warga_posts')
         .select('*', { count: 'exact', head: true })
+        .eq('tenant_id', tenantId)
         .gte('created_at', startOfMonth.toISOString());
 
       const { data: announcements } = await supabase
         .from('pengumuman_announcements')
         .select('read_count, total_recipients')
+        .eq('tenant_id', tenantId)
         .order('created_at', { ascending: false })
         .limit(5);
 
@@ -91,6 +98,7 @@ export default function DashboardPage() {
       const { count: totalPaymentsExpected } = await supabase
         .from('iuran_categories')
         .select('*', { count: 'exact', head: true })
+        .eq('tenant_id', tenantId)
         .eq('is_active', true);
 
       const activeResidents = total - pending - suspended;
@@ -102,6 +110,7 @@ export default function DashboardPage() {
       const { count: paidCount } = await supabase
         .from('iuran_payments')
         .select('*', { count: 'exact', head: true })
+        .eq('tenant_id', tenantId)
         .gte('period_start', monthStart);
 
       const collectionRate = expectedPayments > 0
@@ -121,7 +130,8 @@ export default function DashboardPage() {
 
       const { data: recentPosts } = await supabase
         .from('papan_warga_posts')
-        .select('id, created_at, profiles!author_id(display_name)')
+        .select('id, created_at, tenant_id, profiles!author_id(display_name)')
+        .eq('tenant_id', tenantId)
         .order('created_at', { ascending: false })
         .limit(3);
 
@@ -138,6 +148,7 @@ export default function DashboardPage() {
       const { data: recentRegistrations } = await supabase
         .from('profiles')
         .select('id, display_name, created_at')
+        .eq('tenant_id', tenantId)
         .order('created_at', { ascending: false })
         .limit(3);
 
@@ -156,16 +167,76 @@ export default function DashboardPage() {
 
       setActivities(recentActivities.slice(0, 8));
 
-      // Load daily activity for chart (last 14 days) — single RPC call
+      // Load daily activity for chart (last 14 days)
       try {
-        const { data: dailyRaw } = await supabase.rpc('get_daily_activity', { days_back: 14 });
-        const dailyData: DailyActivity[] = (dailyRaw ?? []).map((row: { activity_date: string; posts: number; comments: number; announcements: number }) => ({
-          date: new Date(row.activity_date).toLocaleDateString('id-ID', { day: 'numeric', month: 'short' }),
-          posts: row.posts ?? 0,
-          comments: row.comments ?? 0,
-          announcements: row.announcements ?? 0,
-        }));
-        setDailyActivity(dailyData);
+        // Try RPC with tenant_id parameter first
+        const { data: dailyRaw, error: rpcError } = await supabase.rpc('get_daily_activity', { 
+          days_back: 14,
+          p_tenant_id: tenantId 
+        });
+        
+        if (rpcError || !dailyRaw) {
+          // Fallback: manual query filtered by tenant
+          const fourteenDaysAgo = new Date();
+          fourteenDaysAgo.setDate(fourteenDaysAgo.getDate() - 14);
+          
+          const { data: posts14 } = await supabase
+            .from('papan_warga_posts')
+            .select('created_at')
+            .eq('tenant_id', tenantId)
+            .gte('created_at', fourteenDaysAgo.toISOString());
+
+          const { data: comments14 } = await supabase
+            .from('papan_warga_comments')
+            .select('created_at')
+            .eq('tenant_id', tenantId)
+            .gte('created_at', fourteenDaysAgo.toISOString());
+
+          const { data: announcements14 } = await supabase
+            .from('pengumuman_announcements')
+            .select('created_at')
+            .eq('tenant_id', tenantId)
+            .gte('created_at', fourteenDaysAgo.toISOString());
+
+          // Group by date
+          const dateMap = new Map<string, { posts: number; comments: number; announcements: number }>();
+          for (let i = 0; i < 14; i++) {
+            const d = new Date();
+            d.setDate(d.getDate() - (13 - i));
+            const key = d.toISOString().split('T')[0];
+            dateMap.set(key, { posts: 0, comments: 0, announcements: 0 });
+          }
+
+          posts14?.forEach(p => {
+            const key = p.created_at.split('T')[0];
+            const entry = dateMap.get(key);
+            if (entry) entry.posts++;
+          });
+          comments14?.forEach(c => {
+            const key = c.created_at.split('T')[0];
+            const entry = dateMap.get(key);
+            if (entry) entry.comments++;
+          });
+          announcements14?.forEach(a => {
+            const key = a.created_at.split('T')[0];
+            const entry = dateMap.get(key);
+            if (entry) entry.announcements++;
+          });
+
+          const dailyData: DailyActivity[] = Array.from(dateMap.entries()).map(([date, counts]) => ({
+            date: new Date(date).toLocaleDateString('id-ID', { day: 'numeric', month: 'short' }),
+            ...counts,
+          }));
+          setDailyActivity(dailyData);
+        } else {
+          const dailyData: DailyActivity[] = (dailyRaw ?? []).map((row: { activity_date: string; posts: number; comments: number; announcements: number }) => ({
+            date: new Date(row.activity_date).toLocaleDateString('id-ID', { day: 'numeric', month: 'short' }),
+            posts: row.posts ?? 0,
+            comments: row.comments ?? 0,
+            announcements: row.announcements ?? 0,
+          }));
+          setDailyActivity(dailyData);
+        }
       } catch {
         setDailyActivity([]);
       }

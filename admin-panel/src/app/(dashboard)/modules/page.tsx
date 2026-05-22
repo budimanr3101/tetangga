@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { createClient } from '@/lib/supabase/client';
+import { useTenantId } from '@/lib/use-tenant';
 
 interface ModuleInfo {
   module_id: string;
@@ -16,6 +17,7 @@ export default function ModulesPage() {
   const [modules, setModules] = useState<ModuleInfo[]>([]);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
+  const activeTenantId = useTenantId();
   const [tenantId, setTenantId] = useState<string | null>(null);
   const [originalActiveIds, setOriginalActiveIds] = useState<string[]>([]);
   const [activeModuleIds, setActiveModuleIds] = useState<string[]>([]);
@@ -24,27 +26,18 @@ export default function ModulesPage() {
   // Track if there are unsaved changes
   const hasChanges = JSON.stringify([...activeModuleIds].sort()) !== JSON.stringify([...originalActiveIds].sort());
 
-  useEffect(() => { loadModules(); }, []);
+  useEffect(() => { if (activeTenantId) loadModules(); }, [activeTenantId]);
 
   async function loadModules() {
+    if (!activeTenantId) return;
     const supabase = createClient();
 
-    const { data: { user } } = await supabase.auth.getUser();
-    if (!user) return;
-
-    const { data: profile } = await supabase
-      .from('profiles')
-      .select('tenant_id')
-      .eq('id', user.id)
-      .single();
-
-    if (!profile) return;
-    setTenantId(profile.tenant_id);
+    setTenantId(activeTenantId);
 
     const { data: tenant } = await supabase
       .from('tenants')
       .select('active_module_ids')
-      .eq('id', profile.tenant_id)
+      .eq('id', activeTenantId)
       .single();
 
     const activeIds: string[] = tenant?.active_module_ids ?? [];
@@ -129,7 +122,7 @@ export default function ModulesPage() {
 
       <div className="space-y-3">
         {modules.length === 0 ? (
-          <div className="bg-white rounded-card border border-[#E5E7EB] p-8 text-center">
+          <div className="bg-white rounded-card border border-[#E5E7EB] shadow-sm p-8 text-center">
             <p className="text-sm text-[#6B7280]">Belum ada modul terdaftar</p>
           </div>
         ) : (
@@ -139,7 +132,7 @@ export default function ModulesPage() {
             return (
               <div
                 key={mod.module_id}
-                className={`bg-white rounded-card border p-4 flex items-center justify-between transition-colors ${
+                className={`bg-white rounded-card border p-4 flex items-center justify-between transition-colors shadow-sm ${
                   wasChanged ? 'border-primary bg-primary/5' : 'border-[#E5E7EB]'
                 }`}
               >

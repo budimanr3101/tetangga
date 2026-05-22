@@ -60,6 +60,11 @@ Unit     : Blok C No. 5
 Role     : resident
 Akses    : Posting + komentar + lihat pengumuman + lihat iuran
 
+sukamiskin
+2 akun dibuat (password: tetangga123)
+rtsukamiskin@gmail.com
+bendaharasukamiskin@gmail.com
+
 ============================================
 TENANT INFO
 ============================================

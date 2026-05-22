@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { createClient } from '@/lib/supabase/client';
+import { useTenantId } from '@/lib/use-tenant';
 
 interface Category { id: string; name: string; amount: number; }
 interface Resident { id: string; display_name: string; unit_label: string; }
@@ -16,13 +17,15 @@ export default function PaymentsPage() {
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
   const [message, setMessage] = useState('');
+  const tenantId = useTenantId();
 
-  useEffect(() => { loadData(); }, []);
+  useEffect(() => { if (tenantId) loadData(); }, [tenantId]);
 
   async function loadData() {
+    if (!tenantId) return;
     const supabase = createClient();
-    const { data: cats } = await supabase.from('iuran_categories').select('id, name, amount').eq('is_active', true);
-    const { data: res } = await supabase.from('profiles').select('id, display_name, unit_label').eq('status', 'active').order('unit_label');
+    const { data: cats } = await supabase.from('iuran_categories').select('id, name, amount').eq('tenant_id', tenantId).eq('is_active', true);
+    const { data: res } = await supabase.from('profiles').select('id, display_name, unit_label').eq('tenant_id', tenantId).eq('status', 'active').order('unit_label');
     setCategories((cats as Category[]) ?? []);
     setResidents((res as Resident[]) ?? []);
     setLoading(false);
@@ -43,7 +46,7 @@ export default function PaymentsPage() {
   }
 
   async function handleSubmit() {
-    if (!selectedCategory || selectedResidents.length === 0 || !periodStart || !periodEnd) {
+    if (!selectedCategory || selectedResidents.length === 0 || !periodStart || !periodEnd || !tenantId) {
       setMessage('Lengkapi semua field');
       return;
     }
@@ -55,14 +58,11 @@ export default function PaymentsPage() {
     const { data: { user } } = await supabase.auth.getUser();
     if (!user) { setSubmitting(false); return; }
 
-    const { data: profile } = await supabase.from('profiles').select('tenant_id').eq('id', user.id).single();
-    if (!profile) { setSubmitting(false); return; }
-
     const category = categories.find(c => c.id === selectedCategory);
     const amount = category?.amount ?? 0;
 
     const payments = selectedResidents.map(residentId => ({
-      tenant_id: profile.tenant_id,
+      tenant_id: tenantId,
       resident_id: residentId,
       category_id: selectedCategory,
       amount,
@@ -93,13 +93,13 @@ export default function PaymentsPage() {
   }
 
   return (
-    <div className="space-y-4 max-w-4xl">
+    <div className="space-y-4">
       <div>
         <h1 className="text-2xl font-bold text-[#111827]">Catat Pembayaran</h1>
         <p className="text-sm text-[#6B7280] mt-1">Catat pembayaran iuran warga (individual atau bulk)</p>
       </div>
 
-      <div className="bg-white rounded-card border border-[#E5E7EB] p-4 space-y-4">
+      <div className="bg-white rounded-card border border-[#E5E7EB] shadow-sm p-4 space-y-4">
         {/* Category & Period */}
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
           <div>

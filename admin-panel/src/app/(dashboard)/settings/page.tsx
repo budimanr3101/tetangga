@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { createClient } from '@/lib/supabase/client';
+import { useTenantId } from '@/lib/use-tenant';
 
 interface TenantSettings {
   id: string;
@@ -23,18 +24,15 @@ export default function SettingsPage() {
     primaryColor: '#0D9488',
     requireApproval: true,
   });
+  const tenantId = useTenantId();
 
-  useEffect(() => { load(); }, []);
+  useEffect(() => { if (tenantId) load(); }, [tenantId]);
 
   async function load() {
+    if (!tenantId) return;
     const supabase = createClient();
-    const { data: { user } } = await supabase.auth.getUser();
-    if (!user) return;
 
-    const { data: profile } = await supabase.from('profiles').select('tenant_id').eq('id', user.id).single();
-    if (!profile) return;
-
-    const { data } = await supabase.from('tenants').select('*').eq('id', profile.tenant_id).single();
+    const { data } = await supabase.from('tenants').select('*').eq('id', tenantId).single();
     if (data) {
       const t = data as unknown as TenantSettings;
       setTenant(t);
@@ -99,14 +97,14 @@ export default function SettingsPage() {
   }
 
   return (
-    <div className="space-y-6 max-w-2xl">
+    <div className="space-y-6">
       <div>
-        <h1 className="text-2xl font-bold text-[#111827]">Pengaturan</h1>
-        <p className="text-sm text-[#6B7280] mt-1">Konfigurasi komunitas</p>
+        <h1 className="text-xl font-bold text-slate-900">Pengaturan</h1>
+        <p className="text-sm text-slate-500 mt-1">Konfigurasi komunitas</p>
       </div>
 
       {/* General settings */}
-      <div className="bg-white rounded-card border border-[#E5E7EB] p-5 space-y-4">
+      <div className="bg-white rounded-card border border-[#E5E7EB] shadow-sm p-5 space-y-4">
         <h2 className="text-base font-semibold text-[#111827]">Umum</h2>
         <div>
           <label className="block text-sm font-medium text-[#374151] mb-1.5">Nama Komunitas</label>
@@ -128,7 +126,7 @@ export default function SettingsPage() {
       </div>
 
       {/* Branding */}
-      <div className="bg-white rounded-card border border-[#E5E7EB] p-5 space-y-4">
+      <div className="bg-white rounded-card border border-[#E5E7EB] shadow-sm p-5 space-y-4">
         <h2 className="text-base font-semibold text-[#111827]">Branding</h2>
         <div className="flex items-center gap-4">
           <div>
@@ -154,7 +152,7 @@ export default function SettingsPage() {
       </div>
 
       {/* Invite code */}
-      <div className="bg-white rounded-card border border-[#E5E7EB] p-5 space-y-4">
+      <div className="bg-white rounded-card border border-[#E5E7EB] shadow-sm p-5 space-y-4">
         <h2 className="text-base font-semibold text-[#111827]">Kode Undangan</h2>
         <div className="flex items-center gap-3">
           <code className="text-lg font-mono font-bold text-primary bg-primary/10 px-4 py-2 rounded-btn">

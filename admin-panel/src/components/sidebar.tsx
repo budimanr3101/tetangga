@@ -14,6 +14,7 @@ import {
   Cog6ToothIcon,
   BuildingOfficeIcon,
   ArrowsRightLeftIcon,
+  ArrowPathIcon,
   Bars3Icon,
   XMarkIcon,
   ArrowRightOnRectangleIcon,
@@ -30,6 +31,7 @@ const NAV_ITEMS = [
 ];
 
 const PLATFORM_NAV_ITEMS = [
+  { label: 'Switch Tenant', href: '/platform/switch', icon: ArrowPathIcon },
   { label: 'Tenants', href: '/platform/tenants', icon: BuildingOfficeIcon },
   { label: 'Transfer Log', href: '/platform/transfers', icon: ArrowsRightLeftIcon },
 ];
@@ -43,6 +45,20 @@ export function Sidebar({ isPlatformAdmin = false, tenantName = 'Komunitas' }: S
   const pathname = usePathname();
   const router = useRouter();
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [displayTenantName, setDisplayTenantName] = useState(tenantName);
+
+  // For platform admin, load tenant name from localStorage active tenant
+  useState(() => {
+    if (!isPlatformAdmin) return;
+    const storedId = typeof window !== 'undefined' ? localStorage.getItem('tetangga_active_tenant_id') : null;
+    if (storedId && storedId !== tenantName) {
+      // Fetch tenant name
+      const supabase = createClient();
+      supabase.from('tenants').select('name').eq('id', storedId).single().then(({ data }) => {
+        if (data?.name) setDisplayTenantName(data.name);
+      });
+    }
+  });
 
   const isActive = (href: string) => {
     if (href === '/') return pathname === '/';
@@ -63,11 +79,11 @@ export function Sidebar({ isPlatformAdmin = false, tenantName = 'Komunitas' }: S
         <div className="flex items-center gap-3">
           <div className="w-9 h-9 rounded-btn bg-primary flex items-center justify-center flex-shrink-0">
             <span className="text-white font-bold text-sm">
-              {tenantName.charAt(0).toUpperCase()}
+              {displayTenantName.charAt(0).toUpperCase()}
             </span>
           </div>
           <div className="min-w-0">
-            <h2 className="text-sm font-semibold text-white truncate">{tenantName}</h2>
+            <h2 className="text-sm font-semibold text-white truncate">{displayTenantName}</h2>
             <p className="text-xs text-sidebar-muted">Admin Panel</p>
           </div>
         </div>

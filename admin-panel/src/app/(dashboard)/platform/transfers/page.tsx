@@ -126,7 +126,7 @@ export default function TransferLogPage() {
   }
 
   return (
-    <div className="space-y-4 max-w-3xl">
+    <div className="space-y-4">
       <div className="flex items-center justify-between">
         <div>
           <h1 className="text-2xl font-bold text-[#111827]">Transfer Akun</h1>
@@ -139,7 +139,7 @@ export default function TransferLogPage() {
 
       {/* Transfer form */}
       {showTransfer && (
-        <div className="bg-white rounded-card border border-[#E5E7EB] p-4 space-y-3">
+        <div className="bg-white rounded-card border border-[#E5E7EB] shadow-sm p-4 space-y-3">
           <h3 className="text-sm font-semibold text-[#111827]">Transfer Nomor HP</h3>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
@@ -163,7 +163,7 @@ export default function TransferLogPage() {
       )}
 
       {/* Transfer log */}
-      <div className="bg-white rounded-card border border-[#E5E7EB]">
+      <div className="bg-white rounded-card border border-[#E5E7EB] shadow-sm">
         <div className="px-4 py-3 border-b border-[#E5E7EB]">
           <h2 className="text-base font-semibold text-[#111827]">Riwayat Transfer</h2>
         </div>

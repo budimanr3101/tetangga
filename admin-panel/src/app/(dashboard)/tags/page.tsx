@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { createClient } from '@/lib/supabase/client';
+import { useTenantId } from '@/lib/use-tenant';
 import { PlusIcon } from '@heroicons/react/24/outline';
 
 interface Tag {
@@ -18,14 +19,17 @@ export default function TagsPage() {
   const [newTagName, setNewTagName] = useState('');
   const [newTagDisplay, setNewTagDisplay] = useState('');
   const [showForm, setShowForm] = useState(false);
+  const tenantId = useTenantId();
 
-  useEffect(() => { loadTags(); }, []);
+  useEffect(() => { if (tenantId) loadTags(); }, [tenantId]);
 
   async function loadTags() {
+    if (!tenantId) return;
     const supabase = createClient();
     const { data } = await supabase
       .from('papan_warga_tags')
       .select('*')
+      .eq('tenant_id', tenantId)
       .order('sort_order', { ascending: true });
 
     setTags((data as Tag[]) ?? []);
@@ -106,7 +110,7 @@ export default function TagsPage() {
   }
 
   return (
-    <div className="space-y-4 max-w-2xl">
+    <div className="space-y-4">
       <div className="flex items-center justify-between">
         <div>
           <h1 className="text-2xl font-bold text-[#111827]">Kelola Tag</h1>
@@ -123,7 +127,7 @@ export default function TagsPage() {
 
       {/* Add tag form */}
       {showForm && (
-        <div className="bg-white rounded-card border border-[#E5E7EB] p-4 space-y-3">
+        <div className="bg-white rounded-card border border-[#E5E7EB] shadow-sm p-4 space-y-3">
           <div className="grid grid-cols-2 gap-3">
             <div>
               <label className="block text-xs font-medium text-[#374151] mb-1">Slug (nama internal)</label>
@@ -158,7 +162,7 @@ export default function TagsPage() {
       )}
 
       {/* Tag list */}
-      <div className="bg-white rounded-card border border-[#E5E7EB] divide-y divide-[#F3F4F6]">
+      <div className="bg-white rounded-card border border-[#E5E7EB] shadow-sm divide-y divide-[#F3F4F6]">
         {tags.length === 0 ? (
           <div className="p-8 text-center">
             <p className="text-sm text-[#6B7280]">Belum ada tag</p>

@@ -9,6 +9,8 @@ import 'package:tetangga_app/app_initializer.dart';
 import 'package:tetangga_app/core/auth/auth_session.dart';
 import 'package:tetangga_app/core/auth/bloc/auth_bloc.dart';
 import 'package:tetangga_app/core/auth/bloc/auth_state.dart';
+import 'package:tetangga_app/core/auth/check_phone_service.dart';
+import 'package:tetangga_app/core/auth/claim_account_service.dart';
 import 'package:tetangga_app/core/events/app_event.dart';
 import 'package:tetangga_app/core/modules/core_services.dart';
 import 'package:tetangga_app/core/modules/module_registry.dart';
@@ -57,7 +59,12 @@ class _TetanggaProductionAppState extends State<TetanggaProductionApp> {
   void initState() {
     super.initState();
 
-    _authBloc = AuthBloc(authService: widget.initializer.authService);
+    _authBloc = AuthBloc(
+      authService: widget.initializer.authService,
+      checkPhoneService: CheckPhoneService(widget.initializer.supabaseClient),
+      claimAccountService: ClaimAccountService(widget.initializer.supabaseClient),
+      supabaseClient: widget.initializer.supabaseClient,
+    );
     _moduleRegistry = widget.initializer.buildModuleRegistry();
 
     // Listen for sign-out events from Supabase
@@ -201,6 +208,9 @@ class _TetanggaProductionAppState extends State<TetanggaProductionApp> {
             child: BlocListener<AuthBloc, AuthState>(
               listener: (context, state) {
                 if (state is AuthAuthenticated) {
+                  _initializeWithSession(state.session);
+                  setState(() => _phase = _AppPhase.loading);
+                } else if (state is AuthPending) {
                   _initializeWithSession(state.session);
                   setState(() => _phase = _AppPhase.loading);
                 }

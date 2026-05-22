@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { createClient } from '@/lib/supabase/client';
+import { useTenantId } from '@/lib/use-tenant';
 import { PlusIcon } from '@heroicons/react/24/outline';
 
 interface Category {
@@ -27,34 +28,28 @@ export default function CategoriesPage() {
   const [showForm, setShowForm] = useState(false);
   const [editId, setEditId] = useState<string | null>(null);
   const [form, setForm] = useState({ name: '', description: '', amount: '', frequency: 'monthly' });
+  const tenantId = useTenantId();
 
-  useEffect(() => { load(); }, []);
+  useEffect(() => { if (tenantId) load(); }, [tenantId]);
 
   async function load() {
+    if (!tenantId) return;
     const supabase = createClient();
     const { data } = await supabase
       .from('iuran_categories')
       .select('*')
+      .eq('tenant_id', tenantId)
       .order('name');
     setCategories((data as Category[]) ?? []);
     setLoading(false);
   }
 
   async function handleSave() {
-    if (!form.name.trim() || !form.amount) return;
+    if (!form.name.trim() || !form.amount || !tenantId) return;
     const supabase = createClient();
-    const { data: { user } } = await supabase.auth.getUser();
-    if (!user) return;
-
-    const { data: profile } = await supabase
-      .from('profiles')
-      .select('tenant_id')
-      .eq('id', user.id)
-      .single();
-    if (!profile) return;
 
     const payload = {
-      tenant_id: profile.tenant_id,
+      tenant_id: tenantId,
       name: form.name.trim(),
       description: form.description.trim() || null,
       amount: parseInt(form.amount),
@@ -98,7 +93,7 @@ export default function CategoriesPage() {
   }
 
   return (
-    <div className="space-y-4 max-w-3xl">
+    <div className="space-y-4">
       <div className="flex items-center justify-between">
         <div>
           <h1 className="text-2xl font-bold text-[#111827]">Kategori Iuran</h1>
@@ -110,7 +105,7 @@ export default function CategoriesPage() {
       </div>
 
       {showForm && (
-        <div className="bg-white rounded-card border border-[#E5E7EB] p-4 space-y-3">
+        <div className="bg-white rounded-card border border-[#E5E7EB] shadow-sm p-4 space-y-3">
           <h3 className="text-sm font-semibold text-[#111827]">{editId ? 'Edit Kategori' : 'Tambah Kategori'}</h3>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
@@ -142,7 +137,7 @@ export default function CategoriesPage() {
         </div>
       )}
 
-      <div className="bg-white rounded-card border border-[#E5E7EB] divide-y divide-[#F3F4F6]">
+      <div className="bg-white rounded-card border border-[#E5E7EB] shadow-sm divide-y divide-[#F3F4F6]">
         {categories.length === 0 ? (
           <div className="p-8 text-center"><p className="text-sm text-[#6B7280]">Belum ada kategori</p></div>
         ) : (

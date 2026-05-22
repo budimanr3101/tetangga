@@ -40,12 +40,17 @@ export default async function DashboardLayout({
     .eq('id', userId)
     .single();
 
+  // Get tenant name — check for platform admin override via cookie/header
   let tenantName = 'Komunitas';
-  if (profile?.tenant_id) {
+  let effectiveTenantId = profile?.tenant_id;
+
+  // Note: localStorage is client-side only. Layout is server-side.
+  // The sidebar will show profile's tenant name. Client-side pages use useTenantId() for data.
+  if (effectiveTenantId) {
     const { data: tenant } = await supabase
       .from('tenants')
       .select('name')
-      .eq('id', profile.tenant_id)
+      .eq('id', effectiveTenantId)
       .single();
     tenantName = tenant?.name ?? 'Komunitas';
   }
@@ -54,7 +59,7 @@ export default async function DashboardLayout({
     <div className="min-h-screen bg-background">
       <Sidebar isPlatformAdmin={isPlatformAdmin} tenantName={tenantName} />
       <main className="lg:pl-64">
-        <div className="px-4 sm:px-6 lg:px-8 py-6 pt-16 lg:pt-8 max-w-7xl">
+        <div className="px-4 sm:px-6 lg:px-8 py-6 pt-16 lg:pt-8">
           {children}
         </div>
       </main>

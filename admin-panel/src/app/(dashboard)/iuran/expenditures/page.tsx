@@ -89,7 +89,7 @@ export default function ExpendituresPage() {
   }
 
   return (
-    <div className="space-y-4 max-w-4xl">
+    <div className="space-y-4">
       <div className="flex items-center justify-between">
         <div>
           <h1 className="text-2xl font-bold text-[#111827]">Pengeluaran</h1>
@@ -102,15 +102,15 @@ export default function ExpendituresPage() {
 
       {/* Balance summary */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-        <div className="bg-white rounded-card border border-[#E5E7EB] p-4">
+        <div className="bg-white rounded-card border border-[#E5E7EB] shadow-sm p-4">
           <p className="text-xs text-[#6B7280]">Total Terkumpul</p>
           <p className="text-lg font-bold text-success">{formatRupiah(balance.collected)}</p>
         </div>
-        <div className="bg-white rounded-card border border-[#E5E7EB] p-4">
+        <div className="bg-white rounded-card border border-[#E5E7EB] shadow-sm p-4">
           <p className="text-xs text-[#6B7280]">Total Pengeluaran</p>
           <p className="text-lg font-bold text-error">{formatRupiah(balance.spent)}</p>
         </div>
-        <div className="bg-white rounded-card border border-[#E5E7EB] p-4">
+        <div className="bg-white rounded-card border border-[#E5E7EB] shadow-sm p-4">
           <p className="text-xs text-[#6B7280]">Sisa Kas</p>
           <p className={`text-lg font-bold ${balance.remaining >= 0 ? 'text-primary' : 'text-error'}`}>{formatRupiah(balance.remaining)}</p>
         </div>
@@ -118,7 +118,7 @@ export default function ExpendituresPage() {
 
       {/* Add form */}
       {showForm && (
-        <div className="bg-white rounded-card border border-[#E5E7EB] p-4 space-y-3">
+        <div className="bg-white rounded-card border border-[#E5E7EB] shadow-sm p-4 space-y-3">
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
               <label className="block text-xs font-medium text-[#374151] mb-1">Deskripsi</label>
@@ -148,7 +148,7 @@ export default function ExpendituresPage() {
       )}
 
       {/* Expenditure list */}
-      <div className="bg-white rounded-card border border-[#E5E7EB] divide-y divide-[#F3F4F6]">
+      <div className="bg-white rounded-card border border-[#E5E7EB] shadow-sm divide-y divide-[#F3F4F6]">
         {expenditures.length === 0 ? (
           <div className="p-8 text-center"><p className="text-sm text-[#6B7280]">Belum ada pengeluaran</p></div>
         ) : (

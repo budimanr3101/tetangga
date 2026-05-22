@@ -65,3 +65,33 @@ class LogoutEvent extends AuthEvent {
 class CheckSessionEvent extends AuthEvent {
   const CheckSessionEvent();
 }
+
+/// Check phone number status for onboarding v2 flow.
+class CheckPhoneEvent extends AuthEvent {
+  final String phone;
+  final String? tenantId;
+
+  const CheckPhoneEvent({
+    required this.phone,
+    this.tenantId,
+  });
+
+  @override
+  List<Object?> get props => [phone, tenantId];
+}
+
+/// Claim account for a pre-registered resident (set password).
+class ClaimAccountEvent extends AuthEvent {
+  final String phone;
+  final String password;
+  final String tenantId;
+
+  const ClaimAccountEvent({
+    required this.phone,
+    required this.password,
+    required this.tenantId,
+  });
+
+  @override
+  List<Object?> get props => [phone, password, tenantId];
+}

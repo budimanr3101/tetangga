@@ -73,7 +73,7 @@ export default function NewAnnouncementPage() {
   }
 
   return (
-    <div className="max-w-2xl">
+    <div>
       <h1 className="text-2xl font-bold text-[#111827]">Buat Pengumuman</h1>
       <p className="text-sm text-[#6B7280] mt-1">Tulis pengumuman resmi untuk warga</p>
 
