@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react';
 import { createClient } from '@/lib/supabase/client';
 import { useTenantId } from '@/lib/use-tenant';
+import { NoTenantSelected } from '@/components/no-tenant-selected';
 
 interface TenantSettings {
   id: string;
@@ -90,6 +91,10 @@ export default function SettingsPage() {
       setTenant({ ...tenant, invite_code: newCode });
       setMessage('Kode undangan berhasil di-regenerate');
     }
+  }
+
+  if (!tenantId && !loading) {
+    return <NoTenantSelected />;
   }
 
   if (loading) {

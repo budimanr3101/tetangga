@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react';
 import { createClient } from '@/lib/supabase/client';
 import { useTenantId } from '@/lib/use-tenant';
+import { NoTenantSelected } from '@/components/no-tenant-selected';
 
 interface ModuleInfo {
   module_id: string;
@@ -100,6 +101,10 @@ export default function ModulesPage() {
       setMessage('Perubahan modul berhasil disimpan');
     }
     setSaving(false);
+  }
+
+  if (!activeTenantId && !loading) {
+    return <NoTenantSelected />;
   }
 
   if (loading) {

@@ -149,29 +149,20 @@ export default function NewTenantPage() {
       if (!admin.email.trim() || !admin.name.trim()) continue;
 
       try {
-        const { data: authData } = await supabase.auth.signUp({
-          email: admin.email.trim(),
-          password: 'tetangga123',
-          options: { data: { phone: admin.phone, tenant_id: tenant.id } },
-        });
-
-        if (authData.user) {
-          await supabase.from('profiles').insert({
-            id: authData.user.id,
+        // Use create-user Edge Function which sets email_confirm: true
+        const { data: fnData, error: fnError } = await supabase.functions.invoke('create-user', {
+          body: {
+            email: admin.email.trim(),
+            password: 'tetangga123',
             tenant_id: tenant.id,
             display_name: admin.name.trim(),
             phone: admin.phone.trim() || '-',
             unit_label: 'Admin',
-            unit_data: {},
-            status: 'active',
-          });
+            role: 'admin',
+          },
+        });
 
-          await supabase.from('user_roles').insert({
-            user_id: authData.user.id,
-            tenant_id: tenant.id,
-            role_name: 'admin',
-          });
-
+        if (!fnError && fnData?.success) {
           adminsCreated++;
         }
       } catch {

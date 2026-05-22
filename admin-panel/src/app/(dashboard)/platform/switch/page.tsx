@@ -51,13 +51,18 @@ export default function SwitchTenantPage() {
       setCurrentTenantId(profile?.tenant_id ?? null);
     }
 
-    // Load all tenants (platform admin bypasses RLS via service role or has access)
+    // Load all tenants — filter out deactivated ones
     const { data } = await supabase
       .from('tenants')
-      .select('id, name, community_type, invite_code')
+      .select('id, name, community_type, invite_code, settings')
       .order('name');
 
-    setTenants((data ?? []) as TenantItem[]);
+    // Filter out deactivated tenants (settings.deactivated_at is set)
+    const activeTenants = (data ?? []).filter(
+      (t: any) => !t.settings?.deactivated_at
+    );
+
+    setTenants(activeTenants as TenantItem[]);
     setLoading(false);
   }
 

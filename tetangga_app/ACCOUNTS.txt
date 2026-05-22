@@ -31,6 +31,24 @@ Role     : super_admin + platform_admin
 Tenant   : Cluster Diamond (a0000000-0000-0000-0000-000000000001)
 Akses    : Semua fitur + admin panel + platform management + switch tenant
 
+==============================================
+Clustertesting
+Kode Undangan
+
+EP8ULM
+Admin Terdaftar
+
+2 akun dibuat (password: tetangga123)
+rttesting@gmail.com 08978582311
+bendaharatesting@gmail.com 08978582312
+
+
+azimin
+08978582313
+warga
+============================================
+
+
 ============================================
 TENANT INFO
 ============================================

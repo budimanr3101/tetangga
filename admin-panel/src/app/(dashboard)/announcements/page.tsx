@@ -5,6 +5,7 @@ import { createClient } from '@/lib/supabase/client';
 import { useTenantId } from '@/lib/use-tenant';
 import Link from 'next/link';
 import { PlusIcon, MapPinIcon } from '@heroicons/react/24/outline';
+import { NoTenantSelected } from '@/components/no-tenant-selected';
 
 interface Announcement {
   id: string;
@@ -68,6 +69,10 @@ export default function AnnouncementsPage() {
         {priority}
       </span>
     );
+  }
+
+  if (!tenantId && !loading) {
+    return <NoTenantSelected />;
   }
 
   if (loading) {

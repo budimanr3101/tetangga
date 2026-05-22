@@ -9,6 +9,7 @@ import Link from 'next/link';
 import { approveResident, rejectResident, suspendResident, reactivateResident } from './actions';
 import { deletePreRegistered, updatePreRegisteredPhone, resetResidentPassword } from './add/actions';
 import { ConfirmDialog } from '@/components/confirm-dialog';
+import { NoTenantSelected } from '@/components/no-tenant-selected';
 
 type StatusFilter = 'all' | 'active' | 'pending' | 'suspended' | 'unclaimed';
 
@@ -155,6 +156,10 @@ export default function ResidentsPage() {
         {labels[status] ?? status}
       </span>
     );
+  }
+
+  if (!tenantId && !loading) {
+    return <NoTenantSelected />;
   }
 
   if (loading) {

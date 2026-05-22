@@ -2,8 +2,9 @@
 
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { createClient } from '@/lib/supabase/client';
+import { getActiveTenantId } from '@/lib/tenant-context';
 import {
   HomeIcon,
   UsersIcon,
@@ -46,19 +47,42 @@ export function Sidebar({ isPlatformAdmin = false, tenantName = 'Komunitas' }: S
   const router = useRouter();
   const [mobileOpen, setMobileOpen] = useState(false);
   const [displayTenantName, setDisplayTenantName] = useState(tenantName);
+  const [hasTenant, setHasTenant] = useState<boolean>(true);
 
-  // For platform admin, load tenant name from localStorage active tenant
-  useState(() => {
-    if (!isPlatformAdmin) return;
-    const storedId = typeof window !== 'undefined' ? localStorage.getItem('tetangga_active_tenant_id') : null;
-    if (storedId && storedId !== tenantName) {
-      // Fetch tenant name
+  useEffect(() => {
+    async function checkTenant() {
+      const storedId = getActiveTenantId();
+
+      if (!storedId) {
+        // No tenant stored — for platform admins, show "Admin Panel"
+        if (isPlatformAdmin) {
+          setHasTenant(false);
+          setDisplayTenantName('Admin Panel');
+        }
+        return;
+      }
+
+      // Validate the stored tenant is still active
       const supabase = createClient();
-      supabase.from('tenants').select('name').eq('id', storedId).single().then(({ data }) => {
-        if (data?.name) setDisplayTenantName(data.name);
-      });
+      const { data: tenant } = await supabase
+        .from('tenants')
+        .select('id, name, settings')
+        .eq('id', storedId)
+        .single();
+
+      if (!tenant || (tenant.settings as any)?.deactivated_at) {
+        // Tenant deactivated or not found
+        setHasTenant(false);
+        setDisplayTenantName('Admin Panel');
+        return;
+      }
+
+      setHasTenant(true);
+      setDisplayTenantName(tenant.name);
     }
-  });
+
+    checkTenant();
+  }, [isPlatformAdmin, tenantName]);
 
   const isActive = (href: string) => {
     if (href === '/') return pathname === '/';
@@ -84,14 +108,17 @@ export function Sidebar({ isPlatformAdmin = false, tenantName = 'Komunitas' }: S
           </div>
           <div className="min-w-0">
             <h2 className="text-sm font-semibold text-white truncate">{displayTenantName}</h2>
-            <p className="text-xs text-sidebar-muted">Admin Panel</p>
+            <p className="text-xs text-sidebar-muted">
+              {hasTenant ? 'Admin Panel' : 'Platform Admin'}
+            </p>
           </div>
         </div>
       </div>
 
       {/* Main nav */}
       <nav className="flex-1 px-3 py-4 space-y-0.5 overflow-y-auto" aria-label="Main navigation">
-        {NAV_ITEMS.map((item) => {
+        {/* Tenant-specific nav items — only show when a tenant is active */}
+        {hasTenant && NAV_ITEMS.map((item) => {
           const Icon = item.icon;
           const active = isActive(item.href);
           return (

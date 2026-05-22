@@ -37,10 +37,42 @@ export default function LoginPage() {
         return;
       }
 
+      // Check if platform admin first (tenant-independent)
+      const { data: platformAdmin } = await supabase
+        .from('platform_admins')
+        .select('user_id')
+        .eq('user_id', userId)
+        .maybeSingle();
+
+      if (platformAdmin) {
+        // Platform admin — no tenant check needed
+        router.push('/');
+        router.refresh();
+        setLoading(false);
+        return;
+      }
+
+      // Not platform admin — check tenant-level admin role
+      // First get user's profile to know their tenant
+      const { data: profile } = await supabase
+        .from('profiles')
+        .select('tenant_id')
+        .eq('id', userId)
+        .maybeSingle();
+
+      if (!profile) {
+        await supabase.auth.signOut();
+        setError('Profil tidak ditemukan. Hubungi platform admin.');
+        setLoading(false);
+        return;
+      }
+
+      // Query roles filtered by the user's own tenant
       const { data: roles } = await supabase
         .from('user_roles')
         .select('role_name')
-        .eq('user_id', userId);
+        .eq('user_id', userId)
+        .eq('tenant_id', profile.tenant_id);
 
       const isAdmin = roles?.some(
         (r) => r.role_name === 'admin' || r.role_name === 'super_admin'

@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import { createClient } from '@/lib/supabase/client';
 import { useTenantId } from '@/lib/use-tenant';
 import { PlusIcon } from '@heroicons/react/24/outline';
+import { NoTenantSelected } from '@/components/no-tenant-selected';
 
 interface Tag {
   id: string;
@@ -98,6 +99,10 @@ export default function TagsPage() {
     ]);
 
     loadTags();
+  }
+
+  if (!tenantId && !loading) {
+    return <NoTenantSelected />;
   }
 
   if (loading) {

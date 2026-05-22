@@ -2,8 +2,16 @@
 
 import Link from 'next/link';
 import { BanknotesIcon, TagIcon, ArrowTrendingDownIcon, DocumentTextIcon } from '@heroicons/react/24/outline';
+import { useTenantId } from '@/lib/use-tenant';
+import { NoTenantSelected } from '@/components/no-tenant-selected';
 
 export default function IuranPage() {
+  const tenantId = useTenantId();
+
+  if (!tenantId) {
+    return <NoTenantSelected />;
+  }
+
   const sections = [
     { label: 'Kategori Iuran', href: '/iuran/categories', icon: TagIcon, desc: 'Kelola jenis iuran dan jumlah per tenant' },
     { label: 'Catat Pembayaran', href: '/iuran/payments', icon: BanknotesIcon, desc: 'Catat pembayaran warga (individual/bulk)' },

@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import { createClient } from '@/lib/supabase/client';
 import { useTenantId } from '@/lib/use-tenant';
 import { ActivityChart } from '@/components/activity-chart';
+import { NoTenantSelected } from '@/components/no-tenant-selected';
 import {
   UsersIcon,
   ChatBubbleLeftRightIcon,
@@ -50,8 +51,17 @@ export default function DashboardPage() {
   const [loading, setLoading] = useState(true);
   const tenantId = useTenantId();
 
+  const [tenantChecked, setTenantChecked] = useState(false);
+
+  useEffect(() => {
+    // Give useTenantId a moment to resolve before showing no-tenant state
+    const timer = setTimeout(() => setTenantChecked(true), 500);
+    return () => clearTimeout(timer);
+  }, []);
+
   useEffect(() => {
     if (!tenantId) return;
+    setTenantChecked(true);
     loadDashboardData();
     const interval = setInterval(loadDashboardData, 30000);
     return () => clearInterval(interval);
@@ -297,6 +307,11 @@ export default function DashboardPage() {
       iconBg: 'bg-emerald-100',
     },
   ];
+
+  // Show no-tenant prompt if tenant check completed and no tenant is active
+  if (tenantChecked && !tenantId) {
+    return <NoTenantSelected />;
+  }
 
   if (loading) {
     return (
