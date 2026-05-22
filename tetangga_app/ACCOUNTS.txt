@@ -2,154 +2,76 @@
 TETANGGA APP — AKUN LOGIN
 ============================================
 
-Cara login di app: gunakan nomor telepon + password
-Format email internal: {phone_normalized}@tetangga.app
-Contoh: 08111222333 → login pakai "08111222333" + password
+Cara login di admin panel: gunakan email + password
+Cara login di mobile app: gunakan nomor telepon (onboarding v2 flow)
 
 ============================================
 AKUN TERSEDIA
 ============================================
 
-SUPER ADMIN (Platform + Tenant Full Access)
+PLATFORM ADMIN #1 (Owner)
 ─────────────────────────
-Phone    : 08111222333
-Password : SuperAdmin2025!
-Email DB : tetangga.superadmin@gmail.com
-Nama     : Super Admin
-Unit     : Blok A No. 1
-Role     : super_admin
-Akses    : Semua fitur + admin panel + platform management
-
-SUPER ADMIN (Existing - UjangRembo31)
-─────────────────────────
+Email    : budimanr3101@gmail.com
+Password : ************
+Nama     : Budiman Raharjo
 Phone    : 08978582314
-Password : [password kamu]
-Email DB : budimanr3101@gmail.com
-Nama     : UjangRembo31
-Unit     : Blok D8 no.188
-Role     : super_admin
-Akses    : Semua fitur + admin panel
+Unit     : Platform Admin
+Role     : super_admin + platform_admin
+Tenant   : Cluster Diamond (a0000000-0000-0000-0000-000000000001)
+Akses    : Semua fitur + admin panel + platform management + switch tenant
 
-ADMIN (Pak RT)
+PLATFORM ADMIN #2 (System)
 ─────────────────────────
-Phone    : 08123456789
-Password : admin123
-Email DB : pakrt.admin@gmail.com
-Nama     : Pak RT Admin
-Unit     : Blok A No. 1
-Role     : admin
-Akses    : Pengumuman + iuran + kelola warga + laporan darurat
-
-SECURITY (Satpam)
-─────────────────────────
-Phone    : 08234567890
-Password : security123
-Email DB : satpam.security@gmail.com
-Nama     : Pak Satpam
-Unit     : Pos Security
-Role     : security
-Akses    : Laporan darurat (tanggapi/selesaikan) + posting
-
-WARGA (Resident)
-─────────────────────────
-Phone    : 08345678901
-Password : warga123
-Email DB : busari.warga@gmail.com
-Nama     : Bu Sari
-Unit     : Blok C No. 5
-Role     : resident
-Akses    : Posting + komentar + lihat pengumuman + lihat iuran
-
-sukamiskin
-2 akun dibuat (password: tetangga123)
-rtsukamiskin@gmail.com
-bendaharasukamiskin@gmail.com
+Email    : tetangga.admin@gmail.com
+Password : PlatformAdmin2025!
+Nama     : Platform Admin
+Phone    : 08111000001
+Unit     : System
+Role     : super_admin + platform_admin
+Tenant   : Cluster Diamond (a0000000-0000-0000-0000-000000000001)
+Akses    : Semua fitur + admin panel + platform management + switch tenant
 
 ============================================
 TENANT INFO
 ============================================
 Nama Komunitas : Cluster Diamond
-Kode Undangan  : HARMONI1
 Tenant ID      : a0000000-0000-0000-0000-000000000001
 Supabase URL   : https://yttyoqmgxsjnhkdiyixb.supabase.co
 
 ============================================
-CARA INSERT USER BARU (via SQL Editor)
+ONBOARDING V2 FLOW
 ============================================
 
--- Step 1: Buat auth user (bypass email confirmation)
-INSERT INTO auth.users (
-  id, instance_id, email, encrypted_password,
-  email_confirmed_at, created_at, updated_at,
-  raw_app_meta_data, raw_user_meta_data, aud, role
-) VALUES (
-  gen_random_uuid(),
-  '00000000-0000-0000-0000-000000000000',
-  '{PHONE}@tetangga.app',                    -- ganti {PHONE} dengan nomor HP
-  crypt('{PASSWORD}', gen_salt('bf')),       -- ganti {PASSWORD}
-  now(), now(), now(),
-  '{"provider": "email", "providers": ["email"], "tenant_id": "a0000000-0000-0000-0000-000000000001"}',
-  '{"phone": "{PHONE}"}',
-  'authenticated',
-  'authenticated'
-);
+Flow untuk warga baru:
+1. Admin pre-register warga di admin panel (Tambah Warga)
+2. Warga buka mobile app → masukkan No HP
+3. App check status → "unclaimed" → tampilkan Set Password screen
+4. Warga set password → akun aktif → auto login
 
--- Step 2: Buat identity (wajib supaya login bisa jalan)
-INSERT INTO auth.identities (id, user_id, identity_data, provider, provider_id, created_at, updated_at)
-SELECT id, id,
-  jsonb_build_object('sub', id::text, 'email', email),
-  'email', id::text, now(), now()
-FROM auth.users WHERE email = '{PHONE}@tetangga.app';
-
--- Step 3: Buat profile
-INSERT INTO profiles (id, tenant_id, display_name, phone, unit_label, unit_data, status)
-SELECT id,
-  'a0000000-0000-0000-0000-000000000001',
-  '{NAMA}',                                  -- ganti {NAMA}
-  '{PHONE}',                                 -- ganti {PHONE}
-  '{UNIT}',                                  -- ganti {UNIT} misal "Blok B No. 3"
-  '{"blok": "B", "nomor": "3"}',            -- sesuaikan
-  'active'
-FROM auth.users WHERE email = '{PHONE}@tetangga.app';
-
--- Step 4: Assign role
-INSERT INTO user_roles (user_id, tenant_id, role_name)
-SELECT id,
-  'a0000000-0000-0000-0000-000000000001',
-  '{ROLE}'                                   -- 'super_admin', 'admin', 'resident', atau 'security'
-FROM auth.users WHERE email = '{PHONE}@tetangga.app';
-
--- Step 5 (opsional): Set JWT claims
--- Jalankan setelah user pertama kali login, atau panggil edge function:
--- curl -X POST 'https://yttyoqmgxsjnhkdiyixb.supabase.co/functions/v1/set-claims' \
---   -H 'Authorization: Bearer ANON_KEY' \
---   -H 'Content-Type: application/json' \
---   -d '{"user_id": "UUID_DARI_STEP_1", "tenant_id": "a0000000-0000-0000-0000-000000000001"}'
+Flow untuk warga yang sudah aktif:
+1. Buka mobile app → masukkan No HP
+2. App check status → "active" → tampilkan password field
+3. Masukkan password → login
 
 ============================================
-CONTOH: Insert warga baru "Pak Budi" di Blok E No. 7
+EDGE FUNCTIONS
 ============================================
 
-INSERT INTO auth.users (id, instance_id, email, encrypted_password, email_confirmed_at, created_at, updated_at, raw_app_meta_data, raw_user_meta_data, aud, role)
-VALUES (gen_random_uuid(), '00000000-0000-0000-0000-000000000000', '08567891234@tetangga.app', crypt('budi123', gen_salt('bf')), now(), now(), now(), '{"provider":"email","providers":["email"],"tenant_id":"a0000000-0000-0000-0000-000000000001"}', '{"phone":"08567891234"}', 'authenticated', 'authenticated');
+check-phone  : POST /functions/v1/check-phone  (public, no auth needed)
+claim-account: POST /functions/v1/claim-account (public, no auth needed)
 
-INSERT INTO auth.identities (id, user_id, identity_data, provider, provider_id, created_at, updated_at)
-SELECT id, id, jsonb_build_object('sub', id::text, 'email', email), 'email', id::text, now(), now()
-FROM auth.users WHERE email = '08567891234@tetangga.app';
-
-INSERT INTO profiles (id, tenant_id, display_name, phone, unit_label, unit_data, status)
-SELECT id, 'a0000000-0000-0000-0000-000000000001', 'Pak Budi', '08567891234', 'Blok E No. 7', '{"blok":"E","nomor":"7"}', 'active'
-FROM auth.users WHERE email = '08567891234@tetangga.app';
-
-INSERT INTO user_roles (user_id, tenant_id, role_name)
-SELECT id, 'a0000000-0000-0000-0000-000000000001', 'resident'
-FROM auth.users WHERE email = '08567891234@tetangga.app';
+Utility (DELETE AFTER TESTING):
+- reset-test-account: Reset a test account for re-testing claim flow
+- diagnose-admin: Debug tenant/role/profile state
+- fix-jwt-claims: Update user JWT app_metadata.tenant_id
+- apply-rls-fix: (failed, use SQL Editor instead)
 
 ============================================
 NOTES
 ============================================
-- Email confirmation HARUS di-disable di Supabase Dashboard → Auth → Providers → Email → uncheck "Confirm email"
-- Atau gunakan SQL di atas yang langsung set email_confirmed_at = now()
-- Login di app pakai nomor telepon (bukan email)
-- Admin panel login pakai email langsung (tetangga.superadmin@gmail.com + password)
-- Semua user di 1 tenant yang sama (Cluster Diamond)
+- Database sudah di-reset (clean state) — hanya ada 2 platform admin
+- Untuk test onboarding v2: buat tenant baru → pre-register warga → test claim dari mobile app
+- Admin panel login pakai email (bukan phone)
+- Mobile app login pakai phone number (onboarding v2 flow)
+- Platform admin bisa switch tenant via admin panel sidebar
+- JWT app_metadata.tenant_id harus match sama profile.tenant_id untuk RLS
