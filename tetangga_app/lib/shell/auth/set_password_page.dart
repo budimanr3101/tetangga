@@ -35,6 +35,38 @@ class _SetPasswordPageState extends State<SetPasswordPage> {
   bool _obscureConfirm = true;
   String? _errorMessage;
 
+  InputDecoration _passwordInputDecoration({
+    required String hintText,
+    required IconData suffixIcon,
+    required VoidCallback onToggleVisibility,
+    String? helperText,
+  }) {
+    return InputDecoration(
+      hintText: hintText,
+      helperText: helperText,
+      helperMaxLines: 2,
+      errorMaxLines: 2,
+      floatingLabelBehavior: FloatingLabelBehavior.never,
+      contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 18),
+      prefixIcon: const Icon(Icons.lock_outline, size: 20),
+      suffixIcon: IconButton(
+        onPressed: onToggleVisibility,
+        icon: Icon(suffixIcon, size: 20),
+      ),
+      hintStyle: const TextStyle(fontSize: 15, color: Color(0xFF9CA3AF)),
+      helperStyle: const TextStyle(
+        fontSize: 12,
+        color: Color(0xFF6B7280),
+        height: 1.3,
+      ),
+      errorStyle: const TextStyle(
+        fontSize: 12,
+        color: Color(0xFFDC2626),
+        height: 1.3,
+      ),
+    );
+  }
+
   @override
   void dispose() {
     _passwordController.dispose();
@@ -47,11 +79,13 @@ class _SetPasswordPageState extends State<SetPasswordPage> {
 
     if (!_formKey.currentState!.validate()) return;
 
-    context.read<AuthBloc>().add(ClaimAccountEvent(
-          phone: widget.phone,
-          password: _passwordController.text,
-          tenantId: widget.tenantId,
-        ));
+    context.read<AuthBloc>().add(
+      ClaimAccountEvent(
+        phone: widget.phone,
+        password: _passwordController.text,
+        tenantId: widget.tenantId,
+      ),
+    );
   }
 
   @override
@@ -80,7 +114,11 @@ class _SetPasswordPageState extends State<SetPasswordPage> {
                     height: 44,
                     child: IconButton(
                       onPressed: () => Navigator.of(context).pop(),
-                      icon: const Icon(Icons.arrow_back, size: 24),
+                      icon: const Icon(
+                        Icons.arrow_back,
+                        size: 24,
+                        color: Color(0xFF111827),
+                      ),
                       padding: EdgeInsets.zero,
                     ),
                   ),
@@ -121,21 +159,15 @@ class _SetPasswordPageState extends State<SetPasswordPage> {
                     controller: _passwordController,
                     obscureText: _obscurePassword,
                     textInputAction: TextInputAction.next,
-                    decoration: InputDecoration(
-                      labelText: 'Password',
+                    decoration: _passwordInputDecoration(
+                      hintText: 'Password',
                       helperText: 'Minimal 6 karakter',
-                      prefixIcon: const Icon(Icons.lock_outline, size: 20),
-                      suffixIcon: IconButton(
-                        onPressed: () {
-                          setState(() => _obscurePassword = !_obscurePassword);
-                        },
-                        icon: Icon(
-                          _obscurePassword
-                              ? Icons.visibility_outlined
-                              : Icons.visibility_off_outlined,
-                          size: 20,
-                        ),
-                      ),
+                      suffixIcon: _obscurePassword
+                          ? Icons.visibility_outlined
+                          : Icons.visibility_off_outlined,
+                      onToggleVisibility: () {
+                        setState(() => _obscurePassword = !_obscurePassword);
+                      },
                     ),
                     validator: (value) {
                       if (value == null || value.isEmpty) {
@@ -147,27 +179,21 @@ class _SetPasswordPageState extends State<SetPasswordPage> {
                       return null;
                     },
                   ),
-                  const SizedBox(height: 16),
+                  const SizedBox(height: 20),
                   // Confirm Password field
                   TextFormField(
                     controller: _confirmPasswordController,
                     obscureText: _obscureConfirm,
                     textInputAction: TextInputAction.done,
                     onFieldSubmitted: (_) => _handleSubmit(),
-                    decoration: InputDecoration(
-                      labelText: 'Konfirmasi Password',
-                      prefixIcon: const Icon(Icons.lock_outline, size: 20),
-                      suffixIcon: IconButton(
-                        onPressed: () {
-                          setState(() => _obscureConfirm = !_obscureConfirm);
-                        },
-                        icon: Icon(
-                          _obscureConfirm
-                              ? Icons.visibility_outlined
-                              : Icons.visibility_off_outlined,
-                          size: 20,
-                        ),
-                      ),
+                    decoration: _passwordInputDecoration(
+                      hintText: 'Konfirmasi Password',
+                      suffixIcon: _obscureConfirm
+                          ? Icons.visibility_outlined
+                          : Icons.visibility_off_outlined,
+                      onToggleVisibility: () {
+                        setState(() => _obscureConfirm = !_obscureConfirm);
+                      },
                     ),
                     validator: (value) {
                       if (value == null || value.isEmpty) {
@@ -225,8 +251,9 @@ class _SetPasswordPageState extends State<SetPasswordPage> {
                           onPressed: isLoading ? null : _handleSubmit,
                           style: FilledButton.styleFrom(
                             backgroundColor: const Color(0xFF0D9488),
-                            disabledBackgroundColor:
-                                const Color(0xFF0D9488).withValues(alpha: 0.5),
+                            disabledBackgroundColor: const Color(
+                              0xFF0D9488,
+                            ).withValues(alpha: 0.5),
                             shape: RoundedRectangleBorder(
                               borderRadius: BorderRadius.circular(8),
                             ),
