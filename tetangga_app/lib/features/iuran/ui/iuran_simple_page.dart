@@ -69,6 +69,8 @@ class _StatusBayarTab extends StatefulWidget {
 
 class _StatusBayarTabState extends State<_StatusBayarTab> {
   Map<int, Set<int>> _paidMonths = {};
+  Map<int, Set<int>> _issuedMonths = {};
+  Map<String, Map<String, dynamic>> _issuedBillByMonth = {};
   bool _isLoading = true;
   int? _expandedYear;
   int _monthlyAmount = 0;
@@ -94,7 +96,7 @@ class _StatusBayarTabState extends State<_StatusBayarTab> {
       final userId = client.auth.currentUser!.id;
       final response = await client
           .from('iuran_payments')
-          .select('period_start')
+          .select('period_start, category_id, iuran_categories(id, name, amount)')
           .eq('resident_id', userId);
 
       // Load monthly amount from active category
@@ -112,7 +114,29 @@ class _StatusBayarTabState extends State<_StatusBayarTab> {
         paidMonths[date.year]!.add(date.month);
       }
 
-      if (mounted) setState(() { _paidMonths = paidMonths; _isLoading = false; });
+      final periods = await client
+          .from('iuran_billing_periods')
+          .select('period_start, category_id, iuran_categories(id, name, amount)')
+          .eq('tenant_id', profile['tenant_id']);
+
+      final issuedMonths = <int, Set<int>>{};
+      final issuedBillByMonth = <String, Map<String, dynamic>>{};
+
+      for (final period in List<Map<String, dynamic>>.from(periods)) {
+        final date = DateTime.parse(period['period_start'] as String);
+        issuedMonths.putIfAbsent(date.year, () => {});
+        issuedMonths[date.year]!.add(date.month);
+        issuedBillByMonth[_monthKey(date.year, date.month)] = period;
+      }
+
+      for (final payment in payments) {
+        final date = DateTime.parse(payment['period_start'] as String);
+        issuedMonths.putIfAbsent(date.year, () => {});
+        issuedMonths[date.year]!.add(date.month);
+        issuedBillByMonth.putIfAbsent(_monthKey(date.year, date.month), () => payment);
+      }
+
+      if (mounted) setState(() { _paidMonths = paidMonths; _issuedMonths = issuedMonths; _issuedBillByMonth = issuedBillByMonth; _isLoading = false; });
     } catch (e) {
       if (mounted) setState(() => _isLoading = false);
     }
@@ -152,9 +176,9 @@ class _StatusBayarTabState extends State<_StatusBayarTab> {
     }
 
     final currentYear = DateTime.now().year;
-    final currentMonth = DateTime.now().month;
     final paidThisYear = _paidMonths[currentYear]?.length ?? 0;
-    final unpaidThisYear = currentMonth - paidThisYear;
+    final issuedThisYear = _issuedMonths[currentYear]?.length ?? 0;
+    final unpaidThisYear = issuedThisYear - paidThisYear;
 
     return RefreshIndicator(
       onRefresh: _loadPayments,
@@ -203,7 +227,7 @@ class _StatusBayarTabState extends State<_StatusBayarTab> {
                   ),
                 const SizedBox(height: 4),
                 Text(
-                  '$paidThisYear dari $currentMonth bulan terbayar di $currentYear',
+                  issuedThisYear == 0 ? 'Belum ada tagihan terbit di $currentYear' : '$paidThisYear dari $issuedThisYear tagihan terbayar di $currentYear',
                   style: const TextStyle(fontSize: 13, color: Colors.white70),
                 ),
                 const SizedBox(height: 12),
@@ -211,7 +235,7 @@ class _StatusBayarTabState extends State<_StatusBayarTab> {
                 ClipRRect(
                   borderRadius: BorderRadius.circular(4),
                   child: LinearProgressIndicator(
-                    value: currentMonth > 0 ? paidThisYear / currentMonth : 0,
+                    value: issuedThisYear > 0 ? paidThisYear / issuedThisYear : 0,
                     backgroundColor: Colors.white24,
                     valueColor: const AlwaysStoppedAnimation<Color>(Colors.white),
                     minHeight: 6,
@@ -233,10 +257,9 @@ class _StatusBayarTabState extends State<_StatusBayarTab> {
 
   Widget _buildYearCard(int year) {
     final paidCount = _paidMonths[year]?.length ?? 0;
+    final issuedCount = _issuedMonths[year]?.length ?? 0;
     final isExpanded = _expandedYear == year;
-    final isCurrentYear = year == DateTime.now().year;
-    final totalMonths = isCurrentYear ? DateTime.now().month : 12;
-    final isFullyPaid = paidCount >= totalMonths;
+    final isFullyPaid = issuedCount > 0 && paidCount >= issuedCount;
 
     return Container(
       decoration: BoxDecoration(
@@ -262,7 +285,7 @@ class _StatusBayarTabState extends State<_StatusBayarTab> {
                   Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                     Text('$year', style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700, color: AppColors.textPrimary)),
                     const SizedBox(height: 2),
-                    Text('$paidCount/$totalMonths bulan terbayar', style: TextStyle(fontSize: 13, color: isFullyPaid ? AppColors.success : AppColors.textSecondary)),
+                    Text(issuedCount == 0 ? 'Belum ada tagihan terbit' : '$paidCount/$issuedCount tagihan terbayar', style: TextStyle(fontSize: 13, color: isFullyPaid ? AppColors.success : AppColors.textSecondary)),
                     if (_monthlyAmount > 0) ...[
                       const SizedBox(height: 2),
                       Text('Rp ${_monthlyAmount.toString().replaceAllMapped(RegExp(r'(\d)(?=(\d{3})+(?!\d))'), (m) => '${m[1]}.')}/bulan', style: const TextStyle(fontSize: 11, color: AppColors.textTertiary)),
@@ -285,6 +308,7 @@ class _StatusBayarTabState extends State<_StatusBayarTab> {
   Widget _buildMonthGrid(int year) {
     final monthNames = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
     final paidSet = _paidMonths[year] ?? {};
+    final issuedSet = _issuedMonths[year] ?? {};
     final isCurrentYear = year == DateTime.now().year;
     final currentMonth = DateTime.now().month;
 
@@ -301,18 +325,19 @@ class _StatusBayarTabState extends State<_StatusBayarTab> {
       itemBuilder: (_, i) {
         final month = i + 1;
         final isPaid = paidSet.contains(month);
+        final isIssued = issuedSet.contains(month);
         final isFuture = isCurrentYear && month > currentMonth;
-        final isCurrent = isCurrentYear && month == currentMonth && !isPaid;
+        final isCurrent = isCurrentYear && month == currentMonth && isIssued && !isPaid;
 
         return GestureDetector(
-          onTap: (!isPaid && !isFuture) ? () => _handleMonthTap(year, month) : null,
+          onTap: (isIssued && !isPaid && !isFuture) ? () => _handleMonthTap(year, month) : null,
           child: Container(
             decoration: BoxDecoration(
               color: isPaid
                   ? AppColors.success.withValues(alpha: 0.12)
                   : isCurrent
                       ? AppColors.error.withValues(alpha: 0.1)
-                      : isFuture
+                      : (!isIssued || isFuture)
                           ? AppColors.surfaceVariant.withValues(alpha: 0.4)
                           : AppColors.error.withValues(alpha: 0.06),
               borderRadius: BorderRadius.circular(10),
@@ -321,7 +346,7 @@ class _StatusBayarTabState extends State<_StatusBayarTab> {
                     ? AppColors.success.withValues(alpha: 0.4)
                     : isCurrent
                         ? AppColors.error.withValues(alpha: 0.5)
-                        : isFuture
+                        : (!isIssued || isFuture)
                             ? AppColors.border.withValues(alpha: 0.5)
                             : AppColors.error.withValues(alpha: 0.2),
                 width: isCurrent ? 1.5 : 1,
@@ -335,16 +360,16 @@ class _StatusBayarTabState extends State<_StatusBayarTab> {
                   style: TextStyle(
                     fontSize: 13,
                     fontWeight: FontWeight.w600,
-                    color: isFuture ? AppColors.textTertiary : isPaid ? AppColors.success : AppColors.error,
+                    color: (!isIssued || isFuture) ? AppColors.textTertiary : isPaid ? AppColors.success : AppColors.error,
                   ),
                 ),
                 const SizedBox(height: 3),
                 Icon(
-                  isPaid ? Icons.check_circle : isFuture ? Icons.circle_outlined : Icons.cancel,
+                  isPaid ? Icons.check_circle : (!isIssued || isFuture) ? Icons.circle_outlined : Icons.cancel,
                   size: 16,
-                  color: isFuture ? AppColors.textTertiary.withValues(alpha: 0.4) : isPaid ? AppColors.success : AppColors.error,
+                  color: (!isIssued || isFuture) ? AppColors.textTertiary.withValues(alpha: 0.4) : isPaid ? AppColors.success : AppColors.error,
                 ),
-                if (!isPaid && !isFuture) ...[
+                if (isIssued && !isPaid && !isFuture) ...[
                   const SizedBox(height: 2),
                   Text(
                     _isAdmin ? 'Catat' : 'Bayar',
@@ -358,6 +383,8 @@ class _StatusBayarTabState extends State<_StatusBayarTab> {
       },
     );
   }
+
+  String _monthKey(int year, int month) => '$year-${month.toString().padLeft(2, '0')}';
 
   Future<void> _handleMonthTap(int year, int month) async {
     if (_isAdmin) {
@@ -412,13 +439,14 @@ class _StatusBayarTabState extends State<_StatusBayarTab> {
   }
 
   Future<void> _openPayment(int year, int month) async {
-    // Get category info
     final client = Supabase.instance.client;
     final userId = client.auth.currentUser!.id;
     final profile = await client.from('profiles').select('tenant_id').eq('id', userId).single();
-    final categories = await client.from('iuran_categories').select('id, name, amount').eq('tenant_id', profile['tenant_id']).eq('is_active', true).limit(1);
+    final issuedBill = _issuedBillByMonth[_monthKey(year, month)];
+    final issuedCategory = issuedBill?['iuran_categories'];
+    final categories = issuedCategory != null ? [issuedCategory] : await client.from('iuran_categories').select('id, name, amount').eq('tenant_id', profile['tenant_id']).eq('is_active', true).limit(1);
 
-    if ((categories as List).isEmpty) {
+    if (categories.isEmpty) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(content: Text('Belum ada kategori iuran aktif'), behavior: SnackBarBehavior.floating),
@@ -516,32 +544,6 @@ class _PengeluaranTabState extends State<_PengeluaranTab> {
     } catch (e) {
       if (mounted) setState(() => _isLoading = false);
     }
-  }
-
-  Widget _summaryCard(String label, int amount, Color color, IconData icon) {
-    return Container(
-      padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(
-        color: AppColors.surface,
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: AppColors.border),
-      ),
-      child: Row(
-        children: [
-          Container(
-            width: 36, height: 36,
-            decoration: BoxDecoration(shape: BoxShape.circle, color: color.withValues(alpha: 0.12)),
-            child: Icon(icon, size: 18, color: color),
-          ),
-          const SizedBox(width: 10),
-          Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text(label, style: const TextStyle(fontSize: 11, color: AppColors.textSecondary)),
-            const SizedBox(height: 2),
-            Text(_formatRupiah(amount), style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: color)),
-          ])),
-        ],
-      ),
-    );
   }
 
   Widget _financeItem(String label, int amount, Color color, IconData icon) {

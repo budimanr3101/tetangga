@@ -118,6 +118,32 @@ serve(async (req: Request) => {
       recorded_by: userId,
     }));
 
+    const billingPeriods = Array.from(
+      new Map(
+        payments.map((payment) => [
+          `${payment.tenant_id}-${payment.category_id}-${payment.period_start}`,
+          {
+            tenant_id: payment.tenant_id,
+            category_id: payment.category_id,
+            period_start: payment.period_start,
+            period_end: payment.period_end,
+            due_date: payment.period_end,
+          },
+        ]),
+      ).values(),
+    );
+
+    const { error: billingError } = await adminClient
+      .from("iuran_billing_periods")
+      .upsert(billingPeriods, { onConflict: "tenant_id,category_id,period_start", ignoreDuplicates: true });
+
+    if (billingError) {
+      return new Response(JSON.stringify({ error: billingError.message, code: billingError.code }), {
+        status: 400,
+        headers: corsHeaders,
+      });
+    }
+
     const { data, error } = await adminClient
       .from("iuran_payments")
       .insert(sanitizedPayments)
