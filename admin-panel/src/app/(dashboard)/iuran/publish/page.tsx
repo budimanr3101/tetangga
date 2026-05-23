@@ -47,36 +47,11 @@ export default function PublishBillPage() {
 
     setCategories((cats ?? []) as Category[]);
 
-    // Load recent published bills (payments grouped by category + period)
-    const { data: payments } = await supabase
-      .from('iuran_payments')
-      .select('category_id, period_start, amount, iuran_categories(name)')
-      .eq('tenant_id', tenantId)
-      .order('period_start', { ascending: false })
-      .limit(100);
-
-    // Group by category + period
-    const billMap = new Map<string, PublishedBill>();
-    (payments ?? []).forEach((p: Record<string, unknown>) => {
-      const catName = (p.iuran_categories as { name: string } | null)?.name ?? '-';
-      const period = (p.period_start as string).substring(0, 7); // YYYY-MM
-      const key = `${catName}-${period}`;
-      const existing = billMap.get(key);
-      if (existing) {
-        existing.paid_count++;
-        existing.total_amount += (p.amount as number) ?? 0;
-      } else {
-        billMap.set(key, {
-          category_name: catName,
-          period,
-          total_residents: 0,
-          paid_count: 1,
-          total_amount: (p.amount as number) ?? 0,
-        });
-      }
+    const { data: billData } = await supabase.functions.invoke('list-iuran-bills', {
+      body: { tenant_id: tenantId },
     });
 
-    setPublished(Array.from(billMap.values()).slice(0, 10));
+    setPublished((billData?.bills ?? []) as PublishedBill[]);
     setLoading(false);
   }
 
