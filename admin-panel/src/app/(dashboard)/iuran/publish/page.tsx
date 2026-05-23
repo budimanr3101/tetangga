@@ -121,13 +121,22 @@ export default function PublishBillPage() {
     }));
 
     // Insert — duplicates will be rejected by unique constraint
-    const { error } = await supabase.from('iuran_payments').insert(payments);
+    const { data, error } = await supabase.functions.invoke('record-iuran-payments', {
+      body: { payments },
+    });
 
     if (error) {
-      if (error.message.includes('duplicate') || error.message.includes('unique')) {
+      const message = error.message || data?.error || '';
+      if (message.includes('duplicate') || message.includes('unique')) {
         setMessage(`Tagihan sudah pernah diterbitkan untuk periode ini. ${residents.length} warga sudah tercatat.`);
       } else {
-        setMessage(`Gagal: ${error.message}`);
+        setMessage(`Gagal: ${message || 'Terjadi kesalahan'}`);
+      }
+    } else if (data?.error) {
+      if (data.error.includes('duplicate') || data.error.includes('unique')) {
+        setMessage(`Tagihan sudah pernah diterbitkan untuk periode ini. ${residents.length} warga sudah tercatat.`);
+      } else {
+        setMessage(`Gagal: ${data.error}`);
       }
     } else {
       setMessage(`Berhasil menerbitkan tagihan ke ${residents.length} warga untuk ${category.name} periode ${periodMonth}/${periodYear}`);

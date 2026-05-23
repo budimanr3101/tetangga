@@ -72,13 +72,22 @@ export default function PaymentsPage() {
       recorded_by: user.id,
     }));
 
-    const { error } = await supabase.from('iuran_payments').insert(payments);
+    const { data, error } = await supabase.functions.invoke('record-iuran-payments', {
+      body: { payments },
+    });
 
     if (error) {
-      if (error.message.includes('duplicate') || error.message.includes('unique')) {
+      const message = error.message || data?.error || '';
+      if (message.includes('duplicate') || message.includes('unique')) {
         setMessage('Beberapa pembayaran sudah tercatat untuk periode ini');
       } else {
-        setMessage(`Gagal: ${error.message}`);
+        setMessage(`Gagal: ${message || 'Terjadi kesalahan'}`);
+      }
+    } else if (data?.error) {
+      if (data.error.includes('duplicate') || data.error.includes('unique')) {
+        setMessage('Beberapa pembayaran sudah tercatat untuk periode ini');
+      } else {
+        setMessage(`Gagal: ${data.error}`);
       }
     } else {
       setMessage(`Berhasil mencatat ${payments.length} pembayaran`);
