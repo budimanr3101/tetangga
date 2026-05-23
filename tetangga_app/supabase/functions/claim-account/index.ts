@@ -113,6 +113,11 @@ serve(async (req: Request) => {
       email: fakeEmail,
       password,
       email_confirm: true,
+      user_metadata: {
+        phone: normalizedPhone,
+        full_name: preReg.display_name,
+        username: preReg.display_name,
+      },
     });
 
     let userId: string;
@@ -193,6 +198,31 @@ serve(async (req: Request) => {
     if (roleError) {
       // Non-critical, log but continue
       console.error("Failed to assign role:", roleError.message);
+    }
+
+    const { data: userRoles } = await supabaseAdmin
+      .from("user_roles")
+      .select("role_name")
+      .eq("user_id", userId)
+      .eq("tenant_id", tenant_id);
+
+    const roles = (userRoles ?? []).map((role: { role_name: string }) => role.role_name);
+
+    const { error: claimsError } = await supabaseAdmin.auth.admin.updateUserById(
+      userId,
+      {
+        app_metadata: {
+          tenant_id,
+          roles,
+        },
+      }
+    );
+
+    if (claimsError) {
+      return new Response(
+        JSON.stringify({ error: "Failed to set tenant claims", details: claimsError.message }),
+        { status: 400, headers: corsHeaders }
+      );
     }
 
     // 5. Mark pre_registered as claimed

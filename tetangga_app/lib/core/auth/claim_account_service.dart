@@ -63,14 +63,26 @@ class ClaimAccountService {
       }
 
       final data = response.data as Map<String, dynamic>;
-      return ClaimAccountResult.fromJson(data);
+      final result = ClaimAccountResult.fromJson(data);
+
+      await _setClaims(result.userId, tenantId);
+
+      return result;
     } on TimeoutException {
       throw ClaimAccountException('Tidak ada koneksi internet');
+    } on FunctionException catch (e) {
+      throw ClaimAccountException(_extractFunctionExceptionMessage(e));
     } on ClaimAccountException {
       rethrow;
     } catch (e) {
       throw ClaimAccountException('Terjadi kesalahan. Coba lagi.');
     }
+  }
+
+  Future<void> _setClaims(String userId, String tenantId) async {
+    await _client.functions
+        .invoke('set-claims', body: {'user_id': userId, 'tenant_id': tenantId})
+        .timeout(_timeout);
   }
 
   /// Extracts a user-friendly error message from the Edge Function response.
@@ -85,6 +97,23 @@ class ClaimAccountService {
     } catch (_) {
       // Fall through to generic message
     }
+    return 'Terjadi kesalahan. Coba lagi.';
+  }
+
+  String _extractFunctionExceptionMessage(FunctionException exception) {
+    final details = exception.details;
+    if (details is Map) {
+      final error = details['error'];
+      if (error is String && error.isNotEmpty) {
+        return error;
+      }
+
+      final message = details['message'];
+      if (message is String && message.isNotEmpty) {
+        return message;
+      }
+    }
+
     return 'Terjadi kesalahan. Coba lagi.';
   }
 
