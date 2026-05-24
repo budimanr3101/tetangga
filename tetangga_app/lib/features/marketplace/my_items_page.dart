@@ -1,10 +1,13 @@
 import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'package:tetangga_app/core/widgets/image_source_picker.dart';
+import 'package:tetangga_app/features/marketplace/marketplace_page.dart'
+    show ThousandsSeparatorFormatter;
 import 'package:tetangga_app/shell/theme/app_theme.dart';
 
 /// Page for managing the current user's marketplace items.
@@ -333,11 +336,48 @@ class _EditItemPageState extends State<_EditItemPage> {
   void initState() {
     super.initState();
     _titleController = TextEditingController(text: widget.item['title'] as String? ?? '');
-    _priceController = TextEditingController(text: (widget.item['price'] as int?)?.toString() ?? '');
+    final initialPrice = (widget.item['price'] as int?) ?? 0;
+    _priceController = TextEditingController(
+      text: initialPrice == 0 ? '' : _formatThousands(initialPrice),
+    );
     _descController = TextEditingController(text: widget.item['description'] as String? ?? '');
     _condition = widget.item['condition'] as String? ?? 'bekas_bagus';
     _category = widget.item['category'] as String? ?? 'lainnya';
     _existingImages = List<String>.from(widget.item['images'] ?? []);
+  }
+
+  String _formatThousands(int value) {
+    return value.toString().replaceAllMapped(
+          RegExp(r'(\d)(?=(\d{3})+(?!\d))'),
+          (m) => '${m[1]}.',
+        );
+  }
+
+  /// Returns a magnitude label like "Rp 1,5 juta" so the user can quickly
+  /// confirm whether they typed thousands, ten-thousands, etc.
+  String? _priceHelperText(String text) {
+    final digits = text.replaceAll(RegExp(r'[^\d]'), '');
+    if (digits.isEmpty) return null;
+    final value = int.tryParse(digits);
+    if (value == null || value == 0) return null;
+    if (value >= 1000000000) {
+      return 'Rp ${_trimZeros(value / 1000000000)} miliar';
+    }
+    if (value >= 1000000) {
+      return 'Rp ${_trimZeros(value / 1000000)} juta';
+    }
+    if (value >= 1000) {
+      return 'Rp ${_trimZeros(value / 1000)} ribu';
+    }
+    return 'Rp $value';
+  }
+
+  String _trimZeros(double value) {
+    final fixed = value.toStringAsFixed(2);
+    final trimmed = fixed
+        .replaceFirst(RegExp(r'0+$'), '')
+        .replaceFirst(RegExp(r'\.$'), '');
+    return trimmed.replaceAll('.', ',');
   }
 
   @override
@@ -431,12 +471,18 @@ class _EditItemPageState extends State<_EditItemPage> {
                   TextField(
                     controller: _priceController,
                     keyboardType: TextInputType.number,
+                    inputFormatters: [
+                      FilteringTextInputFormatter.digitsOnly,
+                      ThousandsSeparatorFormatter(),
+                    ],
                     style: const TextStyle(color: AppColors.textPrimary),
-                    decoration: const InputDecoration(
+                    decoration: InputDecoration(
                       labelText: 'Harga (Rp)',
-                      hintText: '1500000',
+                      hintText: '1.500.000',
                       prefixText: 'Rp ',
+                      helperText: _priceHelperText(_priceController.text),
                     ),
+                    onChanged: (_) => setState(() {}),
                   ),
                   const SizedBox(height: 14),
                   // Deskripsi

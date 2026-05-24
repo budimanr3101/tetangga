@@ -6,6 +6,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'package:tetangga_app/core/notifications/notification_helper.dart';
 import 'package:tetangga_app/core/widgets/image_source_picker.dart';
+import 'package:tetangga_app/features/papan_warga/ui/image_viewer_page.dart';
 import 'package:tetangga_app/shell/theme/app_theme.dart';
 
 /// Detail page for a laporan darurat with timeline view.
@@ -156,10 +157,21 @@ class _LaporanDetailPageState extends State<LaporanDetailPage> {
                                       scrollDirection: Axis.horizontal,
                                       itemCount: images.length,
                                       separatorBuilder: (_, __) => const SizedBox(width: 8),
-                                      itemBuilder: (_, i) => ClipRRect(
-                                        borderRadius: BorderRadius.circular(10),
-                                        child: Image.network(images[i], width: 100, height: 100, fit: BoxFit.cover,
-                                            errorBuilder: (_, __, ___) => Container(width: 100, height: 100, color: AppColors.surfaceVariant)),
+                                      itemBuilder: (_, i) => GestureDetector(
+                                        onTap: () => openImageViewer(
+                                          context,
+                                          images: images,
+                                          initialIndex: i,
+                                          heroPrefix: 'laporan-${_report['id']}',
+                                        ),
+                                        child: ClipRRect(
+                                          borderRadius: BorderRadius.circular(10),
+                                          child: Hero(
+                                            tag: 'laporan-${_report['id']}-$i',
+                                            child: Image.network(images[i], width: 100, height: 100, fit: BoxFit.cover,
+                                                errorBuilder: (_, __, ___) => Container(width: 100, height: 100, color: AppColors.surfaceVariant)),
+                                          ),
+                                        ),
                                       ),
                                     ),
                                   ),
@@ -515,10 +527,21 @@ class _TimelineStep extends StatelessWidget {
                         scrollDirection: Axis.horizontal,
                         itemCount: images.length,
                         separatorBuilder: (_, __) => const SizedBox(width: 6),
-                        itemBuilder: (_, i) => ClipRRect(
-                          borderRadius: BorderRadius.circular(6),
-                          child: Image.network(images[i], width: 60, height: 60, fit: BoxFit.cover,
-                              errorBuilder: (_, __, ___) => Container(width: 60, height: 60, color: AppColors.surfaceVariant)),
+                        itemBuilder: (_, i) => GestureDetector(
+                          onTap: () => openImageViewer(
+                            context,
+                            images: images,
+                            initialIndex: i,
+                            heroPrefix: 'timeline-${title.toLowerCase()}',
+                          ),
+                          child: ClipRRect(
+                            borderRadius: BorderRadius.circular(6),
+                            child: Hero(
+                              tag: 'timeline-${title.toLowerCase()}-$i',
+                              child: Image.network(images[i], width: 60, height: 60, fit: BoxFit.cover,
+                                  errorBuilder: (_, __, ___) => Container(width: 60, height: 60, color: AppColors.surfaceVariant)),
+                            ),
+                          ),
                         ),
                       ),
                     ),

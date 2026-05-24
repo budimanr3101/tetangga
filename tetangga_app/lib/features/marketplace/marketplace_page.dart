@@ -1,6 +1,7 @@
 import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -465,6 +466,35 @@ class _CreateItemPageState extends State<_CreateItemPage> {
   bool _isSubmitting = false;
 
   @override
+  void initState() {
+    super.initState();
+    _prefillWhatsAppFromProfile();
+  }
+
+  /// Pre-fill the WhatsApp field with the logged-in user's phone number so the
+  /// seller doesn't have to retype it every time. Field stays editable in case
+  /// the seller wants to use a different contact number for this listing.
+  Future<void> _prefillWhatsAppFromProfile() async {
+    try {
+      final client = Supabase.instance.client;
+      final user = client.auth.currentUser;
+      if (user == null) return;
+      final profile = await client
+          .from('profiles')
+          .select('phone')
+          .eq('id', user.id)
+          .maybeSingle();
+      final phone = profile?['phone'] as String?;
+      if (!mounted) return;
+      if (phone != null && phone.isNotEmpty && _waController.text.isEmpty) {
+        _waController.text = phone;
+      }
+    } catch (_) {
+      // Silent fail — user can still type the number manually.
+    }
+  }
+
+  @override
   void dispose() {
     _titleController.dispose();
     _descController.dispose();
@@ -531,7 +561,22 @@ class _CreateItemPageState extends State<_CreateItemPage> {
                 children: [
                   TextField(controller: _titleController, style: const TextStyle(color: AppColors.textPrimary), decoration: const InputDecoration(labelText: 'Nama Barang', hintText: 'Sofa L bekas')),
                   const SizedBox(height: 12),
-                  TextField(controller: _priceController, keyboardType: TextInputType.number, style: const TextStyle(color: AppColors.textPrimary), decoration: const InputDecoration(labelText: 'Harga (Rp)', hintText: '1500000', prefixText: 'Rp ')),
+                  TextField(
+                    controller: _priceController,
+                    keyboardType: TextInputType.number,
+                    inputFormatters: [
+                      FilteringTextInputFormatter.digitsOnly,
+                      ThousandsSeparatorFormatter(),
+                    ],
+                    style: const TextStyle(color: AppColors.textPrimary),
+                    decoration: InputDecoration(
+                      labelText: 'Harga (Rp)',
+                      hintText: '1.500.000',
+                      prefixText: 'Rp ',
+                      helperText: _priceHelperText(_priceController.text),
+                    ),
+                    onChanged: (_) => setState(() {}),
+                  ),
                   const SizedBox(height: 12),
                   TextField(controller: _descController, maxLines: 3, style: const TextStyle(color: AppColors.textPrimary), decoration: const InputDecoration(labelText: 'Deskripsi (opsional)', hintText: 'Kondisi 90%, baru pakai 6 bulan')),
                   const SizedBox(height: 12),
@@ -634,4 +679,65 @@ class _CreateItemPageState extends State<_CreateItemPage> {
       ),
     );
   }
+}
+
+
+// ---------------------------------------------------------------------------
+// Price input helpers
+// ---------------------------------------------------------------------------
+
+/// Formats raw digits into Indonesian thousands-separated form ("1500000" →
+/// "1.500.000") while the user types. Strips any non-digit input first so the
+/// formatter is safe even if it's stacked behind a digits-only filter.
+class ThousandsSeparatorFormatter extends TextInputFormatter {
+  @override
+  TextEditingValue formatEditUpdate(
+    TextEditingValue oldValue,
+    TextEditingValue newValue,
+  ) {
+    final digits = newValue.text.replaceAll(RegExp(r'[^\d]'), '');
+    if (digits.isEmpty) {
+      return TextEditingValue.empty;
+    }
+    final formatted = digits.replaceAllMapped(
+      RegExp(r'(\d)(?=(\d{3})+(?!\d))'),
+      (match) => '${match[1]}.',
+    );
+    return TextEditingValue(
+      text: formatted,
+      selection: TextSelection.collapsed(offset: formatted.length),
+    );
+  }
+}
+
+/// Returns a human-friendly label for the magnitude of an amount so the user
+/// can sanity-check whether they typed thousands, ten-thousands, etc. Returns
+/// null when there's nothing to show (empty input or zero).
+String? _priceHelperText(String text) {
+  final digits = text.replaceAll(RegExp(r'[^\d]'), '');
+  if (digits.isEmpty) return null;
+  final value = int.tryParse(digits);
+  if (value == null || value == 0) return null;
+  if (value >= 1000000000) {
+    final billions = value / 1000000000;
+    return 'Rp ${_trimZeros(billions)} miliar';
+  }
+  if (value >= 1000000) {
+    final millions = value / 1000000;
+    return 'Rp ${_trimZeros(millions)} juta';
+  }
+  if (value >= 1000) {
+    final thousands = value / 1000;
+    return 'Rp ${_trimZeros(thousands)} ribu';
+  }
+  return 'Rp $value';
+}
+
+String _trimZeros(double value) {
+  // Show up to 2 decimals but trim trailing zeros so 1.50 → "1,5", 2.00 → "2".
+  final fixed = value.toStringAsFixed(2);
+  final trimmed = fixed
+      .replaceFirst(RegExp(r'0+$'), '')
+      .replaceFirst(RegExp(r'\.$'), '');
+  return trimmed.replaceAll('.', ',');
 }

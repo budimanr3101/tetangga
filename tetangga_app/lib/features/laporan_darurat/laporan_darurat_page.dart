@@ -7,6 +7,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:tetangga_app/core/notifications/notification_helper.dart';
 import 'package:tetangga_app/core/widgets/image_source_picker.dart';
 import 'package:tetangga_app/features/laporan_darurat/laporan_detail_page.dart';
+import 'package:tetangga_app/features/papan_warga/ui/image_viewer_page.dart';
 import 'package:tetangga_app/shell/theme/app_theme.dart';
 
 /// Emergency Reports page — view all reports + create new ones.
@@ -237,10 +238,18 @@ class _LaporanDaruratPageState extends State<LaporanDaruratPage> {
                 scrollDirection: Axis.horizontal,
                 itemCount: images.length,
                 separatorBuilder: (_, __) => const SizedBox(width: 6),
-                itemBuilder: (_, i) => ClipRRect(
-                  borderRadius: BorderRadius.circular(8),
-                  child: Image.network(images[i], width: 80, height: 80, fit: BoxFit.cover,
-                    errorBuilder: (_, __, ___) => Container(width: 80, height: 80, color: AppColors.surfaceVariant, child: const Icon(Icons.image_outlined, color: AppColors.textTertiary, size: 20))),
+                itemBuilder: (_, i) => GestureDetector(
+                  onTap: () => openImageViewer(
+                    context,
+                    images: images,
+                    initialIndex: i,
+                    heroPrefix: 'list-${report['id']}',
+                  ),
+                  child: ClipRRect(
+                    borderRadius: BorderRadius.circular(8),
+                    child: Image.network(images[i], width: 80, height: 80, fit: BoxFit.cover,
+                      errorBuilder: (_, __, ___) => Container(width: 80, height: 80, color: AppColors.surfaceVariant, child: const Icon(Icons.image_outlined, color: AppColors.textTertiary, size: 20))),
+                  ),
                 ),
               ),
             ),
@@ -269,10 +278,18 @@ class _LaporanDaruratPageState extends State<LaporanDaruratPage> {
                         scrollDirection: Axis.horizontal,
                         itemCount: responseImages.length,
                         separatorBuilder: (_, __) => const SizedBox(width: 4),
-                        itemBuilder: (_, i) => ClipRRect(
-                          borderRadius: BorderRadius.circular(6),
-                          child: Image.network(responseImages[i], width: 60, height: 60, fit: BoxFit.cover,
-                            errorBuilder: (_, __, ___) => Container(width: 60, height: 60, color: AppColors.surfaceVariant)),
+                        itemBuilder: (_, i) => GestureDetector(
+                          onTap: () => openImageViewer(
+                            context,
+                            images: responseImages,
+                            initialIndex: i,
+                            heroPrefix: 'list-response-${report['id']}',
+                          ),
+                          child: ClipRRect(
+                            borderRadius: BorderRadius.circular(6),
+                            child: Image.network(responseImages[i], width: 60, height: 60, fit: BoxFit.cover,
+                              errorBuilder: (_, __, ___) => Container(width: 60, height: 60, color: AppColors.surfaceVariant)),
+                          ),
                         ),
                       ),
                     ),
