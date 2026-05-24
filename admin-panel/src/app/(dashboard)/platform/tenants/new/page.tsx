@@ -145,6 +145,7 @@ export default function NewTenantPage() {
 
     // Create admin accounts
     let adminsCreated = 0;
+    const errors: string[] = [];
     for (const admin of admins) {
       if (!admin.email.trim() || !admin.name.trim()) continue;
 
@@ -162,12 +163,23 @@ export default function NewTenantPage() {
           },
         });
 
-        if (!fnError && fnData?.success) {
+        if (fnError) {
+          console.error('create-user error:', fnError);
+          errors.push(`${admin.email}: ${fnError.message}`);
+        } else if (fnData?.success) {
           adminsCreated++;
+        } else {
+          console.error('create-user response:', fnData);
+          errors.push(`${admin.email}: ${fnData?.error ?? 'Unknown error'}`);
         }
-      } catch {
-        // Continue with next admin
+      } catch (e) {
+        console.error('create-user exception:', e);
+        errors.push(`${admin.email}: ${e instanceof Error ? e.message : 'Unknown'}`);
       }
+    }
+
+    if (errors.length > 0) {
+      console.warn('Admin creation errors:', errors);
     }
 
     setResult({ name: form.name, inviteCode, adminsCreated });

@@ -84,6 +84,10 @@ serve(async (req: Request) => {
     const { data: profile } = await profileQuery.maybeSingle();
 
     if (profile) {
+      // Get the auth user's actual email
+      const { data: authData } = await supabaseAdmin.auth.admin.getUserById(profile.id);
+      const userEmail = authData?.user?.email ?? null;
+
       if (profile.has_claimed === false) {
         return new Response(
           JSON.stringify({
@@ -91,6 +95,7 @@ serve(async (req: Request) => {
             tenant_id: profile.tenant_id,
             display_name: profile.display_name,
             unit_label: profile.unit_label,
+            email: userEmail,
           }),
           { status: 200, headers: corsHeaders }
         );
@@ -101,6 +106,7 @@ serve(async (req: Request) => {
           tenant_id: profile.tenant_id,
           display_name: profile.display_name,
           unit_label: profile.unit_label,
+          email: userEmail,
         }),
         { status: 200, headers: corsHeaders }
       );

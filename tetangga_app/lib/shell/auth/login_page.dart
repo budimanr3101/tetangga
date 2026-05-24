@@ -44,6 +44,10 @@ class _LoginPageState extends State<LoginPage> {
   // ignore: unused_field
   String? _resolvedTenantId;
 
+  /// Resolved email from check-phone — used to login when user has a custom email
+  /// (admin users created via "Buat Tenant" with real email).
+  String? _resolvedEmail;
+
   @override
   void initState() {
     super.initState();
@@ -118,11 +122,16 @@ class _LoginPageState extends State<LoginPage> {
       return;
     }
 
+    // Use resolved email from check-phone if available (handles admin users
+    // with real email like "rttesting@gmail.com"), otherwise fall back to
+    // phone-to-email mapping inside signInWithPhone.
+    final loginIdentifier = _resolvedEmail ?? _checkedPhone;
+
     // Save credentials for biometric next time
-    BiometricService.saveCredentials(_checkedPhone, password);
+    BiometricService.saveCredentials(loginIdentifier, password);
 
     context.read<AuthBloc>().add(LoginWithPhoneEvent(
-          phone: _checkedPhone,
+          phone: loginIdentifier,
           password: password,
         ));
   }
@@ -175,8 +184,9 @@ class _LoginPageState extends State<LoginPage> {
   void _handleAuthState(BuildContext context, AuthState state) {
     if (state is AuthPhoneChecked) {
       final result = state.result;
-      // Capture the tenant_id from the response
+      // Capture the tenant_id and email from the response
       _resolvedTenantId = result.tenantId;
+      _resolvedEmail = result.email;
 
       if (result.isActive) {
         // Show password field on same page

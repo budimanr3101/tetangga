@@ -3,7 +3,7 @@
 import { useEffect, useState, Fragment } from 'react';
 import { createClient } from '@/lib/supabase/client';
 import Link from 'next/link';
-import { PlusIcon, PencilSquareIcon, NoSymbolIcon, EyeIcon, EyeSlashIcon } from '@heroicons/react/24/outline';
+import { PlusIcon, PencilSquareIcon, NoSymbolIcon, EyeIcon, EyeSlashIcon, TrashIcon, ExclamationTriangleIcon } from '@heroicons/react/24/outline';
 import { Dialog, Transition } from '@headlessui/react';
 import { ConfirmDialog } from '@/components/confirm-dialog';
 
@@ -49,6 +49,13 @@ export default function PlatformTenantsPage() {
   const [deactivateDialogOpen, setDeactivateDialogOpen] = useState(false);
   const [deactivateTarget, setDeactivateTarget] = useState<TenantRow | null>(null);
   const [deactivateLoading, setDeactivateLoading] = useState(false);
+
+  // Hard delete state
+  const [deleteModalOpen, setDeleteModalOpen] = useState(false);
+  const [deleteTarget, setDeleteTarget] = useState<TenantRow | null>(null);
+  const [deleteConfirmText, setDeleteConfirmText] = useState('');
+  const [deleteLoading, setDeleteLoading] = useState(false);
+  const [deleteError, setDeleteError] = useState('');
 
   useEffect(() => { load(); }, []);
 
@@ -185,6 +192,43 @@ export default function PlatformTenantsPage() {
     setDeactivateTarget(null);
   }
 
+  // Hard delete handlers
+  function openDeleteModal(tenant: TenantRow) {
+    setDeleteTarget(tenant);
+    setDeleteConfirmText('');
+    setDeleteError('');
+    setDeleteModalOpen(true);
+  }
+
+  async function handleHardDelete() {
+    if (!deleteTarget) return;
+    if (deleteConfirmText !== deleteTarget.name) {
+      setDeleteError('Nama yang diketik tidak sesuai.');
+      return;
+    }
+
+    setDeleteLoading(true);
+    setDeleteError('');
+
+    const supabase = createClient();
+    const { data, error } = await supabase.functions.invoke('delete-tenant', {
+      body: { tenant_id: deleteTarget.id },
+    });
+
+    if (error || !data?.success) {
+      setDeleteError(data?.error ?? error?.message ?? 'Gagal menghapus tenant');
+      setDeleteLoading(false);
+      return;
+    }
+
+    // Remove from local state
+    setTenants(prev => prev.filter(t => t.id !== deleteTarget.id));
+    setDeleteLoading(false);
+    setDeleteModalOpen(false);
+    setDeleteTarget(null);
+    setDeleteConfirmText('');
+  }
+
   if (loading) {
     return <div><h1 className="text-2xl font-bold text-[#111827]">Platform — Tenants</h1><p className="text-sm text-[#6B7280] mt-1">Memuat...</p></div>;
   }
@@ -268,6 +312,16 @@ export default function PlatformTenantsPage() {
                           >
                             <NoSymbolIcon className="w-3.5 h-3.5" />
                             Nonaktifkan
+                          </button>
+                        )}
+                        {deactivated && (
+                          <button
+                            onClick={() => openDeleteModal(t)}
+                            className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-medium text-error hover:bg-red-50 rounded-btn cursor-pointer transition-colors duration-200"
+                            title="Hapus permanen (hanya tenant nonaktif)"
+                          >
+                            <TrashIcon className="w-3.5 h-3.5" />
+                            Hapus
                           </button>
                         )}
                       </div>
@@ -404,6 +458,76 @@ export default function PlatformTenantsPage() {
         variant="destructive"
         loading={deactivateLoading}
       />
+
+      {/* Hard Delete Modal — strict confirmation */}
+      <Transition appear show={deleteModalOpen} as={Fragment}>
+        <Dialog as="div" className="relative z-50" onClose={() => !deleteLoading && setDeleteModalOpen(false)}>
+          <Transition.Child as={Fragment} enter="ease-out duration-200" enterFrom="opacity-0" enterTo="opacity-100" leave="ease-in duration-150" leaveFrom="opacity-100" leaveTo="opacity-0">
+            <div className="fixed inset-0 bg-black/40" />
+          </Transition.Child>
+
+          <div className="fixed inset-0 overflow-y-auto">
+            <div className="flex min-h-full items-center justify-center p-4">
+              <Transition.Child as={Fragment} enter="ease-out duration-200" enterFrom="opacity-0 scale-95" enterTo="opacity-100 scale-100" leave="ease-in duration-150" leaveFrom="opacity-100 scale-100" leaveTo="opacity-0 scale-95">
+                <Dialog.Panel className="w-full max-w-md bg-white rounded-card p-6 shadow-card-elevated">
+                  <div className="flex items-start gap-3">
+                    <div className="w-10 h-10 rounded-full bg-red-50 flex items-center justify-center flex-shrink-0">
+                      <ExclamationTriangleIcon className="w-5 h-5 text-error" />
+                    </div>
+                    <div className="flex-1">
+                      <Dialog.Title className="text-base font-semibold text-[#111827]">
+                        Hapus Permanen Tenant
+                      </Dialog.Title>
+                      <p className="text-sm text-[#6B7280] mt-1">
+                        Tindakan ini akan menghapus <strong className="text-error">PERMANEN</strong> tenant <strong>{deleteTarget?.name}</strong> beserta <strong>SEMUA data terkait</strong> (warga, postingan, iuran, pengumuman, dll). Tindakan ini <strong className="text-error">TIDAK BISA dibatalkan</strong>.
+                      </p>
+                    </div>
+                  </div>
+
+                  <div className="mt-5">
+                    <label htmlFor="delete-confirm" className="block text-xs font-medium text-[#374151] mb-1.5">
+                      Ketik nama tenant untuk konfirmasi: <code className="text-error font-mono">{deleteTarget?.name}</code>
+                    </label>
+                    <input
+                      id="delete-confirm"
+                      type="text"
+                      value={deleteConfirmText}
+                      onChange={e => setDeleteConfirmText(e.target.value)}
+                      disabled={deleteLoading}
+                      autoComplete="off"
+                      placeholder={deleteTarget?.name}
+                      className="w-full px-3 py-2 text-sm border border-[#E5E7EB] rounded-btn focus:outline-none focus:ring-2 focus:ring-error/30 focus:border-error text-[#111827] font-mono"
+                    />
+                    {deleteError && (
+                      <p className="text-xs text-error mt-2">{deleteError}</p>
+                    )}
+                  </div>
+
+                  <div className="mt-5 flex gap-3 justify-end">
+                    <button
+                      type="button"
+                      onClick={() => { setDeleteModalOpen(false); setDeleteTarget(null); setDeleteConfirmText(''); setDeleteError(''); }}
+                      disabled={deleteLoading}
+                      className="px-4 py-2 text-sm font-medium text-[#374151] border border-[#E5E7EB] rounded-btn hover:bg-[#F3F4F6] cursor-pointer disabled:opacity-50 transition-colors duration-200"
+                    >
+                      Batal
+                    </button>
+                    <button
+                      type="button"
+                      onClick={handleHardDelete}
+                      disabled={deleteLoading || deleteConfirmText !== deleteTarget?.name}
+                      className="inline-flex items-center gap-1.5 px-4 py-2 text-sm font-medium text-white bg-error rounded-btn hover:bg-red-700 disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer transition-colors duration-200"
+                    >
+                      <TrashIcon className="w-4 h-4" />
+                      {deleteLoading ? 'Menghapus...' : 'Hapus Permanen'}
+                    </button>
+                  </div>
+                </Dialog.Panel>
+              </Transition.Child>
+            </div>
+          </div>
+        </Dialog>
+      </Transition>
     </div>
   );
 }

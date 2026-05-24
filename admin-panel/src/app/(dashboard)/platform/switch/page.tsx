@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { createClient } from '@/lib/supabase/client';
 import { MagnifyingGlassIcon, CheckCircleIcon } from '@heroicons/react/24/outline';
+import { ConfirmDialog } from '@/components/confirm-dialog';
 
 interface TenantItem {
   id: string;
@@ -69,15 +70,28 @@ export default function SwitchTenantPage() {
   async function handleSwitch(tenantId: string) {
     if (tenantId === currentTenantId) return;
 
-    setSwitching(tenantId);
+    const tenant = tenants.find(t => t.id === tenantId);
+    setConfirmTarget(tenant ?? null);
+    setConfirmOpen(true);
+  }
+
+  async function confirmSwitch() {
+    if (!confirmTarget) return;
+
+    setSwitching(confirmTarget.id);
+    setConfirmOpen(false);
 
     // Store in localStorage only — don't touch the database
     const { setActiveTenantId } = await import('@/lib/tenant-context');
-    setActiveTenantId(tenantId);
+    setActiveTenantId(confirmTarget.id);
 
     // Reload page to reflect new tenant data
     window.location.href = '/';
   }
+
+  // Confirm dialog state
+  const [confirmOpen, setConfirmOpen] = useState(false);
+  const [confirmTarget, setConfirmTarget] = useState<TenantItem | null>(null);
 
   const filtered = search
     ? tenants.filter(t =>
@@ -177,6 +191,18 @@ export default function SwitchTenantPage() {
           })
         )}
       </div>
+
+      {/* Confirm Switch Dialog */}
+      <ConfirmDialog
+        open={confirmOpen}
+        onClose={() => { setConfirmOpen(false); setConfirmTarget(null); }}
+        onConfirm={confirmSwitch}
+        title="Pindah Komunitas"
+        message={`Pindah ke "${confirmTarget?.name ?? ''}"? Semua data yang ditampilkan akan berubah sesuai komunitas yang dipilih.`}
+        confirmLabel="Pindah"
+        variant="primary"
+        loading={switching !== null}
+      />
     </div>
   );
 }
