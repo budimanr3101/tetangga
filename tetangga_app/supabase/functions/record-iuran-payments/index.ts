@@ -144,9 +144,49 @@ serve(async (req: Request) => {
       });
     }
 
+    const periodStarts = Array.from(new Set(sanitizedPayments.map((payment) => payment.period_start)));
+    const categoryIds = Array.from(new Set(sanitizedPayments.map((payment) => payment.category_id)));
+    const residentIds = Array.from(new Set(sanitizedPayments.map((payment) => payment.resident_id)));
+
+    const { data: existingPayments, error: existingError } = await adminClient
+      .from("iuran_payments")
+      .select("resident_id, category_id, period_start")
+      .eq("tenant_id", tenantId)
+      .in("period_start", periodStarts)
+      .in("category_id", categoryIds)
+      .in("resident_id", residentIds);
+
+    if (existingError) {
+      return new Response(JSON.stringify({ error: existingError.message, code: existingError.code }), {
+        status: 400,
+        headers: corsHeaders,
+      });
+    }
+
+    const existingKeys = new Set(
+      (existingPayments ?? []).map(
+        (payment) => `${payment.resident_id}-${payment.category_id}-${payment.period_start}`,
+      ),
+    );
+    const newPayments = sanitizedPayments.filter(
+      (payment) => !existingKeys.has(`${payment.resident_id}-${payment.category_id}-${payment.period_start}`),
+    );
+
+    if (newPayments.length === 0) {
+      return new Response(JSON.stringify({
+        success: true,
+        count: 0,
+        inserted_count: 0,
+        duplicate_count: sanitizedPayments.length,
+      }), {
+        status: 200,
+        headers: corsHeaders,
+      });
+    }
+
     const { data, error } = await adminClient
       .from("iuran_payments")
-      .insert(sanitizedPayments)
+      .insert(newPayments)
       .select("id");
 
     if (error) {
@@ -156,7 +196,12 @@ serve(async (req: Request) => {
       });
     }
 
-    return new Response(JSON.stringify({ success: true, count: data?.length ?? 0 }), {
+    return new Response(JSON.stringify({
+      success: true,
+      count: data?.length ?? 0,
+      inserted_count: data?.length ?? 0,
+      duplicate_count: sanitizedPayments.length - newPayments.length,
+    }), {
       status: 200,
       headers: corsHeaders,
     });
