@@ -13,27 +13,46 @@ class PaymentGatewayService {
 
   PaymentGatewayService(this._client);
 
-  /// Create a new payment transaction.
+  /// Create a new payment transaction for a single bill.
   ///
-  /// Returns a map with:
-  /// - `snap_token`: Midtrans Snap token for payment page
-  /// - `redirect_url`: URL to open in WebView for payment
-  /// - `order_id`: Our internal order ID for tracking
-  ///
-  /// Throws on failure.
+  /// For multi-bill payments use [createCombinedPayment]. This wrapper exists
+  /// for backward compatibility — it delegates to the combined endpoint with
+  /// a 1-item list.
   Future<PaymentTransaction> createPayment({
     required String categoryId,
     required String periodStart,
     required String periodEnd,
     required int amount,
+  }) {
+    return createCombinedPayment(items: [
+      BillItem(
+        categoryId: categoryId,
+        periodStart: periodStart,
+        periodEnd: periodEnd,
+        amount: amount,
+      ),
+    ]);
+  }
+
+  /// Create a single Midtrans transaction that bundles one or more bills.
+  ///
+  /// Total amount = sum of all `items[i].amount`. The Midtrans page shows
+  /// each bill as a line item. Settlement creates one `iuran_payments` row
+  /// per item via the webhook.
+  ///
+  /// Returns a [PaymentTransaction] with the snap token and redirect URL.
+  /// Throws [PaymentException] on failure.
+  Future<PaymentTransaction> createCombinedPayment({
+    required List<BillItem> items,
   }) async {
+    if (items.isEmpty) {
+      throw const PaymentException('Tidak ada tagihan yang dipilih');
+    }
+
     final response = await _client.functions.invoke(
       'create-payment',
       body: {
-        'category_id': categoryId,
-        'period_start': periodStart,
-        'period_end': periodEnd,
-        'amount': amount,
+        'items': items.map((it) => it.toMap()).toList(),
       },
     );
 
@@ -47,6 +66,9 @@ class PaymentGatewayService {
       snapToken: data['snap_token'] as String,
       redirectUrl: data['redirect_url'] as String,
       orderId: data['order_id'] as String,
+      itemCount: (data['item_count'] as int?) ?? items.length,
+      totalAmount: (data['total_amount'] as int?) ??
+          items.fold<int>(0, (sum, it) => sum + it.amount),
     );
   }
 
@@ -99,12 +121,38 @@ class PaymentTransaction {
   final String snapToken;
   final String redirectUrl;
   final String orderId;
+  final int itemCount;
+  final int totalAmount;
 
   const PaymentTransaction({
     required this.snapToken,
     required this.redirectUrl,
     required this.orderId,
+    this.itemCount = 1,
+    this.totalAmount = 0,
   });
+}
+
+/// One bill bundled into a combined payment transaction.
+class BillItem {
+  final String categoryId;
+  final String periodStart;
+  final String periodEnd;
+  final int amount;
+
+  const BillItem({
+    required this.categoryId,
+    required this.periodStart,
+    required this.periodEnd,
+    required this.amount,
+  });
+
+  Map<String, dynamic> toMap() => {
+        'category_id': categoryId,
+        'period_start': periodStart,
+        'period_end': periodEnd,
+        'amount': amount,
+      };
 }
 
 /// Exception thrown when a payment operation fails.

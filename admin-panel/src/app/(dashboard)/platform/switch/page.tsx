@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { createClient } from '@/lib/supabase/client';
+import { getActiveTenantId, setActiveTenantId } from '@/lib/tenant-context';
 import { MagnifyingGlassIcon, CheckCircleIcon } from '@heroicons/react/24/outline';
 import { ConfirmDialog } from '@/components/confirm-dialog';
 
@@ -33,7 +34,6 @@ export default function SwitchTenantPage() {
     const supabase = createClient();
 
     // Get current active tenant from localStorage
-    const { getActiveTenantId } = await import('@/lib/tenant-context');
     const storedTenantId = getActiveTenantId();
 
     if (storedTenantId) {
@@ -82,7 +82,6 @@ export default function SwitchTenantPage() {
     setConfirmOpen(false);
 
     // Store in localStorage only — don't touch the database
-    const { setActiveTenantId } = await import('@/lib/tenant-context');
     setActiveTenantId(confirmTarget.id);
 
     // Reload page to reflect new tenant data

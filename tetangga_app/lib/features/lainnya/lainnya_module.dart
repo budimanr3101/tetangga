@@ -86,12 +86,26 @@ class _LainnyaPageState extends State<_LainnyaPage> {
   String _unit = '';
   String? _avatarUrl;
 
+  /// Live roles fetched fresh from `user_roles` on screen open. Falls back to
+  /// `services.authContext.roles` (cached at login) until the fetch completes.
+  /// Without this refresh, role changes made by an admin AFTER the user logged
+  /// in would only be reflected after a logout/login cycle, causing the badge
+  /// here to disagree with the admin panel.
+  List<String> _liveRoles = const [];
+
+  /// Optional pretty display labels per role. Maps `role_name` →
+  /// `role_definitions.display_name` (e.g., 'security' → 'Security') so the
+  /// badge renders the same way as the admin panel.
+  Map<String, String> _roleDisplayNames = const {};
+
   @override
   void initState() {
     super.initState();
     _displayName = services.authContext.displayName;
     _unit = services.authContext.unit;
+    _liveRoles = services.authContext.roles;
     _loadProfile();
+    _refreshRoles();
   }
 
   Future<void> _loadProfile() async {
@@ -111,6 +125,61 @@ class _LainnyaPageState extends State<_LainnyaPage> {
         });
       }
     } catch (_) {}
+  }
+
+  /// Refresh the user's roles from the database so the badge matches what the
+  /// admin panel shows. Admin can change a user's role at any time; this
+  /// screen pulls live so we don't display a stale cached value.
+  Future<void> _refreshRoles() async {
+    try {
+      final client = Supabase.instance.client;
+      final userId = client.auth.currentUser!.id;
+      final tenantId = services.authContext.tenantId;
+
+      final rolesData = await client
+          .from('user_roles')
+          .select('role_name')
+          .eq('user_id', userId)
+          .eq('tenant_id', tenantId);
+
+      final roleNames = (rolesData as List)
+          .map((r) => (r as Map<String, dynamic>)['role_name'] as String)
+          .toList();
+
+      Map<String, String> displayNames = {};
+      if (roleNames.isNotEmpty) {
+        final defs = await client
+            .from('role_definitions')
+            .select('role_name, display_name')
+            .eq('tenant_id', tenantId)
+            .inFilter('role_name', roleNames);
+        displayNames = {
+          for (final def in (defs as List).cast<Map<String, dynamic>>())
+            def['role_name'] as String: def['display_name'] as String,
+        };
+      }
+
+      if (mounted) {
+        setState(() {
+          _liveRoles = roleNames;
+          _roleDisplayNames = displayNames;
+        });
+      }
+    } catch (_) {
+      // Best-effort refresh; fall back to cached `authContext.roles`.
+    }
+  }
+
+  /// Build the role badge label using the live role list. Prefer the role
+  /// definition's `display_name` (e.g., 'Security') so the badge matches
+  /// what the admin panel shows. Falls back to the role_name with underscores
+  /// replaced and uppercased for any role that lacks a definition row.
+  String _formatRoleBadge() {
+    if (_liveRoles.isEmpty) return 'WARGA';
+    final primary = _liveRoles.first;
+    final pretty = _roleDisplayNames[primary];
+    if (pretty != null && pretty.isNotEmpty) return pretty.toUpperCase();
+    return primary.replaceAll('_', ' ').toUpperCase();
   }
 
   @override
@@ -333,9 +402,7 @@ class _LainnyaPageState extends State<_LainnyaPage> {
                     borderRadius: BorderRadius.circular(10),
                   ),
                   child: Text(
-                    services.authContext.roles.isNotEmpty
-                        ? services.authContext.roles.first.replaceAll('_', ' ').toUpperCase()
-                        : 'WARGA',
+                    _formatRoleBadge(),
                     style: const TextStyle(
                       fontSize: 10,
                       fontWeight: FontWeight.w700,

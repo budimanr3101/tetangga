@@ -8,13 +8,6 @@ const corsHeaders = {
   "Content-Type": "application/json",
 };
 
-interface PaymentRow {
-  category_id: string;
-  period_start: string;
-  amount: number;
-  iuran_categories: { name: string } | null;
-}
-
 serve(async (req: Request) => {
   if (req.method === "OPTIONS") {
     return new Response("ok", { headers: corsHeaders });
@@ -93,49 +86,63 @@ serve(async (req: Request) => {
       });
     }
 
-    const { data: payments, error } = await adminClient
-      .from("iuran_payments")
-      .select("category_id, period_start, amount, iuran_categories(name)")
+    // Query billing periods (published bills) with payment counts
+    const { data: billingPeriods, error: bpError } = await adminClient
+      .from("iuran_billing_periods")
+      .select("category_id, period_start, period_end, due_date, iuran_categories(name)")
       .eq("tenant_id", tenant_id)
       .order("period_start", { ascending: false })
-      .limit(100);
+      .limit(50);
 
-    if (error) {
-      return new Response(JSON.stringify({ error: error.message, code: error.code }), {
+    if (bpError) {
+      return new Response(JSON.stringify({ error: bpError.message, code: bpError.code }), {
         status: 400,
         headers: corsHeaders,
       });
     }
 
-    const billMap = new Map<string, {
-      category_name: string;
-      period: string;
-      total_residents: number;
-      paid_count: number;
-      total_amount: number;
-    }>();
+    // Get total active residents
+    const { count: residentCount } = await adminClient
+      .from("profiles")
+      .select("id", { count: "exact", head: true })
+      .eq("tenant_id", tenant_id)
+      .eq("status", "active");
 
-    ((payments ?? []) as PaymentRow[]).forEach((payment) => {
-      const categoryName = payment.iuran_categories?.name ?? "-";
-      const period = payment.period_start.substring(0, 7);
-      const key = `${payment.category_id}-${period}`;
-      const existing = billMap.get(key);
+    const totalResidents = residentCount ?? 0;
 
-      if (existing) {
-        existing.paid_count += 1;
-        existing.total_amount += payment.amount ?? 0;
-      } else {
-        billMap.set(key, {
-          category_name: categoryName,
-          period,
-          total_residents: 0,
-          paid_count: 1,
-          total_amount: payment.amount ?? 0,
-        });
-      }
-    });
+    // For each billing period, count how many payments exist
+    const bills = [];
+    for (const bp of (billingPeriods ?? [])) {
+      const categoryName = (bp.iuran_categories as any)?.name ?? "-";
 
-    return new Response(JSON.stringify({ bills: Array.from(billMap.values()).slice(0, 10) }), {
+      const { count: paidCount } = await adminClient
+        .from("iuran_payments")
+        .select("id", { count: "exact", head: true })
+        .eq("tenant_id", tenant_id)
+        .eq("category_id", bp.category_id)
+        .eq("period_start", bp.period_start);
+
+      // Get category amount for total calculation
+      const { data: catData } = await adminClient
+        .from("iuran_categories")
+        .select("amount")
+        .eq("id", bp.category_id)
+        .single();
+
+      const amount = catData?.amount ?? 0;
+
+      bills.push({
+        category_name: categoryName,
+        category_id: bp.category_id,
+        period: bp.period_start.substring(0, 7),
+        period_start: bp.period_start,
+        total_residents: totalResidents,
+        paid_count: paidCount ?? 0,
+        total_amount: amount * totalResidents,
+      });
+    }
+
+    return new Response(JSON.stringify({ bills }), {
       status: 200,
       headers: corsHeaders,
     });

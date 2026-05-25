@@ -86,7 +86,7 @@ serve(async (req) => {
       .from("payment_transactions")
       .update(updateData)
       .eq("order_id", order_id)
-      .select("tenant_id, resident_id, category_id, amount, period_start, period_end")
+      .select("tenant_id, resident_id, category_id, amount, period_start, period_end, items")
       .maybeSingle();
 
     if (updateError) {
@@ -106,28 +106,49 @@ serve(async (req) => {
       });
     }
 
-    // If payment is settled, create the iuran_payments record (mark as paid)
+    // If payment is settled, create iuran_payments rows for each bill in the
+    // transaction. Multi-bill (items[]) takes precedence; fall back to the
+    // legacy single-bill columns when items is empty.
     if (status === "settlement" && transaction) {
-      const { error: paymentError } = await serviceClient
-        .from("iuran_payments")
-        .upsert(
-          {
-            tenant_id: transaction.tenant_id,
-            resident_id: transaction.resident_id,
+      type Item = {
+        category_id: string;
+        period_start: string;
+        period_end: string;
+        amount: number;
+      };
+
+      const itemsRaw = (transaction as Record<string, unknown>).items;
+      const items: Item[] = Array.isArray(itemsRaw) && itemsRaw.length > 0
+        ? (itemsRaw as Item[])
+        : [{
             category_id: transaction.category_id,
-            amount: transaction.amount,
             period_start: transaction.period_start,
             period_end: transaction.period_end,
-            payment_date: new Date().toISOString().split("T")[0],
-            recorded_by: transaction.resident_id, // self-paid
-          },
-          { onConflict: "tenant_id,resident_id,category_id,period_start" }
-        );
+            amount: transaction.amount,
+          }];
+
+      const today = new Date().toISOString().split("T")[0];
+      const paymentRows = items.map((it) => ({
+        tenant_id: transaction.tenant_id,
+        resident_id: transaction.resident_id,
+        category_id: it.category_id,
+        amount: it.amount,
+        period_start: it.period_start,
+        period_end: it.period_end,
+        payment_date: today,
+        recorded_by: transaction.resident_id, // self-paid
+      }));
+
+      const { error: paymentError } = await serviceClient
+        .from("iuran_payments")
+        .upsert(paymentRows, {
+          onConflict: "tenant_id,resident_id,category_id,period_start",
+        });
 
       if (paymentError) {
-        console.error("Failed to record payment:", paymentError);
+        console.error("Failed to record payments:", paymentError);
       } else {
-        console.log(`Payment recorded for order ${order_id}`);
+        console.log(`Settled ${paymentRows.length} payment(s) for order ${order_id}`);
       }
     }
 

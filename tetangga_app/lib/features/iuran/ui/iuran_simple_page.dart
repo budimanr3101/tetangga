@@ -68,9 +68,20 @@ class _StatusBayarTab extends StatefulWidget {
 }
 
 class _StatusBayarTabState extends State<_StatusBayarTab> {
+  /// Months that have at least one paid bill, per year.
   Map<int, Set<int>> _paidMonths = {};
+
+  /// Months that have at least one issued bill, per year.
   Map<int, Set<int>> _issuedMonths = {};
-  Map<String, Map<String, dynamic>> _issuedBillByMonth = {};
+
+  /// All issued bills per month key ("YYYY-MM"). A month can have multiple
+  /// bills (e.g., IPL + Listrik + Air PAM published together for October).
+  Map<String, List<Map<String, dynamic>>> _issuedBillsByMonth = {};
+
+  /// All paid bills (with their category) per month key. Used to determine
+  /// which specific bills in a month are already settled vs still open.
+  Map<String, Set<String>> _paidCategoriesByMonth = {};
+
   bool _isLoading = true;
   int? _expandedYear;
   int _monthlyAmount = 0;
@@ -99,7 +110,7 @@ class _StatusBayarTabState extends State<_StatusBayarTab> {
           .select('period_start, category_id, iuran_categories(id, name, amount)')
           .eq('resident_id', userId);
 
-      // Load monthly amount from active category
+      // Load monthly amount from active category (used as fallback display only)
       final profile = await client.from('profiles').select('tenant_id').eq('id', userId).single();
       final categories = await client.from('iuran_categories').select('amount').eq('tenant_id', profile['tenant_id']).eq('is_active', true).limit(1);
       if ((categories as List).isNotEmpty) {
@@ -108,35 +119,70 @@ class _StatusBayarTabState extends State<_StatusBayarTab> {
 
       final payments = List<Map<String, dynamic>>.from(response);
       final paidMonths = <int, Set<int>>{};
+      final paidCategoriesByMonth = <String, Set<String>>{};
+
       for (final p in payments) {
         final date = DateTime.parse(p['period_start'] as String);
+        final categoryId = p['category_id'] as String?;
+        final monthKey = _monthKey(date.year, date.month);
+
         paidMonths.putIfAbsent(date.year, () => {});
         paidMonths[date.year]!.add(date.month);
+
+        if (categoryId != null) {
+          paidCategoriesByMonth.putIfAbsent(monthKey, () => {});
+          paidCategoriesByMonth[monthKey]!.add(categoryId);
+        }
       }
 
+      // Load all billing periods (issued bills) for this tenant
       final periods = await client
           .from('iuran_billing_periods')
           .select('period_start, category_id, iuran_categories(id, name, amount)')
           .eq('tenant_id', profile['tenant_id']);
 
       final issuedMonths = <int, Set<int>>{};
-      final issuedBillByMonth = <String, Map<String, dynamic>>{};
+      final issuedBillsByMonth = <String, List<Map<String, dynamic>>>{};
 
       for (final period in List<Map<String, dynamic>>.from(periods)) {
         final date = DateTime.parse(period['period_start'] as String);
+        final monthKey = _monthKey(date.year, date.month);
+
         issuedMonths.putIfAbsent(date.year, () => {});
         issuedMonths[date.year]!.add(date.month);
-        issuedBillByMonth[_monthKey(date.year, date.month)] = period;
+
+        issuedBillsByMonth.putIfAbsent(monthKey, () => []);
+        issuedBillsByMonth[monthKey]!.add(period);
       }
 
+      // Treat any payment as also an "issued" month — for legacy data where a
+      // payment exists without a corresponding billing_periods row.
       for (final payment in payments) {
         final date = DateTime.parse(payment['period_start'] as String);
+        final monthKey = _monthKey(date.year, date.month);
+
         issuedMonths.putIfAbsent(date.year, () => {});
         issuedMonths[date.year]!.add(date.month);
-        issuedBillByMonth.putIfAbsent(_monthKey(date.year, date.month), () => payment);
+
+        // Only synthesize an entry if no real billing period was loaded for this month/category.
+        final existing = issuedBillsByMonth[monthKey] ?? [];
+        final paymentCatId = payment['category_id'] as String?;
+        final alreadyHasCategory = existing.any((b) => b['category_id'] == paymentCatId);
+        if (!alreadyHasCategory) {
+          issuedBillsByMonth.putIfAbsent(monthKey, () => []);
+          issuedBillsByMonth[monthKey]!.add(payment);
+        }
       }
 
-      if (mounted) setState(() { _paidMonths = paidMonths; _issuedMonths = issuedMonths; _issuedBillByMonth = issuedBillByMonth; _isLoading = false; });
+      if (mounted) {
+        setState(() {
+          _paidMonths = paidMonths;
+          _issuedMonths = issuedMonths;
+          _issuedBillsByMonth = issuedBillsByMonth;
+          _paidCategoriesByMonth = paidCategoriesByMonth;
+          _isLoading = false;
+        });
+      }
     } catch (e) {
       if (mounted) setState(() => _isLoading = false);
     }
@@ -326,11 +372,15 @@ class _StatusBayarTabState extends State<_StatusBayarTab> {
         final month = i + 1;
         final isPaid = paidSet.contains(month);
         final isIssued = issuedSet.contains(month);
-        final isFuture = isCurrentYear && month > currentMonth;
+        // A month is "locked" (not interactable) only when it has NO bill issued
+        // AND it's a future month within the current year. Once a bill is
+        // issued for that month — even if it's a future month — the resident
+        // should be able to see and pay it (admins often publish in advance).
+        final isFuture = isCurrentYear && month > currentMonth && !isIssued;
         final isCurrent = isCurrentYear && month == currentMonth && isIssued && !isPaid;
 
         return GestureDetector(
-          onTap: (isIssued && !isPaid && !isFuture) ? () => _handleMonthTap(year, month) : null,
+          onTap: (isIssued && !isPaid) ? () => _handleMonthTap(year, month) : null,
           child: Container(
             decoration: BoxDecoration(
               color: isPaid
@@ -439,35 +489,281 @@ class _StatusBayarTabState extends State<_StatusBayarTab> {
   }
 
   Future<void> _openPayment(int year, int month) async {
-    final client = Supabase.instance.client;
-    final userId = client.auth.currentUser!.id;
-    final profile = await client.from('profiles').select('tenant_id').eq('id', userId).single();
-    final issuedBill = _issuedBillByMonth[_monthKey(year, month)];
-    final issuedCategory = issuedBill?['iuran_categories'];
-    final categories = issuedCategory != null ? [issuedCategory] : await client.from('iuran_categories').select('id, name, amount').eq('tenant_id', profile['tenant_id']).eq('is_active', true).limit(1);
+    final monthKey = _monthKey(year, month);
+    final allBills = _issuedBillsByMonth[monthKey] ?? [];
+    final paidCatSet = _paidCategoriesByMonth[monthKey] ?? <String>{};
 
-    if (categories.isEmpty) {
+    // Filter bills that are still open (not yet paid)
+    final openBills = allBills.where((bill) {
+      final catId = bill['category_id'] as String?;
+      return catId != null && !paidCatSet.contains(catId);
+    }).toList();
+
+    if (openBills.isEmpty) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Belum ada kategori iuran aktif'), behavior: SnackBarBehavior.floating),
+          const SnackBar(content: Text('Tidak ada tagihan terbuka untuk bulan ini'), behavior: SnackBarBehavior.floating),
         );
       }
       return;
     }
 
-    final category = categories[0];
-    final categoryId = category['id'] as String;
-    final categoryName = category['name'] as String;
-    final amount = category['amount'] as int;
+    // If only one bill is open, skip the selector and go straight to payment.
+    if (openBills.length == 1) {
+      await _payBills(year, month, openBills);
+      return;
+    }
 
+    // Multi-bill: show a selection bottom sheet.
+    final selectedBills = await _showBillSelectionSheet(year, month, openBills);
+    if (selectedBills == null || selectedBills.isEmpty) return;
+
+    await _payBills(year, month, selectedBills);
+  }
+
+  /// Bottom sheet that lists all open bills for a given month and lets the
+  /// resident pick one or more to pay together. Returns the selected bills,
+  /// or null if user cancels.
+  Future<List<Map<String, dynamic>>?> _showBillSelectionSheet(
+    int year,
+    int month,
+    List<Map<String, dynamic>> openBills,
+  ) async {
+    final monthName = const ['', 'Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'][month];
+
+    return showModalBottomSheet<List<Map<String, dynamic>>>(
+      context: context,
+      backgroundColor: AppColors.surface,
+      isScrollControlled: true,
+      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(16))),
+      builder: (ctx) {
+        // Use a Set to track selected bill keys (categoryId is the natural id).
+        final selectedIds = <String>{};
+        return StatefulBuilder(
+          builder: (ctx, setSheetState) {
+            int totalSelected = 0;
+            for (final bill in openBills) {
+              final cat = bill['iuran_categories'] as Map<String, dynamic>?;
+              final catId = bill['category_id'] as String?;
+              if (catId != null && selectedIds.contains(catId)) {
+                totalSelected += (cat?['amount'] as int?) ?? 0;
+              }
+            }
+
+            return SafeArea(
+              child: Padding(
+                padding: EdgeInsets.only(
+                  bottom: MediaQuery.of(ctx).viewInsets.bottom,
+                ),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    const SizedBox(height: 12),
+                    Container(
+                      width: 36,
+                      height: 4,
+                      decoration: BoxDecoration(color: AppColors.border, borderRadius: BorderRadius.circular(2)),
+                    ),
+                    const SizedBox(height: 16),
+                    Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 20),
+                      child: Row(
+                        children: [
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  'Tagihan $monthName $year',
+                                  style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700, color: AppColors.textPrimary),
+                                ),
+                                const SizedBox(height: 2),
+                                Text(
+                                  'Pilih tagihan yang ingin dibayar',
+                                  style: TextStyle(fontSize: 13, color: AppColors.textSecondary),
+                                ),
+                              ],
+                            ),
+                          ),
+                          TextButton(
+                            onPressed: () {
+                              setSheetState(() {
+                                if (selectedIds.length == openBills.length) {
+                                  selectedIds.clear();
+                                } else {
+                                  selectedIds.clear();
+                                  for (final b in openBills) {
+                                    final id = b['category_id'] as String?;
+                                    if (id != null) selectedIds.add(id);
+                                  }
+                                }
+                              });
+                            },
+                            child: Text(
+                              selectedIds.length == openBills.length ? 'Batal Semua' : 'Pilih Semua',
+                              style: const TextStyle(fontSize: 13, color: AppColors.primary, fontWeight: FontWeight.w600),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+                    // Bills list
+                    Flexible(
+                      child: ListView.builder(
+                        shrinkWrap: true,
+                        padding: const EdgeInsets.symmetric(horizontal: 16),
+                        itemCount: openBills.length,
+                        itemBuilder: (_, i) {
+                          final bill = openBills[i];
+                          final cat = bill['iuran_categories'] as Map<String, dynamic>?;
+                          final catId = bill['category_id'] as String?;
+                          final catName = cat?['name'] as String? ?? '-';
+                          final amount = (cat?['amount'] as int?) ?? 0;
+                          final isSelected = catId != null && selectedIds.contains(catId);
+
+                          return Padding(
+                            padding: const EdgeInsets.only(bottom: 8),
+                            child: InkWell(
+                              borderRadius: BorderRadius.circular(12),
+                              onTap: () {
+                                if (catId == null) return;
+                                setSheetState(() {
+                                  if (isSelected) {
+                                    selectedIds.remove(catId);
+                                  } else {
+                                    selectedIds.add(catId);
+                                  }
+                                });
+                              },
+                              child: Container(
+                                padding: const EdgeInsets.all(14),
+                                decoration: BoxDecoration(
+                                  color: isSelected ? AppColors.primary.withValues(alpha: 0.06) : AppColors.surface,
+                                  borderRadius: BorderRadius.circular(12),
+                                  border: Border.all(
+                                    color: isSelected ? AppColors.primary : AppColors.border,
+                                    width: isSelected ? 1.5 : 1,
+                                  ),
+                                ),
+                                child: Row(
+                                  children: [
+                                    Icon(
+                                      isSelected ? Icons.check_box : Icons.check_box_outline_blank,
+                                      color: isSelected ? AppColors.primary : AppColors.textTertiary,
+                                      size: 22,
+                                    ),
+                                    const SizedBox(width: 12),
+                                    Expanded(
+                                      child: Text(
+                                        catName,
+                                        style: TextStyle(
+                                          fontSize: 15,
+                                          fontWeight: FontWeight.w600,
+                                          color: isSelected ? AppColors.textPrimary : AppColors.textPrimary,
+                                        ),
+                                      ),
+                                    ),
+                                    Text(
+                                      'Rp ${amount.toString().replaceAllMapped(RegExp(r'(\d)(?=(\d{3})+(?!\d))'), (m) => '${m[1]}.')}',
+                                      style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: AppColors.textPrimary),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ),
+                          );
+                        },
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+                    // Total + pay button
+                    Container(
+                      padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
+                      decoration: BoxDecoration(
+                        color: AppColors.surface,
+                        border: Border(top: BorderSide(color: AppColors.border)),
+                      ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          Row(
+                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                            children: [
+                              Text(
+                                '${selectedIds.length} dari ${openBills.length} tagihan',
+                                style: const TextStyle(fontSize: 13, color: AppColors.textSecondary),
+                              ),
+                              Text(
+                                'Rp ${totalSelected.toString().replaceAllMapped(RegExp(r'(\d)(?=(\d{3})+(?!\d))'), (m) => '${m[1]}.')}',
+                                style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800, color: AppColors.textPrimary),
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: 12),
+                          FilledButton(
+                            onPressed: selectedIds.isEmpty
+                                ? null
+                                : () {
+                                    final picked = openBills.where((b) {
+                                      final id = b['category_id'] as String?;
+                                      return id != null && selectedIds.contains(id);
+                                    }).toList();
+                                    Navigator.of(ctx).pop(picked);
+                                  },
+                            style: FilledButton.styleFrom(
+                              backgroundColor: AppColors.primary,
+                              padding: const EdgeInsets.symmetric(vertical: 14),
+                              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                            ),
+                            child: Text(
+                              selectedIds.isEmpty ? 'Pilih tagihan dulu' : 'Bayar ${selectedIds.length} Tagihan',
+                              style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            );
+          },
+        );
+      },
+    );
+  }
+
+  /// Open the payment flow for one or more selected bills as ONE Midtrans
+  /// transaction. The payment gateway gets a single invoice with multiple
+  /// line items, so the resident pays only one Midtrans fee — and the
+  /// admin doesn't see "fee per bill" stack up at scale.
+  Future<void> _payBills(int year, int month, List<Map<String, dynamic>> bills) async {
     if (!mounted) return;
 
+    // Convert raw bill maps into PaymentBill view models for the payment page.
+    final paymentBills = <PaymentBill>[];
+    for (final bill in bills) {
+      final cat = bill['iuran_categories'] as Map<String, dynamic>?;
+      final catId = bill['category_id'] as String?;
+      if (cat == null || catId == null) continue;
+
+      final categoryName = cat['name'] as String? ?? '-';
+      final amount = (cat['amount'] as int?) ?? 0;
+      paymentBills.add(PaymentBill(
+        categoryId: catId,
+        categoryName: categoryName,
+        amount: amount,
+      ));
+    }
+
+    if (paymentBills.isEmpty) return;
+
+    if (!mounted) return;
     final result = await Navigator.of(context).push<bool>(
       MaterialPageRoute(
         builder: (_) => PaymentWebViewPage(
-          categoryId: categoryId,
-          categoryName: categoryName,
-          amount: amount,
+          bills: paymentBills,
           year: year,
           month: month,
         ),
