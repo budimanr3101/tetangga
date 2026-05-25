@@ -21,10 +21,10 @@ interface PublishedBill {
   total_amount: number;
 }
 
-/** Bills grouped by month for the accordion view */
+/** Bills grouped by month for the accordion view. */
 interface MonthGroup {
   label: string; // "Juni 2026"
-  periodStart: string; // "2026-06-01" for querying
+  periodStart: string; // "2026-06-01" for querying payments
   bills: PublishedBill[];
   totalAmount: number;
   totalPaid: number;
@@ -45,7 +45,10 @@ interface PaymentRecord {
   payment_date: string;
 }
 
-const MONTHS = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
+const MONTHS = [
+  'Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni',
+  'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember',
+];
 
 export default function PublishBillPage() {
   const tenantId = useTenantId();
@@ -55,8 +58,8 @@ export default function PublishBillPage() {
   const [publishing, setPublishing] = useState(false);
   const [message, setMessage] = useState('');
 
-  // Form — multi-select categories
-  const [selectedCategories, setSelectedCategories] = useState<string[]>([]);
+  // Form state
+  const [selectedCategoryIds, setSelectedCategoryIds] = useState<string[]>([]);
   const [periodMonth, setPeriodMonth] = useState(new Date().getMonth() + 1);
   const [periodYear, setPeriodYear] = useState(new Date().getFullYear());
 
@@ -89,24 +92,24 @@ export default function PublishBillPage() {
   }
 
   function toggleCategory(id: string) {
-    setSelectedCategories(prev =>
-      prev.includes(id) ? prev.filter(c => c !== id) : [...prev, id]
+    setSelectedCategoryIds(prev =>
+      prev.includes(id) ? prev.filter(c => c !== id) : [...prev, id],
     );
   }
 
   function selectAllCategories() {
-    if (selectedCategories.length === categories.length) {
-      setSelectedCategories([]);
+    if (selectedCategoryIds.length === categories.length) {
+      setSelectedCategoryIds([]);
     } else {
-      setSelectedCategories(categories.map(c => c.id));
+      setSelectedCategoryIds(categories.map(c => c.id));
     }
   }
 
-  // Group published bills by month (period field = "YYYY-MM")
+  // Group published bills by YYYY-MM so all categories in the same month
+  // appear under one collapsible section.
   const monthGroups: MonthGroup[] = (() => {
     const map = new Map<string, PublishedBill[]>();
     for (const bill of published) {
-      // Group by period (YYYY-MM) so all categories in same month are together
       const key = bill.period || bill.period_start?.substring(0, 7) || 'unknown';
       const existing = map.get(key) ?? [];
       existing.push(bill);
@@ -115,7 +118,6 @@ export default function PublishBillPage() {
 
     return Array.from(map.entries())
       .map(([period, bills]) => {
-        // Parse period label from "YYYY-MM"
         let label = period;
         const match = period.match(/^(\d{4})-(\d{2})/);
         if (match) {
@@ -123,13 +125,10 @@ export default function PublishBillPage() {
           const m = parseInt(match[2]);
           label = `${MONTHS[m - 1]} ${y}`;
         }
-
-        // Use the first day of the month as periodStart for querying payments
         const periodStart = `${period}-01`;
         const totalAmount = bills.reduce((s, b) => s + b.total_amount, 0);
         const totalPaid = bills.reduce((s, b) => s + b.paid_count, 0);
         const totalResidents = bills[0]?.total_residents ?? 0;
-
         return { label, periodStart, bills, totalAmount, totalPaid, totalResidents };
       })
       .sort((a, b) => b.periodStart.localeCompare(a.periodStart)); // newest first
@@ -149,8 +148,6 @@ export default function PublishBillPage() {
     if (!tenantId) { setLoadingDetail(false); return; }
 
     const supabase = createClient();
-
-    // Load all active residents + payments for this period
     const [{ data: residents }, { data: payments }] = await Promise.all([
       supabase
         .from('profiles')
@@ -171,7 +168,7 @@ export default function PublishBillPage() {
   }
 
   async function handlePublish() {
-    if (selectedCategories.length === 0 || !tenantId) return;
+    if (selectedCategoryIds.length === 0 || !tenantId) return;
     setPublishing(true);
     setMessage('');
 
@@ -181,13 +178,13 @@ export default function PublishBillPage() {
 
     const periodStart = `${periodYear}-${String(periodMonth).padStart(2, '0')}-01`;
     const periodEnd = new Date(periodYear, periodMonth, 0).toISOString().split('T')[0];
-    // Due date = end of the month (residents should pay by then)
-    const dueDate = periodEnd;
+    const dueDate = periodEnd; // residents should pay by end of the month
 
     // "Terbitkan Tagihan" creates billing period records — NOT payment records.
-    // Payment records are only created when admin explicitly records a payment
-    // via "Catat Pembayaran" or "Tracker → Tandai Lunas".
-    const billingPeriods = selectedCategories.map(catId => ({
+    // Payment records are only created when admin records a payment via
+    // "Catat Pembayaran" / "Tracker → Tandai Lunas", or when a resident
+    // pays online via Midtrans (settled in the webhook).
+    const billingPeriods = selectedCategoryIds.map(catId => ({
       tenant_id: tenantId,
       category_id: catId,
       period_start: periodStart,
@@ -195,7 +192,6 @@ export default function PublishBillPage() {
       due_date: dueDate,
     }));
 
-    // Upsert to iuran_billing_periods (ignore if already exists for this period)
     const { error } = await supabase
       .from('iuran_billing_periods')
       .upsert(billingPeriods, {
@@ -203,7 +199,7 @@ export default function PublishBillPage() {
         ignoreDuplicates: true,
       });
 
-    const selectedNames = selectedCategories
+    const selectedNames = selectedCategoryIds
       .map(id => categories.find(c => c.id === id)?.name)
       .filter(Boolean)
       .join(', ');
@@ -211,7 +207,7 @@ export default function PublishBillPage() {
     if (error) {
       const msg = error.message || '';
       if (msg.includes('duplicate') || msg.includes('unique')) {
-        setMessage(`Tagihan sudah pernah diterbitkan untuk periode ini.`);
+        setMessage('Tagihan sudah pernah diterbitkan untuk periode ini.');
       } else {
         setMessage(`Gagal: ${msg || 'Terjadi kesalahan'}`);
       }
@@ -219,20 +215,18 @@ export default function PublishBillPage() {
       setMessage(
         `Berhasil menerbitkan tagihan ${selectedNames} ` +
         `periode ${MONTHS[periodMonth - 1]} ${periodYear}. ` +
-        `Warga akan melihat tagihan ini di app. Pembayaran dicatat terpisah.`
+        `Warga akan melihat tagihan ini di app. Pembayaran dicatat terpisah.`,
       );
-      setSelectedCategories([]);
+      setSelectedCategoryIds([]);
     }
 
     setPublishing(false);
     load();
   }
 
-  // Compute total for preview
-  const selectedTotal = selectedCategories.reduce((sum, id) => {
-    const cat = categories.find(c => c.id === id);
-    return sum + (cat?.amount ?? 0);
-  }, 0);
+  // Derived from selected IDs (computed every render — single source of truth is `selectedCategoryIds`).
+  const selectedCategories = categories.filter(c => selectedCategoryIds.includes(c.id));
+  const selectedTotal = selectedCategories.reduce((sum, c) => sum + c.amount, 0);
 
   if (loading) {
     return (
@@ -247,7 +241,9 @@ export default function PublishBillPage() {
     <div>
       <div className="mb-6">
         <h1 className="text-xl font-bold text-slate-900">Terbitkan Tagihan</h1>
-        <p className="text-sm text-slate-500 mt-1">Broadcast tagihan iuran ke semua warga aktif. Bisa pilih lebih dari 1 kategori untuk diterbitkan bersamaan.</p>
+        <p className="text-sm text-slate-500 mt-1">
+          Broadcast tagihan iuran ke semua warga aktif. Bisa pilih lebih dari 1 kategori untuk diterbitkan bersamaan.
+        </p>
       </div>
 
       {/* Publish form */}
@@ -262,29 +258,29 @@ export default function PublishBillPage() {
             <div>
               <div className="flex items-center justify-between mb-2">
                 <label className="text-sm font-medium text-slate-700">
-                  Kategori Iuran ({selectedCategories.length}/{categories.length} dipilih)
+                  Kategori Iuran ({selectedCategoryIds.length}/{categories.length} dipilih)
                 </label>
                 <button
                   type="button"
                   onClick={selectAllCategories}
                   className="text-xs text-teal-600 hover:text-teal-700 font-medium cursor-pointer"
                 >
-                  {selectedCategories.length === categories.length ? 'Batal Semua' : 'Pilih Semua'}
+                  {selectedCategoryIds.length === categories.length ? 'Batal Semua' : 'Pilih Semua'}
                 </button>
               </div>
               <div className="border border-slate-200 rounded-lg divide-y divide-slate-100 max-h-56 overflow-y-auto">
                 {categories.map(c => {
-                  const isSelected = selectedCategories.includes(c.id);
+                  const checked = selectedCategoryIds.includes(c.id);
                   return (
                     <label
                       key={c.id}
                       className={`flex items-center gap-3 px-4 py-3 cursor-pointer transition-colors ${
-                        isSelected ? 'bg-teal-50/60' : 'hover:bg-slate-50'
+                        checked ? 'bg-teal-50/60' : 'hover:bg-slate-50'
                       }`}
                     >
                       <input
                         type="checkbox"
-                        checked={isSelected}
+                        checked={checked}
                         onChange={() => toggleCategory(c.id)}
                         className="w-4 h-4 text-teal-600 rounded border-slate-300 focus:ring-teal-500/20"
                       />
@@ -311,7 +307,7 @@ export default function PublishBillPage() {
                   className="w-full px-3 py-2.5 border border-slate-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-teal-500/20 focus:border-teal-500 cursor-pointer"
                 >
                   {MONTHS.map((m, i) => (
-                    <option key={i} value={i + 1}>{m}</option>
+                    <option key={m} value={i + 1}>{m}</option>
                   ))}
                 </select>
               </div>
@@ -336,16 +332,12 @@ export default function PublishBillPage() {
                   Ringkasan tagihan untuk {MONTHS[periodMonth - 1]} {periodYear}:
                 </p>
                 <ul className="space-y-1">
-                  {selectedCategories.map(id => {
-                    const cat = categories.find(c => c.id === id);
-                    if (!cat) return null;
-                    return (
-                      <li key={id} className="flex items-center justify-between text-sm text-teal-700">
-                        <span>{cat.name}</span>
-                        <span className="font-semibold tabular-nums">Rp {cat.amount.toLocaleString('id-ID')}</span>
-                      </li>
-                    );
-                  })}
+                  {selectedCategories.map(cat => (
+                    <li key={cat.id} className="flex items-center justify-between text-sm text-teal-700">
+                      <span>{cat.name}</span>
+                      <span className="font-semibold tabular-nums">Rp {cat.amount.toLocaleString('id-ID')}</span>
+                    </li>
+                  ))}
                 </ul>
                 {selectedCategories.length > 1 && (
                   <div className="pt-2 border-t border-teal-200 flex items-center justify-between text-sm font-bold text-teal-900">
@@ -365,13 +357,12 @@ export default function PublishBillPage() {
 
             <button
               onClick={handlePublish}
-              disabled={selectedCategories.length === 0 || publishing}
+              disabled={selectedCategoryIds.length === 0 || publishing}
               className="px-6 py-2.5 bg-teal-500 text-white text-sm font-medium rounded-lg hover:bg-teal-600 disabled:opacity-40 disabled:cursor-not-allowed transition-colors cursor-pointer"
             >
               {publishing
                 ? 'Menerbitkan...'
-                : `Terbitkan ${selectedCategories.length} Tagihan`
-              }
+                : `Terbitkan ${selectedCategoryIds.length} Tagihan`}
             </button>
           </>
         )}
@@ -460,7 +451,7 @@ export default function PublishBillPage() {
                                     <td className="py-2 pr-2 text-slate-500">{r.unit_label}</td>
                                     {group.bills.map(bill => {
                                       const paid = monthPayments.some(
-                                        p => p.resident_id === r.id && p.category_id === bill.category_id
+                                        p => p.resident_id === r.id && p.category_id === bill.category_id,
                                       );
                                       return (
                                         <td key={bill.category_id} className="text-center py-2 px-1">
