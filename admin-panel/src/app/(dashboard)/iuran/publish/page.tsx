@@ -71,6 +71,24 @@ export default function PublishBillPage() {
 
   useEffect(() => { if (tenantId) load(); }, [tenantId]);
 
+  const selectedPeriodStart = `${periodYear}-${String(periodMonth).padStart(2, '0')}-01`;
+  const selectedPeriodKey = selectedPeriodStart.substring(0, 7);
+  const selectedPeriodEnd = (() => {
+    const lastDay = new Date(periodYear, periodMonth, 0).getDate();
+    return `${selectedPeriodKey}-${String(lastDay).padStart(2, '0')}`;
+  })();
+  const publishedCategoryIdsForPeriod = new Set(
+    published
+      .filter(bill => bill.period_start === selectedPeriodStart || bill.period === selectedPeriodKey)
+      .map(bill => bill.category_id),
+  );
+  const publishedCategoryKey = Array.from(publishedCategoryIdsForPeriod).sort().join('|');
+  const availableCategories = categories.filter(c => !publishedCategoryIdsForPeriod.has(c.id));
+
+  useEffect(() => {
+    setSelectedCategoryIds(prev => prev.filter(id => !publishedCategoryIdsForPeriod.has(id)));
+  }, [publishedCategoryKey]);
+
   async function load() {
     if (!tenantId) return;
     const supabase = createClient();
@@ -92,16 +110,20 @@ export default function PublishBillPage() {
   }
 
   function toggleCategory(id: string) {
+    if (publishedCategoryIdsForPeriod.has(id)) return;
+
     setSelectedCategoryIds(prev =>
       prev.includes(id) ? prev.filter(c => c !== id) : [...prev, id],
     );
   }
 
   function selectAllCategories() {
-    if (selectedCategoryIds.length === categories.length) {
+    if (availableCategories.length === 0) return;
+
+    if (selectedCategoryIds.length === availableCategories.length) {
       setSelectedCategoryIds([]);
     } else {
-      setSelectedCategoryIds(categories.map(c => c.id));
+      setSelectedCategoryIds(availableCategories.map(c => c.id));
     }
   }
 
@@ -176,15 +198,44 @@ export default function PublishBillPage() {
     const { data: { user } } = await supabase.auth.getUser();
     if (!user) { setPublishing(false); return; }
 
-    const periodStart = `${periodYear}-${String(periodMonth).padStart(2, '0')}-01`;
-    const periodEnd = new Date(periodYear, periodMonth, 0).toISOString().split('T')[0];
+    const periodStart = selectedPeriodStart;
+    const periodEnd = selectedPeriodEnd;
     const dueDate = periodEnd; // residents should pay by end of the month
+
+    const { data: existingPeriods, error: existingError } = await supabase
+      .from('iuran_billing_periods')
+      .select('category_id')
+      .eq('tenant_id', tenantId)
+      .eq('period_start', periodStart)
+      .in('category_id', selectedCategoryIds);
+
+    if (existingError) {
+      setMessage(`Gagal: ${existingError.message || 'Tidak bisa mengecek tagihan existing'}`);
+      setPublishing(false);
+      return;
+    }
+
+    const existingCategoryIds = new Set((existingPeriods ?? []).map(period => period.category_id as string));
+    const newCategoryIds = selectedCategoryIds.filter(id => !existingCategoryIds.has(id));
+    const skippedNames = selectedCategoryIds
+      .filter(id => existingCategoryIds.has(id))
+      .map(id => categories.find(c => c.id === id)?.name)
+      .filter(Boolean)
+      .join(', ');
+
+    if (newCategoryIds.length === 0) {
+      setMessage(`Semua kategori yang dipilih sudah pernah diterbitkan untuk ${MONTHS[periodMonth - 1]} ${periodYear}.`);
+      setSelectedCategoryIds([]);
+      setPublishing(false);
+      load();
+      return;
+    }
 
     // "Terbitkan Tagihan" creates billing period records — NOT payment records.
     // Payment records are only created when admin records a payment via
     // "Catat Pembayaran" / "Tracker → Tandai Lunas", or when a resident
     // pays online via Midtrans (settled in the webhook).
-    const billingPeriods = selectedCategoryIds.map(catId => ({
+    const billingPeriods = newCategoryIds.map(catId => ({
       tenant_id: tenantId,
       category_id: catId,
       period_start: periodStart,
@@ -194,12 +245,9 @@ export default function PublishBillPage() {
 
     const { error } = await supabase
       .from('iuran_billing_periods')
-      .upsert(billingPeriods, {
-        onConflict: 'tenant_id,category_id,period_start',
-        ignoreDuplicates: true,
-      });
+      .insert(billingPeriods);
 
-    const selectedNames = selectedCategoryIds
+    const selectedNames = newCategoryIds
       .map(id => categories.find(c => c.id === id)?.name)
       .filter(Boolean)
       .join(', ');
@@ -212,11 +260,14 @@ export default function PublishBillPage() {
         setMessage(`Gagal: ${msg || 'Terjadi kesalahan'}`);
       }
     } else {
-      setMessage(
+      const successMessage =
         `Berhasil menerbitkan tagihan ${selectedNames} ` +
         `periode ${MONTHS[periodMonth - 1]} ${periodYear}. ` +
-        `Warga akan melihat tagihan ini di app. Pembayaran dicatat terpisah.`,
-      );
+        `Warga akan melihat tagihan ini di app. Pembayaran dicatat terpisah.`;
+
+      setMessage(skippedNames
+        ? `${successMessage} ${skippedNames} sudah pernah diterbitkan dan dilewati.`
+        : successMessage);
       setSelectedCategoryIds([]);
     }
 
@@ -263,30 +314,46 @@ export default function PublishBillPage() {
                 <button
                   type="button"
                   onClick={selectAllCategories}
-                  className="text-xs text-teal-600 hover:text-teal-700 font-medium cursor-pointer"
+                  disabled={availableCategories.length === 0}
+                  className="text-xs text-teal-600 hover:text-teal-700 font-medium cursor-pointer disabled:text-slate-300 disabled:cursor-not-allowed"
                 >
-                  {selectedCategoryIds.length === categories.length ? 'Batal Semua' : 'Pilih Semua'}
+                  {availableCategories.length > 0 && selectedCategoryIds.length === availableCategories.length ? 'Batal Semua' : 'Pilih Semua'}
                 </button>
               </div>
+              {availableCategories.length === 0 && (
+                <p className="mb-2 text-xs text-amber-600">
+                  Semua kategori sudah diterbitkan untuk {MONTHS[periodMonth - 1]} {periodYear}.
+                </p>
+              )}
               <div className="border border-slate-200 rounded-lg divide-y divide-slate-100 max-h-56 overflow-y-auto">
                 {categories.map(c => {
                   const checked = selectedCategoryIds.includes(c.id);
+                  const alreadyPublished = publishedCategoryIdsForPeriod.has(c.id);
+
                   return (
                     <label
                       key={c.id}
-                      className={`flex items-center gap-3 px-4 py-3 cursor-pointer transition-colors ${
-                        checked ? 'bg-teal-50/60' : 'hover:bg-slate-50'
+                      className={`flex items-center gap-3 px-4 py-3 transition-colors ${
+                        alreadyPublished ? 'bg-slate-50 text-slate-400 cursor-not-allowed' : 'cursor-pointer'
+                      } ${
+                        checked ? 'bg-teal-50/60' : alreadyPublished ? '' : 'hover:bg-slate-50'
                       }`}
                     >
                       <input
                         type="checkbox"
                         checked={checked}
+                        disabled={alreadyPublished}
                         onChange={() => toggleCategory(c.id)}
                         className="w-4 h-4 text-teal-600 rounded border-slate-300 focus:ring-teal-500/20"
                       />
                       <div className="flex-1 min-w-0">
-                        <span className="text-sm font-medium text-slate-900">{c.name}</span>
+                        <span className={`text-sm font-medium ${alreadyPublished ? 'text-slate-500' : 'text-slate-900'}`}>{c.name}</span>
                         <span className="text-xs text-slate-400 ml-2">({c.frequency})</span>
+                        {alreadyPublished && (
+                          <span className="ml-2 inline-flex items-center rounded-full bg-slate-200 px-2 py-0.5 text-[10px] font-medium text-slate-600">
+                            Sudah diterbitkan
+                          </span>
+                        )}
                       </div>
                       <span className="text-sm font-semibold text-slate-700 tabular-nums">
                         Rp {c.amount.toLocaleString('id-ID')}
