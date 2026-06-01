@@ -246,7 +246,18 @@ export default function TrackerPage() {
   }, [residents, paidByResidentId, payments, selectedCategory]);
 
   async function markAsPaid(resident: Resident) {
-    if (!tenantId || !selectedCategory || !period) return;
+    if (!tenantId) {
+      setError('Tenant belum dipilih');
+      return;
+    }
+    if (!selectedCategory) {
+      setError('Pilih kategori iuran terlebih dahulu');
+      return;
+    }
+    if (!period) {
+      setError('Periode tidak valid');
+      return;
+    }
     setActingId(resident.id);
     setError('');
     const { data: { user } } = await supabase.auth.getUser();
@@ -281,13 +292,16 @@ export default function TrackerPage() {
       setActingId(null);
       return;
     }
-    // Optimistic refresh — refetch payments for the period.
-    const { data: refreshed } = await supabase
+    // Refetch payments for the period so the row flips to "Lunas".
+    const { data: refreshed, error: refreshErr } = await supabase
       .from('iuran_payments')
       .select('id, resident_id, amount, payment_date, proof_image_url, period_start, period_end')
       .eq('tenant_id', tenantId)
       .eq('category_id', selectedCategory.id)
       .eq('period_start', period.start);
+    if (refreshErr) {
+      setError(`Tersimpan, tapi gagal memuat ulang: ${refreshErr.message}`);
+    }
     setPayments((refreshed as PaymentRow[]) ?? []);
     setActingId(null);
   }

@@ -4,9 +4,9 @@ import { useEffect, useState } from 'react';
 import { createClient } from '@/lib/supabase/client';
 import { useTenantId } from '@/lib/use-tenant';
 import type { Profile, PreRegisteredResident } from '@/types';
-import { MagnifyingGlassIcon, UserPlusIcon, PhoneIcon, KeyIcon, TrashIcon, ChatBubbleLeftIcon } from '@heroicons/react/24/outline';
+import { MagnifyingGlassIcon, UserPlusIcon, PhoneIcon, KeyIcon, TrashIcon, ChatBubbleLeftIcon, ShieldCheckIcon } from '@heroicons/react/24/outline';
 import Link from 'next/link';
-import { approveResident, rejectResident, suspendResident, reactivateResident } from './actions';
+import { approveResident, rejectResident, suspendResident, reactivateResident, assignRole, removeRole } from './actions';
 import { deletePreRegistered, updatePreRegisteredPhone, resetResidentPassword } from './add/actions';
 import { ConfirmDialog } from '@/components/confirm-dialog';
 import { NoTenantSelected } from '@/components/no-tenant-selected';
@@ -15,6 +15,11 @@ type StatusFilter = 'all' | 'active' | 'pending' | 'suspended' | 'unclaimed';
 
 interface ResidentRow extends Profile {
   roles: string[];
+}
+
+interface RoleDefinition {
+  role_name: string;
+  display_name: string;
 }
 
 export default function ResidentsPage() {
@@ -43,6 +48,19 @@ export default function ResidentsPage() {
     newPhone: string;
     type: 'pre_registered' | 'active';
   }>({ open: false, id: '', currentPhone: '', newPhone: '', type: 'pre_registered' });
+
+  // Available role definitions for this tenant
+  const [roleDefs, setRoleDefs] = useState<RoleDefinition[]>([]);
+
+  // Manage-role dialog
+  const [roleDialog, setRoleDialog] = useState<{
+    open: boolean;
+    userId: string;
+    name: string;
+    phone: string;
+    currentRoles: string[];
+  }>({ open: false, userId: '', name: '', phone: '', currentRoles: [] });
+  const [roleSaving, setRoleSaving] = useState(false);
 
   useEffect(() => {
     if (tenantId) loadData();
@@ -88,6 +106,15 @@ export default function ResidentsPage() {
       .order('created_at', { ascending: false });
 
     setPreRegistered(preRegs ?? []);
+
+    // Load available role definitions for this tenant (for the role manager)
+    const { data: defs } = await supabase
+      .from('role_definitions')
+      .select('role_name, display_name')
+      .eq('tenant_id', tenantId)
+      .order('role_name');
+    setRoleDefs((defs as RoleDefinition[]) ?? []);
+
     setLoading(false);
   }
 
@@ -232,6 +259,32 @@ export default function ResidentsPage() {
       alert(err instanceof Error ? err.message : 'Gagal update No HP');
     } finally {
       setDialogLoading(false);
+    }
+  }
+
+  /// Toggle a single role for the user in the role dialog. Assign if not
+  /// present, remove if present. Reloads data after each change so the badge
+  /// and dialog stay in sync.
+  async function toggleUserRole(userId: string, roleName: string, currentlyHas: boolean) {
+    setRoleSaving(true);
+    try {
+      if (currentlyHas) {
+        await removeRole(userId, roleName);
+      } else {
+        await assignRole(userId, roleName);
+      }
+      await loadData();
+      // Refresh the dialog's currentRoles from the freshly loaded data.
+      setRoleDialog(d => {
+        const next = currentlyHas
+          ? d.currentRoles.filter(r => r !== roleName)
+          : [...d.currentRoles, roleName];
+        return { ...d, currentRoles: next };
+      });
+    } catch (err) {
+      alert(err instanceof Error ? err.message : 'Gagal mengubah role');
+    } finally {
+      setRoleSaving(false);
     }
   }
 
@@ -433,6 +486,13 @@ export default function ResidentsPage() {
                             {r.status === 'active' && (
                               <>
                                 <button
+                                  onClick={() => setRoleDialog({ open: true, userId: r.id, name: r.display_name, phone: r.phone, currentRoles: r.roles })}
+                                  title="Ubah Role"
+                                  className="p-1.5 text-text-tertiary hover:text-primary hover:bg-primary/5 rounded transition-colors cursor-pointer"
+                                >
+                                  <ShieldCheckIcon className="w-4 h-4" />
+                                </button>
+                                <button
                                   onClick={() => handleResetPassword(r.id, r.display_name)}
                                   title="Reset Password"
                                   className="p-1.5 text-text-tertiary hover:text-amber-600 hover:bg-amber-50 rounded transition-colors cursor-pointer"
@@ -551,6 +611,88 @@ export default function ResidentsPage() {
                 className="px-4 py-2 text-sm font-medium text-white bg-primary rounded-btn hover:bg-primary-dark disabled:opacity-50 cursor-pointer"
               >
                 {dialogLoading ? 'Menyimpan...' : 'Simpan'}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Manage Role Dialog */}
+      {roleDialog.open && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center">
+          <div className="fixed inset-0 bg-black/30" onClick={() => setRoleDialog(d => ({ ...d, open: false }))} />
+          <div className="relative bg-white rounded-card p-6 shadow-card-elevated w-full max-w-sm mx-4">
+            <h3 className="text-base font-semibold text-text-primary">Ubah Role</h3>
+            <p className="text-sm text-text-secondary mt-1">{roleDialog.name}</p>
+
+            <div className="mt-4 space-y-1.5 max-h-72 overflow-y-auto">
+              {roleDefs.length === 0 ? (
+                <p className="text-sm text-text-tertiary">Belum ada definisi role di tenant ini.</p>
+              ) : (
+                roleDefs.map(def => {
+                  const has = roleDialog.currentRoles.includes(def.role_name);
+                  return (
+                    <button
+                      key={def.role_name}
+                      onClick={() => toggleUserRole(roleDialog.userId, def.role_name, has)}
+                      disabled={roleSaving}
+                      className={`w-full flex items-center justify-between px-3 py-2.5 rounded-btn border text-left transition-colors cursor-pointer disabled:opacity-50 ${
+                        has ? 'border-primary bg-primary/5' : 'border-border hover:bg-surface-variant'
+                      }`}
+                    >
+                      <div>
+                        <p className="text-sm font-medium text-text-primary">{def.display_name}</p>
+                        <p className="text-xs text-text-tertiary">{def.role_name}</p>
+                      </div>
+                      {has ? (
+                        <span className="inline-flex items-center gap-1 text-xs font-medium text-primary">
+                          <ShieldCheckIcon className="w-4 h-4" />
+                          Aktif
+                        </span>
+                      ) : (
+                        <span className="text-xs text-text-tertiary">Tambah</span>
+                      )}
+                    </button>
+                  );
+                })
+              )}
+            </div>
+
+            <p className="text-xs text-text-tertiary mt-3">
+              Klik role untuk menambah atau menghapus. Perubahan langsung tersimpan.
+            </p>
+
+            {/* Admin panel login info — shown when user has admin/super_admin */}
+            {(roleDialog.currentRoles.includes('admin') || roleDialog.currentRoles.includes('super_admin')) && (
+              <div className="mt-4 p-3 bg-blue-50 border border-blue-100 rounded-btn">
+                <p className="text-xs font-semibold text-blue-800 mb-1">Akses Admin Panel</p>
+                <p className="text-xs text-blue-700 leading-relaxed">
+                  Warga ini sekarang bisa login ke admin panel (web) menggunakan:
+                </p>
+                <div className="mt-2 space-y-1 text-xs">
+                  <div className="flex items-center gap-2">
+                    <span className="text-blue-600 w-16 flex-shrink-0">Email</span>
+                    <code className="bg-white px-1.5 py-0.5 rounded border border-blue-100 text-blue-900 select-all">
+                      {roleDialog.phone}@tetangga.app
+                    </code>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <span className="text-blue-600 w-16 flex-shrink-0">Password</span>
+                    <span className="text-blue-700">password yang dipakai di aplikasi mobile</span>
+                  </div>
+                </div>
+                <p className="text-[11px] text-blue-600 mt-2">
+                  Kalau warga belum tahu/lupa password, klik &quot;Reset Password&quot; di kolom Aksi untuk set ulang.
+                </p>
+              </div>
+            )}
+
+            <div className="mt-4 flex justify-end">
+              <button
+                onClick={() => setRoleDialog(d => ({ ...d, open: false }))}
+                className="px-4 py-2 text-sm font-medium text-text-secondary border border-border rounded-btn hover:bg-surface-variant cursor-pointer"
+              >
+                Selesai
               </button>
             </div>
           </div>

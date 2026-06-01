@@ -222,8 +222,20 @@ class _StatusBayarTabState extends State<_StatusBayarTab> {
     }
 
     final currentYear = DateTime.now().year;
-    final paidThisYear = _paidMonths[currentYear]?.length ?? 0;
-    final issuedThisYear = _issuedMonths[currentYear]?.length ?? 0;
+    // Count fully-paid months for the current year (same logic as year card)
+    final issuedSetThisYear = _issuedMonths[currentYear] ?? {};
+    final issuedThisYear = issuedSetThisYear.length;
+    int paidThisYear = 0;
+    for (final month in issuedSetThisYear) {
+      final monthKey = _monthKey(currentYear, month);
+      final issuedBills = _issuedBillsByMonth[monthKey] ?? [];
+      final paidCats = _paidCategoriesByMonth[monthKey] ?? <String>{};
+      final allPaid = issuedBills.isNotEmpty && issuedBills.every((bill) {
+        final catId = bill['category_id'] as String?;
+        return catId != null && paidCats.contains(catId);
+      });
+      if (allPaid) paidThisYear++;
+    }
     final unpaidThisYear = issuedThisYear - paidThisYear;
 
     return RefreshIndicator(
@@ -302,8 +314,22 @@ class _StatusBayarTabState extends State<_StatusBayarTab> {
   }
 
   Widget _buildYearCard(int year) {
-    final paidCount = _paidMonths[year]?.length ?? 0;
-    final issuedCount = _issuedMonths[year]?.length ?? 0;
+    // Count months that are FULLY paid (all issued bills in that month settled)
+    final issuedSet = _issuedMonths[year] ?? {};
+    final issuedCount = issuedSet.length;
+
+    int paidCount = 0;
+    for (final month in issuedSet) {
+      final monthKey = _monthKey(year, month);
+      final issuedBills = _issuedBillsByMonth[monthKey] ?? [];
+      final paidCats = _paidCategoriesByMonth[monthKey] ?? <String>{};
+      final allPaid = issuedBills.isNotEmpty && issuedBills.every((bill) {
+        final catId = bill['category_id'] as String?;
+        return catId != null && paidCats.contains(catId);
+      });
+      if (allPaid) paidCount++;
+    }
+
     final isExpanded = _expandedYear == year;
     final isFullyPaid = issuedCount > 0 && paidCount >= issuedCount;
 
@@ -370,12 +396,22 @@ class _StatusBayarTabState extends State<_StatusBayarTab> {
       itemCount: 12,
       itemBuilder: (_, i) {
         final month = i + 1;
-        final isPaid = paidSet.contains(month);
         final isIssued = issuedSet.contains(month);
+
+        // A month is "fully paid" only when ALL issued bills for that month
+        // have a corresponding payment record. If 2/3 bills are paid, the
+        // month is NOT fully paid — it should still show as "belum lunas"
+        // and remain tappable so the resident can pay the remaining bill.
+        final monthKey = _monthKey(year, month);
+        final issuedBills = _issuedBillsByMonth[monthKey] ?? [];
+        final paidCats = _paidCategoriesByMonth[monthKey] ?? <String>{};
+        final isPaid = isIssued && issuedBills.isNotEmpty && issuedBills.every((bill) {
+          final catId = bill['category_id'] as String?;
+          return catId != null && paidCats.contains(catId);
+        });
+
         // A month is "locked" (not interactable) only when it has NO bill issued
-        // AND it's a future month within the current year. Once a bill is
-        // issued for that month — even if it's a future month — the resident
-        // should be able to see and pay it (admins often publish in advance).
+        // AND it's a future month within the current year.
         final isFuture = isCurrentYear && month > currentMonth && !isIssued;
         final isCurrent = isCurrentYear && month == currentMonth && isIssued && !isPaid;
 
@@ -414,11 +450,23 @@ class _StatusBayarTabState extends State<_StatusBayarTab> {
                   ),
                 ),
                 const SizedBox(height: 3),
-                Icon(
-                  isPaid ? Icons.check_circle : (!isIssued || isFuture) ? Icons.circle_outlined : Icons.cancel,
-                  size: 16,
-                  color: (!isIssued || isFuture) ? AppColors.textTertiary.withValues(alpha: 0.4) : isPaid ? AppColors.success : AppColors.error,
-                ),
+                if (isIssued && issuedBills.length > 1 && !isPaid && !isFuture) ...[
+                  // Multi-bill month that's partially paid — show "2/3" badge
+                  Text(
+                    '${paidCats.length}/${issuedBills.length}',
+                    style: TextStyle(
+                      fontSize: 11,
+                      fontWeight: FontWeight.w800,
+                      color: paidCats.isNotEmpty ? AppColors.secondary : AppColors.error,
+                    ),
+                  ),
+                ] else ...[
+                  Icon(
+                    isPaid ? Icons.check_circle : (!isIssued || isFuture) ? Icons.circle_outlined : Icons.cancel,
+                    size: 16,
+                    color: (!isIssued || isFuture) ? AppColors.textTertiary.withValues(alpha: 0.4) : isPaid ? AppColors.success : AppColors.error,
+                  ),
+                ],
                 if (isIssued && !isPaid && !isFuture) ...[
                   const SizedBox(height: 2),
                   Text(

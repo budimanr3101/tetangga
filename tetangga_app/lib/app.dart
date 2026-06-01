@@ -18,7 +18,6 @@ import 'package:tetangga_app/core/tenant/tenant_config.dart';
 import 'package:tetangga_app/shell/auth/login_page.dart';
 import 'package:tetangga_app/shell/navigation/app_router.dart';
 import 'package:tetangga_app/shell/theme/app_theme.dart';
-import 'package:tetangga_app/shell/widgets/pattern_background.dart';
 
 /// Production entry point for the Tetangga App.
 ///
@@ -164,17 +163,6 @@ class _TetanggaProductionAppState extends State<TetanggaProductionApp> {
     }
   }
 
-  Future<void> _handleLogout() async {
-    await widget.initializer.authService.signOut();
-    _coreServices?.eventBus.dispose();
-    _coreServices = null;
-    _tenantConfig = null;
-    _router = null;
-    if (mounted) {
-      setState(() => _phase = _AppPhase.unauthenticated);
-    }
-  }
-
   @override
   void dispose() {
     _authSubscription?.cancel();
@@ -202,7 +190,6 @@ class _TetanggaProductionAppState extends State<TetanggaProductionApp> {
           title: 'Tetangga',
           debugShowCheckedModeBanner: false,
           theme: AppTheme.buildDark(),
-          builder: (context, child) => PatternBackground(child: child ?? const SizedBox.shrink()),
           home: BlocProvider.value(
             value: _authBloc,
             child: BlocListener<AuthBloc, AuthState>(
@@ -225,7 +212,6 @@ class _TetanggaProductionAppState extends State<TetanggaProductionApp> {
           title: _tenantConfig?.name ?? 'Tetangga',
           debugShowCheckedModeBanner: false,
           theme: AppTheme.buildDark(branding: _tenantConfig?.branding),
-          builder: (context, child) => PatternBackground(child: child ?? const SizedBox.shrink()),
           routerConfig: _router!,
         );
     }
@@ -243,7 +229,6 @@ class _SplashApp extends StatelessWidget {
     return MaterialApp(
       debugShowCheckedModeBanner: false,
       theme: AppTheme.buildDark(),
-      builder: (context, child) => PatternBackground(child: child ?? const SizedBox.shrink()),
       home: Scaffold(
         body: Center(
           child: Column(

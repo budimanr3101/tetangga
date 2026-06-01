@@ -38,8 +38,20 @@ serve(async (req) => {
     const expectedSignature = hashArray.map(b => b.toString(16).padStart(2, "0")).join("");
 
     if (signature_key && signature_key !== expectedSignature) {
-      console.error("Invalid signature", { expected: expectedSignature, received: signature_key });
-      return new Response(JSON.stringify({ error: "Invalid signature" }), { status: 403 });
+      console.error("Invalid signature — possible server key mismatch or tampered request", {
+        order_id,
+        expected: expectedSignature.substring(0, 20) + "...",
+        received: signature_key.substring(0, 20) + "...",
+        server_key_set: Boolean(MIDTRANS_SERVER_KEY),
+        server_key_prefix: MIDTRANS_SERVER_KEY ? MIDTRANS_SERVER_KEY.substring(0, 10) + "..." : "EMPTY",
+      });
+      // IMPORTANT: Return 200 even on signature failure. Midtrans requires 200
+      // acknowledgment — returning non-200 causes infinite retries + warning emails.
+      // We log the error and skip processing, but don't block Midtrans.
+      return new Response(JSON.stringify({ status: "ok", note: "signature_mismatch" }), {
+        status: 200,
+        headers: { "Content-Type": "application/json" },
+      });
     }
 
     // Map Midtrans status to our status

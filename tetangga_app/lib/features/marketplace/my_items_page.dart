@@ -311,6 +311,7 @@ class _EditItemPageState extends State<_EditItemPage> {
   late final TextEditingController _titleController;
   late final TextEditingController _priceController;
   late final TextEditingController _descController;
+  late final TextEditingController _waController;
   late String _condition;
   late String _category;
   bool _isSubmitting = false;
@@ -341,6 +342,7 @@ class _EditItemPageState extends State<_EditItemPage> {
       text: initialPrice == 0 ? '' : _formatThousands(initialPrice),
     );
     _descController = TextEditingController(text: widget.item['description'] as String? ?? '');
+    _waController = TextEditingController(text: widget.item['whatsapp_number'] as String? ?? '');
     _condition = widget.item['condition'] as String? ?? 'bekas_bagus';
     _category = widget.item['category'] as String? ?? 'lainnya';
     _existingImages = List<String>.from(widget.item['images'] ?? []);
@@ -385,6 +387,7 @@ class _EditItemPageState extends State<_EditItemPage> {
     _titleController.dispose();
     _priceController.dispose();
     _descController.dispose();
+    _waController.dispose();
     super.dispose();
   }
 
@@ -430,6 +433,7 @@ class _EditItemPageState extends State<_EditItemPage> {
         'condition': _condition,
         'category': _category,
         'images': allImageUrls,
+        'whatsapp_number': _waController.text.trim().isNotEmpty ? _waController.text.trim() : null,
         'updated_at': DateTime.now().toIso8601String(),
       }).eq('id', widget.item['id']);
 
@@ -494,6 +498,18 @@ class _EditItemPageState extends State<_EditItemPage> {
                       labelText: 'Deskripsi (opsional)',
                       hintText: 'Kondisi 90%, baru pakai 6 bulan',
                       alignLabelWithHint: true,
+                    ),
+                  ),
+                  const SizedBox(height: 14),
+                  // Nomor WhatsApp
+                  TextField(
+                    controller: _waController,
+                    keyboardType: TextInputType.phone,
+                    style: const TextStyle(color: AppColors.textPrimary),
+                    decoration: const InputDecoration(
+                      labelText: 'Nomor WhatsApp',
+                      hintText: '08123456789',
+                      prefixIcon: Icon(Icons.chat, size: 20),
                     ),
                   ),
                   const SizedBox(height: 20),

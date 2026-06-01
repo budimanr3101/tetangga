@@ -46,10 +46,8 @@ abstract final class AppColors {
 class AppTheme {
   const AppTheme._();
 
-  /// Dark mode color constants (matching the demo).
-  static const _darkBackground = Color(0xFF121212);
+  // Dark mode color constants (matching the demo).
   static const _darkSurface = Color(0xFF1E1E1E);
-  static const _darkSurfaceVariant = Color(0xFF2A2A2A);
   static const _darkCardBorder = Color(0xFF333333);
   static const _darkTextPrimary = Color(0xFFE8E8E8);
   static const _darkTextSecondary = Color(0xFF9E9E9E);
@@ -70,7 +68,10 @@ class AppTheme {
     return ThemeData(
       useMaterial3: true,
       brightness: Brightness.dark,
-      scaffoldBackgroundColor: Colors.transparent,
+      // Solid by default so pushed detail pages are opaque (no transition
+      // ghosting). Main tab root pages opt into transparency to reveal the
+      // shell-level AmbientBackground.
+      scaffoldBackgroundColor: AppColors.background,
       colorScheme: ColorScheme.dark(
         primary: primaryColor,
         secondary: secondaryColor,
@@ -158,223 +159,6 @@ class AppTheme {
   ///
   /// Delegates to [buildDark] since the app uses dark mode.
   static ThemeData build({TenantBranding? branding}) => buildDark(branding: branding);
-
-  static TextTheme _buildTextTheme() {
-    return const TextTheme(
-      headlineLarge: TextStyle(
-        fontSize: 24,
-        fontWeight: FontWeight.w700,
-        color: AppColors.textPrimary,
-        letterSpacing: -0.5,
-      ),
-      headlineMedium: TextStyle(
-        fontSize: 20,
-        fontWeight: FontWeight.w600,
-        color: AppColors.textPrimary,
-        letterSpacing: -0.3,
-      ),
-      headlineSmall: TextStyle(
-        fontSize: 18,
-        fontWeight: FontWeight.w600,
-        color: AppColors.textPrimary,
-      ),
-      bodyLarge: TextStyle(
-        fontSize: 16,
-        fontWeight: FontWeight.w400,
-        color: AppColors.textPrimary,
-        height: 1.5,
-      ),
-      bodyMedium: TextStyle(
-        fontSize: 14,
-        fontWeight: FontWeight.w400,
-        color: AppColors.textSecondary,
-        height: 1.5,
-      ),
-      bodySmall: TextStyle(
-        fontSize: 12,
-        fontWeight: FontWeight.w400,
-        color: AppColors.textSecondary,
-        height: 1.4,
-      ),
-      labelLarge: TextStyle(
-        fontSize: 14,
-        fontWeight: FontWeight.w500,
-        color: AppColors.textSecondary,
-      ),
-      labelMedium: TextStyle(
-        fontSize: 12,
-        fontWeight: FontWeight.w500,
-        color: AppColors.textSecondary,
-      ),
-      labelSmall: TextStyle(
-        fontSize: 11,
-        fontWeight: FontWeight.w500,
-        color: AppColors.textTertiary,
-      ),
-    );
-  }
-
-  static CardThemeData _buildCardTheme() {
-    return CardThemeData(
-      elevation: 0,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(12),
-        side: const BorderSide(color: AppColors.border),
-      ),
-      color: AppColors.surface,
-      margin: EdgeInsets.zero,
-    );
-  }
-
-  static FilledButtonThemeData _buildFilledButtonTheme(Color primaryColor) {
-    return FilledButtonThemeData(
-      style: FilledButton.styleFrom(
-        backgroundColor: primaryColor,
-        foregroundColor: AppColors.textOnColor,
-        minimumSize: const Size(0, 48),
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(8),
-        ),
-        textStyle: const TextStyle(
-          fontSize: 14,
-          fontWeight: FontWeight.w600,
-        ),
-      ),
-    );
-  }
-
-  static OutlinedButtonThemeData _buildOutlinedButtonTheme(Color primaryColor) {
-    return OutlinedButtonThemeData(
-      style: OutlinedButton.styleFrom(
-        foregroundColor: primaryColor,
-        minimumSize: const Size(0, 48),
-        side: BorderSide(color: primaryColor),
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(8),
-        ),
-        textStyle: const TextStyle(
-          fontSize: 14,
-          fontWeight: FontWeight.w600,
-        ),
-      ),
-    );
-  }
-
-  static TextButtonThemeData _buildTextButtonTheme(Color primaryColor) {
-    return TextButtonThemeData(
-      style: TextButton.styleFrom(
-        foregroundColor: primaryColor,
-        textStyle: const TextStyle(
-          fontSize: 14,
-          fontWeight: FontWeight.w600,
-        ),
-      ),
-    );
-  }
-
-  static InputDecorationTheme _buildInputDecorationTheme(Color primaryColor) {
-    return InputDecorationTheme(
-      filled: false,
-      contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-      border: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(8),
-        borderSide: const BorderSide(color: AppColors.border),
-      ),
-      enabledBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(8),
-        borderSide: const BorderSide(color: AppColors.border),
-      ),
-      focusedBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(8),
-        borderSide: BorderSide(color: primaryColor, width: 2),
-      ),
-      errorBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(8),
-        borderSide: const BorderSide(color: AppColors.error),
-      ),
-      focusedErrorBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(8),
-        borderSide: const BorderSide(color: AppColors.error, width: 2),
-      ),
-      labelStyle: const TextStyle(
-        fontSize: 14,
-        fontWeight: FontWeight.w500,
-        color: AppColors.textSecondary,
-      ),
-      helperStyle: const TextStyle(
-        fontSize: 11,
-        fontWeight: FontWeight.w500,
-        color: AppColors.textTertiary,
-      ),
-      errorStyle: const TextStyle(
-        fontSize: 11,
-        fontWeight: FontWeight.w500,
-        color: AppColors.error,
-      ),
-    );
-  }
-
-  static ChipThemeData _buildChipTheme(ColorScheme colorScheme) {
-    return ChipThemeData(
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(16),
-      ),
-      side: const BorderSide(color: AppColors.border),
-      backgroundColor: AppColors.surface,
-      labelStyle: const TextStyle(
-        fontSize: 12,
-        fontWeight: FontWeight.w500,
-        color: AppColors.textSecondary,
-      ),
-    );
-  }
-
-  static NavigationBarThemeData _buildNavigationBarTheme(Color primaryColor) {
-    return NavigationBarThemeData(
-      height: 64,
-      backgroundColor: AppColors.surface,
-      indicatorColor: primaryColor.withValues(alpha: 0.12),
-      labelTextStyle: WidgetStateProperty.resolveWith((states) {
-        if (states.contains(WidgetState.selected)) {
-          return TextStyle(
-            fontSize: 12,
-            fontWeight: FontWeight.w600,
-            color: primaryColor,
-          );
-        }
-        return const TextStyle(
-          fontSize: 12,
-          fontWeight: FontWeight.w500,
-          color: AppColors.textSecondary,
-        );
-      }),
-      iconTheme: WidgetStateProperty.resolveWith((states) {
-        if (states.contains(WidgetState.selected)) {
-          return IconThemeData(color: primaryColor, size: 24);
-        }
-        return const IconThemeData(
-          color: AppColors.textSecondary,
-          size: 24,
-        );
-      }),
-    );
-  }
-
-  static AppBarTheme _buildAppBarTheme() {
-    return const AppBarTheme(
-      backgroundColor: AppColors.surface,
-      foregroundColor: AppColors.textPrimary,
-      elevation: 0,
-      scrolledUnderElevation: 0.5,
-      centerTitle: false,
-      titleTextStyle: TextStyle(
-        fontSize: 20,
-        fontWeight: FontWeight.w600,
-        color: AppColors.textPrimary,
-        letterSpacing: -0.3,
-      ),
-    );
-  }
 
   /// Parse a hex color string (e.g., '#0D9488') to a [Color].
   ///

@@ -125,7 +125,12 @@ export default function NewTenantPage() {
       { tenant_id: tenant.id, role_name: 'resident', display_name: 'Warga', permissions: ['create_post', 'create_comment'], is_system: true },
       { tenant_id: tenant.id, role_name: 'security', display_name: 'Security', permissions: ['manage_reports'], is_system: true },
     ];
-    await supabase.from('role_definitions').insert(defaultRoles);
+    const { error: rolesErr } = await supabase.from('role_definitions').insert(defaultRoles);
+    if (rolesErr) {
+      setError(`Tenant dibuat, tapi gagal seed role: ${rolesErr.message}`);
+      setLoading(false);
+      return;
+    }
 
     // Seed default tags
     const tagDefaults: Record<string, string[]> = {
@@ -141,7 +146,12 @@ export default function NewTenantPage() {
       sort_order: i,
       is_active: true,
     }));
-    await supabase.from('papan_warga_tags').insert(tags);
+    const { error: tagsErr } = await supabase.from('papan_warga_tags').insert(tags);
+    if (tagsErr) {
+      setError(`Tenant & role dibuat, tapi gagal seed tag: ${tagsErr.message}`);
+      setLoading(false);
+      return;
+    }
 
     // Create admin accounts
     let adminsCreated = 0;

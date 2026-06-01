@@ -95,7 +95,9 @@ List<StatefulShellBranch> _buildBranches(
         routes: [
           GoRoute(
             path: module.routePath,
-            builder: (context, state) => module.buildRoot(context),
+            builder: (context, state) => _TransparentRoot(
+              child: module.buildRoot(context),
+            ),
           ),
         ],
       );
@@ -111,7 +113,9 @@ List<StatefulShellBranch> _buildBranches(
       routes: [
         GoRoute(
           path: module.routePath,
-          builder: (context, state) => module.buildRoot(context),
+          builder: (context, state) => _TransparentRoot(
+            child: module.buildRoot(context),
+          ),
         ),
       ],
     );
@@ -123,15 +127,19 @@ List<StatefulShellBranch> _buildBranches(
       routes: [
         GoRoute(
           path: '/lainnya',
-          builder: (context, state) => _OverflowPage(
-            modules: overflowModules,
+          builder: (context, state) => _TransparentRoot(
+            child: _OverflowPage(
+              modules: overflowModules,
+            ),
           ),
           routes: overflowModules.map((module) {
             // Strip leading slash for sub-route
             final subPath = module.routePath.replaceFirst('/', '');
             return GoRoute(
               path: subPath,
-              builder: (context, state) => module.buildRoot(context),
+              builder: (context, state) => _TransparentRoot(
+                child: module.buildRoot(context),
+              ),
             );
           }).toList(),
         ),
@@ -140,6 +148,29 @@ List<StatefulShellBranch> _buildBranches(
   );
 
   return branches;
+}
+
+/// Wraps a tab-root page so its [Scaffold] background is transparent, letting
+/// the shell-level ambient gradient show through.
+///
+/// This is applied ONLY to branch-root pages (the pages reachable directly via
+/// the bottom navigation). Detail pages pushed via `Navigator.push` are
+/// separate routes in the branch's navigator and do NOT inherit this Theme, so
+/// they keep the solid theme background — avoiding transition "ghosting".
+class _TransparentRoot extends StatelessWidget {
+  final Widget child;
+
+  const _TransparentRoot({required this.child});
+
+  @override
+  Widget build(BuildContext context) {
+    return Theme(
+      data: Theme.of(context).copyWith(
+        scaffoldBackgroundColor: Colors.transparent,
+      ),
+      child: child,
+    );
+  }
 }
 
 /// Placeholder for empty home when no modules are active.

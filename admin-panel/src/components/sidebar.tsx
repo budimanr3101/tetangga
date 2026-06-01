@@ -49,6 +49,51 @@ export function Sidebar({ isPlatformAdmin = false, tenantName = 'Komunitas' }: S
   const [displayTenantName, setDisplayTenantName] = useState(tenantName);
   const [hasTenant, setHasTenant] = useState<boolean>(true);
 
+  // Currently logged-in user — shown at the bottom of the sidebar so the admin
+  // always knows which account they're operating as (useful when juggling
+  // multiple admin / platform accounts).
+  const [currentUser, setCurrentUser] = useState<{
+    name: string;
+    email: string;
+    role: string;
+  } | null>(null);
+
+  useEffect(() => {
+    async function loadCurrentUser() {
+      const supabase = createClient();
+      const { data: { user } } = await supabase.auth.getUser();
+      if (!user) return;
+
+      const { data: profile } = await supabase
+        .from('profiles')
+        .select('display_name')
+        .eq('id', user.id)
+        .maybeSingle();
+
+      // Resolve the highest-privilege role label for display.
+      let roleLabel = 'Admin';
+      if (isPlatformAdmin) {
+        roleLabel = 'Platform Admin';
+      } else {
+        const { data: roles } = await supabase
+          .from('user_roles')
+          .select('role_name')
+          .eq('user_id', user.id);
+        const roleNames = (roles ?? []).map(r => r.role_name as string);
+        if (roleNames.includes('super_admin')) roleLabel = 'Super Admin';
+        else if (roleNames.includes('admin')) roleLabel = 'Admin';
+        else if (roleNames.length > 0) roleLabel = roleNames[0];
+      }
+
+      setCurrentUser({
+        name: (profile?.display_name as string) || user.email?.split('@')[0] || 'Pengguna',
+        email: user.email ?? '',
+        role: roleLabel,
+      });
+    }
+    loadCurrentUser();
+  }, [isPlatformAdmin]);
+
   useEffect(() => {
     async function checkTenant() {
       const storedId = getActiveTenantId();
@@ -171,8 +216,21 @@ export function Sidebar({ isPlatformAdmin = false, tenantName = 'Komunitas' }: S
         )}
       </nav>
 
-      {/* Logout button */}
-      <div className="px-3 py-4 border-t border-sidebar-border">
+      {/* Logout button + current user */}
+      <div className="px-3 py-4 border-t border-sidebar-border space-y-2">
+        {currentUser && (
+          <div className="flex items-center gap-3 px-3 py-2 rounded-btn bg-white/5">
+            <div className="w-8 h-8 rounded-full bg-primary/20 flex items-center justify-center flex-shrink-0">
+              <span className="text-xs font-semibold text-white">
+                {currentUser.name.charAt(0).toUpperCase()}
+              </span>
+            </div>
+            <div className="min-w-0 flex-1">
+              <p className="text-xs font-medium text-white truncate">{currentUser.name}</p>
+              <p className="text-[10px] text-sidebar-muted truncate">{currentUser.role}</p>
+            </div>
+          </div>
+        )}
         <button
           onClick={handleLogout}
           className="flex items-center gap-3 px-3 py-2.5 rounded-btn text-sm font-medium text-slate-400 hover:bg-red-500/10 hover:text-red-400 transition-colors duration-150 w-full cursor-pointer"

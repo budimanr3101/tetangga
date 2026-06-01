@@ -5,6 +5,7 @@ import 'package:tetangga_app/core/modules/feature_module.dart';
 import 'package:tetangga_app/core/modules/module_registry.dart';
 import 'package:tetangga_app/core/tenant/tenant_config.dart';
 import 'package:tetangga_app/core/tenant/terminology_resolver.dart';
+import 'package:tetangga_app/shell/widgets/ambient_background.dart';
 
 /// Maximum number of items displayed in the bottom navigation bar.
 ///
@@ -102,7 +103,13 @@ class AppShell extends StatelessWidget {
     );
 
     return Scaffold(
-      body: navigationShell,
+      backgroundColor: Colors.transparent,
+      // The ambient gradient is painted once, behind the whole shell. Only the
+      // tab-root pages are made transparent (in app_router's branch builders)
+      // so the gradient shows through. Pushed detail pages keep the solid
+      // theme background, so their slide-in transitions never reveal the page
+      // underneath (no ghosting).
+      body: AmbientBackground(child: navigationShell),
       bottomNavigationBar: navItems.isNotEmpty
           ? NavigationBar(
               selectedIndex: navigationShell.currentIndex,
