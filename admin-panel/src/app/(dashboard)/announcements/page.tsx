@@ -6,6 +6,7 @@ import { useTenantId } from '@/lib/use-tenant';
 import Link from 'next/link';
 import { PlusIcon, MapPinIcon } from '@heroicons/react/24/outline';
 import { NoTenantSelected } from '@/components/no-tenant-selected';
+import { swalConfirm, swalToast } from '@/lib/swal';
 
 interface Announcement {
   id: string;
@@ -52,23 +53,17 @@ export default function AnnouncementsPage() {
   }
 
   async function deleteAnnouncement(id: string) {
-    if (!confirm('Hapus pengumuman ini?')) return;
+    const ok = await swalConfirm({
+      title: 'Hapus pengumuman?',
+      text: 'Pengumuman yang dihapus tidak bisa dikembalikan.',
+      confirmText: 'Hapus',
+      destructive: true,
+    });
+    if (!ok) return;
     const supabase = createClient();
     await supabase.from('pengumuman_announcements').delete().eq('id', id);
+    swalToast('Pengumuman dihapus');
     loadAnnouncements();
-  }
-
-  function priorityBadge(priority: string) {
-    const styles: Record<string, string> = {
-      normal: 'bg-primary-50 text-primary-700 border border-primary-200',
-      important: 'bg-amber-50 text-amber-700 border border-amber-200',
-      urgent: 'bg-red-50 text-red-700 border border-red-200',
-    };
-    return (
-      <span className={`px-2 py-0.5 text-xs font-medium rounded-pill ${styles[priority]}`}>
-        {priority}
-      </span>
-    );
   }
 
   if (!tenantId && !loading) {
@@ -96,15 +91,16 @@ export default function AnnouncementsPage() {
 
   return (
     <div className="space-y-5 animate-fade-in">
-      <div className="flex items-center justify-between">
+      <div className="flex items-center justify-between gap-4">
         <div>
-          <h1 className="text-xl font-semibold text-text-primary">Pengumuman</h1>
+          <p className="eyebrow">Komunikasi</p>
+          <h1 className="text-2xl font-semibold text-text-primary tracking-tight mt-1">Pengumuman</h1>
           <p className="text-sm text-text-secondary mt-0.5">Kelola pengumuman resmi komunitas</p>
         </div>
         <Link
           href="/announcements/new"
           className="inline-flex items-center gap-2 px-4 py-2.5 bg-primary text-white text-sm font-medium rounded-btn
-            hover:bg-primary-dark active:scale-[0.98] transition-all duration-150 cursor-pointer shadow-sm"
+            hover:bg-primary-dark active:scale-[0.98] transition-all duration-150 cursor-pointer shadow-sm flex-shrink-0"
         >
           <PlusIcon className="w-4 h-4" />
           Buat Pengumuman

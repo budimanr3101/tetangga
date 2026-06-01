@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { createClient } from '@/lib/supabase/client';
+import { swalSuccess, swalError, swalConfirm } from '@/lib/swal';
 
 interface TransferEntry {
   id: string;
@@ -22,7 +23,6 @@ export default function TransferLogPage() {
   const [selectedResident, setSelectedResident] = useState('');
   const [newPhone, setNewPhone] = useState('');
   const [transferring, setTransferring] = useState(false);
-  const [message, setMessage] = useState('');
 
   useEffect(() => { load(); }, []);
 
@@ -43,7 +43,7 @@ export default function TransferLogPage() {
     });
 
     // Single query for all profiles
-    let profileMap = new Map<string, string>();
+    const profileMap = new Map<string, string>();
     if (userIds.size > 0) {
       const { data: profiles } = await supabase
         .from('profiles')
@@ -76,10 +76,15 @@ export default function TransferLogPage() {
 
   async function handleTransfer() {
     if (!selectedResident || !newPhone.trim()) return;
-    if (!confirm('Transfer akun ini? Sesi lama akan di-invalidasi.')) return;
+    const ok = await swalConfirm({
+      title: 'Transfer akun ini?',
+      text: 'Sesi lama akan di-invalidasi dan warga harus login ulang dengan nomor baru.',
+      confirmText: 'Transfer',
+      destructive: true,
+    });
+    if (!ok) return;
 
     setTransferring(true);
-    setMessage('');
 
     const supabase = createClient();
     const { data: { user } } = await supabase.auth.getUser();
@@ -99,8 +104,8 @@ export default function TransferLogPage() {
       .eq('id', selectedResident);
 
     if (error) {
-      setMessage(`Gagal: ${error.message}`);
       setTransferring(false);
+      await swalError('Transfer gagal', error.message);
       return;
     }
 
@@ -113,11 +118,11 @@ export default function TransferLogPage() {
       performed_by: user.id,
     });
 
-    setMessage('Transfer berhasil');
     setShowTransfer(false);
     setSelectedResident('');
     setNewPhone('');
     setTransferring(false);
+    await swalSuccess('Transfer berhasil', 'Nomor HP warga sudah diperbarui.');
     load();
   }
 
@@ -154,7 +159,6 @@ export default function TransferLogPage() {
               <input type="tel" value={newPhone} onChange={e => setNewPhone(e.target.value)} placeholder="+628xxxxxxxxxx" className="w-full px-3 py-2 border border-[#E5E7EB] rounded-btn text-sm focus:outline-none focus:ring-2 focus:ring-primary placeholder:text-[#9CA3AF]" />
             </div>
           </div>
-          {message && <p className={`text-sm ${message.startsWith('Gagal') ? 'text-error' : 'text-success'}`}>{message}</p>}
           <div className="flex gap-2">
             <button onClick={handleTransfer} disabled={transferring} className="px-4 py-2 bg-warning text-white text-sm rounded-btn hover:bg-secondary-dark disabled:opacity-50">{transferring ? 'Memproses...' : 'Konfirmasi Transfer'}</button>
             <button onClick={() => setShowTransfer(false)} className="px-4 py-2 border border-[#E5E7EB] text-sm text-[#374151] rounded-btn hover:bg-[#F3F4F6]">Batal</button>

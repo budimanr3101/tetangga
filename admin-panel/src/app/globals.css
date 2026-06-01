@@ -3,16 +3,28 @@
 @tailwind utilities;
 
 :root {
-  --background: #F8FAFC;
+  --background: #F6F8FA;
   --foreground: #0F172A;
 }
 
 body {
   color: var(--foreground);
   background: var(--background);
-  font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+  font-feature-settings: "cv02", "cv03", "cv04", "cv11", "ss01";
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
+}
+
+/* Brand-tinted text selection */
+::selection {
+  background: #99F6E4;
+  color: #134E4A;
+}
+
+/* Tabular numbers for data-dense tables and KPIs */
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
 }
 
 /* Scrollbar styling */
@@ -38,6 +50,28 @@ body {
 @layer utilities {
   .focus-ring {
     @apply focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 focus-visible:ring-offset-2;
+  }
+}
+
+/* Shared surface primitives — keeps every card visually identical across pages
+   instead of each page hand-rolling slightly different borders/shadows. */
+@layer components {
+  .card-surface {
+    @apply bg-white rounded-card border border-border shadow-card;
+  }
+
+  .card-interactive {
+    @apply bg-white rounded-card border border-border shadow-card transition-all duration-200
+      hover:shadow-card-hover hover:border-border-strong cursor-pointer;
+  }
+
+  /* Section eyebrow label used above page titles for a calmer hierarchy. */
+  .eyebrow {
+    @apply text-[11px] font-semibold uppercase tracking-[0.08em] text-primary-600;
+  }
+
+  .table-head-cell {
+    @apply text-left px-5 py-3 font-medium text-text-secondary text-[11px] uppercase tracking-[0.06em];
   }
 }
 

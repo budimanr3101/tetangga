@@ -146,7 +146,7 @@ export function Sidebar({ isPlatformAdmin = false, tenantName = 'Komunitas' }: S
       {/* Header */}
       <div className="px-5 py-6 border-b border-sidebar-border">
         <div className="flex items-center gap-3">
-          <div className="w-9 h-9 rounded-btn bg-primary flex items-center justify-center flex-shrink-0">
+          <div className="w-9 h-9 rounded-btn bg-gradient-to-br from-primary-light to-primary-dark flex items-center justify-center flex-shrink-0 shadow-sm ring-1 ring-white/10">
             <span className="text-white font-bold text-sm">
               {displayTenantName.charAt(0).toUpperCase()}
             </span>
@@ -171,14 +171,17 @@ export function Sidebar({ isPlatformAdmin = false, tenantName = 'Komunitas' }: S
               key={item.href}
               href={item.href}
               onClick={() => setMobileOpen(false)}
-              className={`flex items-center gap-3 px-3 py-2.5 rounded-btn text-sm font-medium transition-colors duration-150 cursor-pointer ${
+              className={`group relative flex items-center gap-3 px-3 py-2.5 rounded-btn text-sm font-medium transition-colors duration-150 cursor-pointer ${
                 active
-                  ? 'bg-primary text-white shadow-sm'
-                  : 'text-slate-300 hover:bg-sidebar-hover hover:text-white'
+                  ? 'bg-white/10 text-white'
+                  : 'text-slate-400 hover:bg-sidebar-hover hover:text-white'
               }`}
               aria-current={active ? 'page' : undefined}
             >
-              <Icon className="w-[18px] h-[18px] flex-shrink-0" />
+              {active && (
+                <span className="absolute left-0 top-1/2 -translate-y-1/2 h-5 w-1 rounded-r-full bg-primary-light" aria-hidden="true" />
+              )}
+              <Icon className={`w-[18px] h-[18px] flex-shrink-0 ${active ? 'text-primary-light' : 'text-slate-500 group-hover:text-slate-300'}`} />
               {item.label}
             </Link>
           );
@@ -200,14 +203,17 @@ export function Sidebar({ isPlatformAdmin = false, tenantName = 'Komunitas' }: S
                   key={item.href}
                   href={item.href}
                   onClick={() => setMobileOpen(false)}
-                  className={`flex items-center gap-3 px-3 py-2.5 rounded-btn text-sm font-medium transition-colors duration-150 cursor-pointer ${
+                  className={`group relative flex items-center gap-3 px-3 py-2.5 rounded-btn text-sm font-medium transition-colors duration-150 cursor-pointer ${
                     active
-                      ? 'bg-primary text-white shadow-sm'
-                      : 'text-slate-300 hover:bg-sidebar-hover hover:text-white'
+                      ? 'bg-white/10 text-white'
+                      : 'text-slate-400 hover:bg-sidebar-hover hover:text-white'
                   }`}
                   aria-current={active ? 'page' : undefined}
                 >
-                  <Icon className="w-[18px] h-[18px] flex-shrink-0" />
+                  {active && (
+                    <span className="absolute left-0 top-1/2 -translate-y-1/2 h-5 w-1 rounded-r-full bg-primary-light" aria-hidden="true" />
+                  )}
+                  <Icon className={`w-[18px] h-[18px] flex-shrink-0 ${active ? 'text-primary-light' : 'text-slate-500 group-hover:text-slate-300'}`} />
                   {item.label}
                 </Link>
               );

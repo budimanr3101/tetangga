@@ -5,6 +5,7 @@ import { createClient } from '@/lib/supabase/client';
 import { useTenantId } from '@/lib/use-tenant';
 import { PlusIcon } from '@heroicons/react/24/outline';
 import { NoTenantSelected } from '@/components/no-tenant-selected';
+import { swalError, swalToast } from '@/lib/swal';
 
 interface Tag {
   id: string;
@@ -65,13 +66,14 @@ export default function TagsPage() {
       });
 
     if (error) {
-      alert(`Gagal: ${error.message}`);
+      await swalError('Gagal menambahkan tag', error.message);
       return;
     }
 
     setNewTagName('');
     setNewTagDisplay('');
     setShowForm(false);
+    swalToast('Tag ditambahkan');
     loadTags();
   }
 

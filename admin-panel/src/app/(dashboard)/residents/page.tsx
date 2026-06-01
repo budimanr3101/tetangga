@@ -10,6 +10,7 @@ import { approveResident, rejectResident, suspendResident, reactivateResident, a
 import { deletePreRegistered, updatePreRegisteredPhone, resetResidentPassword } from './add/actions';
 import { ConfirmDialog } from '@/components/confirm-dialog';
 import { NoTenantSelected } from '@/components/no-tenant-selected';
+import { swalError, swalToast } from '@/lib/swal';
 
 type StatusFilter = 'all' | 'active' | 'pending' | 'suspended' | 'unclaimed';
 
@@ -255,8 +256,9 @@ export default function ResidentsPage() {
       }
       await loadData();
       setEditPhoneDialog(d => ({ ...d, open: false }));
+      swalToast('No HP diperbarui');
     } catch (err) {
-      alert(err instanceof Error ? err.message : 'Gagal update No HP');
+      await swalError('Gagal update No HP', err instanceof Error ? err.message : 'Terjadi kesalahan. Coba lagi.');
     } finally {
       setDialogLoading(false);
     }
@@ -282,7 +284,7 @@ export default function ResidentsPage() {
         return { ...d, currentRoles: next };
       });
     } catch (err) {
-      alert(err instanceof Error ? err.message : 'Gagal mengubah role');
+      await swalError('Gagal mengubah role', err instanceof Error ? err.message : 'Terjadi kesalahan. Coba lagi.');
     } finally {
       setRoleSaving(false);
     }
@@ -300,17 +302,18 @@ export default function ResidentsPage() {
 
   return (
     <div className="space-y-5 animate-fade-in">
-      <div className="flex items-center justify-between">
+      <div className="flex items-center justify-between gap-4">
         <div>
-          <h1 className="text-xl font-semibold text-text-primary">Kelola Warga</h1>
+          <p className="eyebrow">Komunitas</p>
+          <h1 className="text-2xl font-semibold text-text-primary tracking-tight mt-1">Kelola Warga</h1>
           <p className="text-sm text-text-secondary mt-0.5">
             Daftar warga terdaftar di komunitas
           </p>
         </div>
         <Link
           href="/residents/add"
-          className="flex items-center gap-2 px-4 py-2.5 bg-primary text-white text-sm font-medium rounded-btn
-            hover:bg-primary-dark transition-colors cursor-pointer"
+          className="inline-flex items-center gap-2 px-4 py-2.5 bg-primary text-white text-sm font-medium rounded-btn
+            hover:bg-primary-dark active:scale-[0.98] transition-all duration-150 cursor-pointer shadow-sm flex-shrink-0"
         >
           <UserPlusIcon className="w-4 h-4" />
           Tambah Warga
@@ -360,12 +363,12 @@ export default function ResidentsPage() {
             <table className="w-full text-sm">
               <thead>
                 <tr className="border-b border-border bg-surface-sunken">
-                  <th className="text-left px-5 py-3 font-medium text-text-secondary text-xs uppercase tracking-wider">Nama</th>
-                  <th className="text-left px-5 py-3 font-medium text-text-secondary text-xs uppercase tracking-wider">Unit</th>
-                  <th className="text-left px-5 py-3 font-medium text-text-secondary text-xs uppercase tracking-wider">No HP</th>
-                  <th className="text-left px-5 py-3 font-medium text-text-secondary text-xs uppercase tracking-wider">Role</th>
-                  <th className="text-left px-5 py-3 font-medium text-text-secondary text-xs uppercase tracking-wider">Didaftarkan</th>
-                  <th className="text-left px-5 py-3 font-medium text-text-secondary text-xs uppercase tracking-wider">Aksi</th>
+                  <th className="table-head-cell">Nama</th>
+                  <th className="table-head-cell">Unit</th>
+                  <th className="table-head-cell">No HP</th>
+                  <th className="table-head-cell">Role</th>
+                  <th className="table-head-cell">Didaftarkan</th>
+                  <th className="table-head-cell">Aksi</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-divider">
@@ -436,12 +439,12 @@ export default function ResidentsPage() {
             <table className="w-full text-sm">
               <thead>
                 <tr className="border-b border-border bg-surface-sunken">
-                  <th className="text-left px-5 py-3 font-medium text-text-secondary text-xs uppercase tracking-wider">Nama</th>
-                  <th className="text-left px-5 py-3 font-medium text-text-secondary text-xs uppercase tracking-wider">Unit</th>
-                  <th className="text-left px-5 py-3 font-medium text-text-secondary text-xs uppercase tracking-wider">Status</th>
-                  <th className="text-left px-5 py-3 font-medium text-text-secondary text-xs uppercase tracking-wider">Role</th>
-                  <th className="text-left px-5 py-3 font-medium text-text-secondary text-xs uppercase tracking-wider">Bergabung</th>
-                  <th className="text-left px-5 py-3 font-medium text-text-secondary text-xs uppercase tracking-wider">Aksi</th>
+                  <th className="table-head-cell">Nama</th>
+                  <th className="table-head-cell">Unit</th>
+                  <th className="table-head-cell">Status</th>
+                  <th className="table-head-cell">Role</th>
+                  <th className="table-head-cell">Bergabung</th>
+                  <th className="table-head-cell">Aksi</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-divider">
@@ -479,8 +482,8 @@ export default function ResidentsPage() {
                           <div className="flex gap-1">
                             {r.status === 'pending' && (
                               <>
-                                <button onClick={() => { approveResident(r.id).then(loadResidents); }} className="text-xs px-2 py-1 bg-emerald-50 text-emerald-700 rounded hover:bg-emerald-100 cursor-pointer">Approve</button>
-                                <button onClick={() => { rejectResident(r.id).then(loadResidents); }} className="text-xs px-2 py-1 bg-red-50 text-red-700 rounded hover:bg-red-100 cursor-pointer">Reject</button>
+                                <button onClick={() => { approveResident(r.id).then(loadResidents); }} className="text-xs font-medium px-2.5 py-1 bg-emerald-50 text-emerald-700 border border-emerald-200 rounded-btn hover:bg-emerald-100 transition-colors cursor-pointer">Approve</button>
+                                <button onClick={() => { rejectResident(r.id).then(loadResidents); }} className="text-xs font-medium px-2.5 py-1 bg-red-50 text-red-700 border border-red-200 rounded-btn hover:bg-red-100 transition-colors cursor-pointer">Reject</button>
                               </>
                             )}
                             {r.status === 'active' && (
@@ -488,22 +491,22 @@ export default function ResidentsPage() {
                                 <button
                                   onClick={() => setRoleDialog({ open: true, userId: r.id, name: r.display_name, phone: r.phone, currentRoles: r.roles })}
                                   title="Ubah Role"
-                                  className="p-1.5 text-text-tertiary hover:text-primary hover:bg-primary/5 rounded transition-colors cursor-pointer"
+                                  className="p-1.5 text-text-tertiary hover:text-primary hover:bg-primary/5 rounded-btn transition-colors cursor-pointer"
                                 >
                                   <ShieldCheckIcon className="w-4 h-4" />
                                 </button>
                                 <button
                                   onClick={() => handleResetPassword(r.id, r.display_name)}
                                   title="Reset Password"
-                                  className="p-1.5 text-text-tertiary hover:text-amber-600 hover:bg-amber-50 rounded transition-colors cursor-pointer"
+                                  className="p-1.5 text-text-tertiary hover:text-amber-600 hover:bg-amber-50 rounded-btn transition-colors cursor-pointer"
                                 >
                                   <KeyIcon className="w-4 h-4" />
                                 </button>
-                                <button onClick={() => { suspendResident(r.id).then(loadResidents); }} className="text-xs px-2 py-1 bg-amber-50 text-amber-700 rounded hover:bg-amber-100 cursor-pointer">Suspend</button>
+                                <button onClick={() => { suspendResident(r.id).then(loadResidents); }} className="text-xs font-medium px-2.5 py-1 bg-amber-50 text-amber-700 border border-amber-200 rounded-btn hover:bg-amber-100 transition-colors cursor-pointer">Suspend</button>
                               </>
                             )}
                             {r.status === 'suspended' && (
-                              <button onClick={() => { reactivateResident(r.id).then(loadResidents); }} className="text-xs px-2 py-1 bg-emerald-50 text-emerald-700 rounded hover:bg-emerald-100 cursor-pointer">Aktifkan</button>
+                              <button onClick={() => { reactivateResident(r.id).then(loadResidents); }} className="text-xs font-medium px-2.5 py-1 bg-emerald-50 text-emerald-700 border border-emerald-200 rounded-btn hover:bg-emerald-100 transition-colors cursor-pointer">Aktifkan</button>
                             )}
                           </div>
                         </td>

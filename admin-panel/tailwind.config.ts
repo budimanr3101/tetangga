@@ -60,6 +60,7 @@ const config: Config = {
         border: {
           DEFAULT: "#E2E8F0",
           light: "#F1F5F9",
+          strong: "#CBD5E1",
         },
         divider: "#F1F5F9",
       },

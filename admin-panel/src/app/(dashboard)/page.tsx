@@ -10,8 +10,6 @@ import {
   ChatBubbleLeftRightIcon,
   MegaphoneIcon,
   BanknotesIcon,
-  ArrowTrendingUpIcon,
-  ArrowTrendingDownIcon,
 } from '@heroicons/react/24/outline';
 
 interface DailyActivity {
@@ -273,38 +271,32 @@ export default function DashboardPage() {
     {
       label: 'Total Warga',
       value: stats.totalResidents,
-      sub: `${stats.pendingResidents} menunggu verifikasi`,
+      sub: stats.pendingResidents > 0
+        ? `${stats.pendingResidents} menunggu verifikasi`
+        : 'semua terverifikasi',
       icon: UsersIcon,
-      trend: stats.pendingResidents > 0 ? 'up' : 'neutral',
-      accent: 'bg-primary-50 text-primary-700',
-      iconBg: 'bg-primary-100',
+      attention: stats.pendingResidents > 0,
     },
     {
       label: 'Post Bulan Ini',
       value: stats.postsThisMonth,
-      sub: 'aktivitas diskusi',
+      sub: 'aktivitas diskusi warga',
       icon: ChatBubbleLeftRightIcon,
-      trend: 'neutral',
-      accent: 'bg-indigo-50 text-indigo-700',
-      iconBg: 'bg-indigo-100',
+      attention: false,
     },
     {
       label: 'Pengumuman Dibaca',
       value: `${stats.announcementReadRate}%`,
       sub: 'rata-rata 5 terakhir',
       icon: MegaphoneIcon,
-      trend: stats.announcementReadRate >= 70 ? 'up' : 'down',
-      accent: 'bg-amber-50 text-amber-700',
-      iconBg: 'bg-amber-100',
+      attention: stats.announcementReadRate < 70,
     },
     {
       label: 'Tingkat Iuran',
       value: `${stats.duesCollectionRate}%`,
-      sub: 'bulan ini',
+      sub: 'terkumpul bulan ini',
       icon: BanknotesIcon,
-      trend: stats.duesCollectionRate >= 60 ? 'up' : 'down',
-      accent: 'bg-emerald-50 text-emerald-700',
-      iconBg: 'bg-emerald-100',
+      attention: stats.duesCollectionRate < 60,
     },
   ];
 
@@ -317,17 +309,21 @@ export default function DashboardPage() {
     return (
       <div className="space-y-6 animate-fade-in">
         <div>
-          <h1 className="text-xl font-semibold text-text-primary">Dashboard</h1>
-          <p className="text-sm text-text-secondary mt-1">Memuat data...</p>
+          <p className="eyebrow">Ringkasan</p>
+          <h1 className="text-2xl font-semibold text-text-primary tracking-tight mt-1">Dashboard</h1>
+          <p className="text-sm text-text-secondary mt-0.5">Memuat data komunitas...</p>
         </div>
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
           {[1, 2, 3, 4].map(i => (
             <div key={i} className="bg-white rounded-card border border-border p-5 animate-pulse-soft">
-              <div className="flex items-center gap-3 mb-3">
+              <div className="flex items-start justify-between">
+                <div className="space-y-2.5">
+                  <div className="h-3 bg-surface-variant rounded w-20" />
+                  <div className="h-8 bg-surface-variant rounded w-14" />
+                </div>
                 <div className="w-10 h-10 bg-surface-variant rounded-btn" />
-                <div className="h-3 bg-surface-variant rounded w-20" />
               </div>
-              <div className="h-7 bg-surface-variant rounded w-16" />
+              <div className="h-3 bg-surface-variant rounded w-24 mt-3" />
             </div>
           ))}
         </div>
@@ -343,9 +339,10 @@ export default function DashboardPage() {
     <div className="space-y-6 animate-fade-in">
       {/* Page header */}
       <div>
-        <h1 className="text-xl font-semibold text-text-primary">Dashboard</h1>
+        <p className="eyebrow">Ringkasan</p>
+        <h1 className="text-2xl font-semibold text-text-primary tracking-tight mt-1">Dashboard</h1>
         <p className="text-sm text-text-secondary mt-0.5">
-          Ringkasan aktivitas komunitas
+          Aktivitas komunitas dalam sekilas pandang
         </p>
       </div>
 
@@ -356,29 +353,30 @@ export default function DashboardPage() {
           return (
             <div
               key={stat.label}
-              className="bg-white rounded-card border border-border p-5 shadow-card hover:shadow-card-hover transition-shadow duration-200 cursor-pointer"
+              className="group relative bg-white rounded-card border border-border p-5 shadow-card hover:shadow-card-hover hover:border-border-strong transition-all duration-200"
               style={{ animationDelay: `${index * 50}ms` }}
             >
-              <div className="flex items-center justify-between mb-3">
-                <div className={`p-2.5 rounded-btn ${stat.iconBg}`}>
-                  <Icon className={`w-[18px] h-[18px] ${stat.accent.split(' ')[1]}`} />
+              <div className="flex items-start justify-between">
+                <div className="min-w-0">
+                  <p className="text-[13px] font-medium text-text-secondary">
+                    {stat.label}
+                  </p>
+                  <p className="text-3xl font-semibold text-text-primary tracking-tight tabular-nums mt-2">
+                    {stat.value}
+                  </p>
                 </div>
-                {stat.trend === 'up' && (
-                  <ArrowTrendingUpIcon className="w-4 h-4 text-emerald-500" />
-                )}
-                {stat.trend === 'down' && (
-                  <ArrowTrendingDownIcon className="w-4 h-4 text-amber-500" />
-                )}
+                <div className="flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-btn bg-primary-50 text-primary-600 ring-1 ring-inset ring-primary-100">
+                  <Icon className="w-5 h-5" />
+                </div>
               </div>
-              <p className="text-2xl font-bold text-text-primary tracking-tight">
-                {stat.value}
-              </p>
-              <p className="text-sm font-medium text-text-secondary mt-0.5">
-                {stat.label}
-              </p>
-              {stat.sub && (
-                <p className="text-xs text-text-tertiary mt-1">{stat.sub}</p>
-              )}
+              <div className="flex items-center gap-1.5 mt-3">
+                {stat.attention && (
+                  <span className="h-1.5 w-1.5 rounded-full bg-warning flex-shrink-0" aria-hidden="true" />
+                )}
+                <p className={`text-xs ${stat.attention ? 'text-amber-700' : 'text-text-tertiary'}`}>
+                  {stat.sub}
+                </p>
+              </div>
             </div>
           );
         })}
@@ -389,13 +387,17 @@ export default function DashboardPage() {
 
       {/* Recent activity */}
       <div className="bg-white rounded-card border border-border shadow-card">
-        <div className="px-5 py-4 border-b border-border">
+        <div className="px-5 py-4 border-b border-border flex items-center justify-between">
           <h2 className="text-sm font-semibold text-text-primary">Aktivitas Terbaru</h2>
+          {activities.length > 0 && (
+            <span className="text-xs text-text-tertiary tabular-nums">{activities.length} terbaru</span>
+          )}
         </div>
         <div className="divide-y divide-divider">
           {activities.length === 0 ? (
-            <div className="px-5 py-10 text-center">
-              <p className="text-sm text-text-tertiary">Belum ada aktivitas</p>
+            <div className="px-5 py-12 text-center">
+              <p className="text-sm text-text-secondary">Belum ada aktivitas</p>
+              <p className="text-xs text-text-tertiary mt-1">Aktivitas warga akan muncul di sini</p>
             </div>
           ) : (
             activities.map((activity) => (
@@ -404,7 +406,7 @@ export default function DashboardPage() {
                 className="px-5 py-3.5 flex items-center justify-between hover:bg-surface-sunken transition-colors duration-150"
               >
                 <div className="flex items-center gap-3 min-w-0">
-                  <div className={`w-2 h-2 rounded-full flex-shrink-0 ${
+                  <div className={`w-1.5 h-1.5 rounded-full flex-shrink-0 ${
                     activity.type === 'post' ? 'bg-primary' :
                     activity.type === 'registration' ? 'bg-info' :
                     'bg-success'
