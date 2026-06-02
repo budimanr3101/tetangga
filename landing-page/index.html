@@ -1,0 +1,361 @@
+<!DOCTYPE html>
+<html lang="id" class="scroll-smooth">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Tetangga — Aplikasi RT/RW Modern untuk Komunitas Warga</title>
+  <meta name="description" content="Tetangga bantu Pak RT kelola pengumuman, iuran, dan komunikasi warga dalam satu aplikasi. Gratis untuk 50 RT pertama." />
+
+  <!-- Open Graph -->
+  <meta property="og:title" content="Tetangga — Aplikasi RT/RW Modern" />
+  <meta property="og:description" content="Pengumuman, iuran, dan komunikasi warga dalam satu aplikasi. Gratis untuk 50 RT pertama." />
+  <meta property="og:type" content="website" />
+  <meta property="og:image" content="./assets/og-image.png" />
+
+  <!-- Fonts: Outfit (display) + Work Sans (body) — from ui-ux-pro-max recommendation -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800;900&family=Work+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
+
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            primary: { DEFAULT: '#0D9488', light: '#14B8A6', dark: '#0F766E', 50: '#F0FDFA', 100: '#CCFBF1', 200: '#99F6E4', 600: '#0D9488', 700: '#0F766E', 800: '#115E59', 900: '#134E4A' },
+            accent: { DEFAULT: '#F97316', dark: '#EA580C', light: '#FB923C' },
+            ink: { DEFAULT: '#0F172A', soft: '#475569', muted: '#94A3B8' },
+          },
+          fontFamily: {
+            display: ['Outfit', 'ui-sans-serif', 'system-ui', 'sans-serif'],
+            sans: ['Work Sans', 'ui-sans-serif', 'system-ui', 'sans-serif'],
+          },
+          borderRadius: { card: '20px', btn: '12px' },
+          boxShadow: {
+            soft: '0 1px 3px rgba(15,23,42,.04), 0 1px 2px rgba(15,23,42,.03)',
+            card: '0 10px 30px -12px rgba(15,23,42,.12)',
+            glow: '0 20px 60px -20px rgba(13,148,136,.45)',
+          },
+          keyframes: {
+            floaty: { '0%,100%': { transform: 'translateY(0)' }, '50%': { transform: 'translateY(-10px)' } },
+            fadeUp: { '0%': { opacity: '0', transform: 'translateY(16px)' }, '100%': { opacity: '1', transform: 'translateY(0)' } },
+          },
+          animation: { floaty: 'floaty 6s ease-in-out infinite', fadeUp: 'fadeUp .7s ease-out both' },
+        },
+      },
+    };
+  </script>
+  <style>
+    body { font-family: 'Work Sans', sans-serif; color: #0F172A; -webkit-font-smoothing: antialiased; }
+    h1,h2,h3,.font-display { font-family: 'Outfit', sans-serif; letter-spacing: -0.02em; }
+    .display-xl { font-size: clamp(2.5rem, 7vw, 5.5rem); line-height: 0.98; font-weight: 800; letter-spacing: -0.04em; }
+    .grid-pattern { background-image: radial-gradient(circle at 1px 1px, rgba(13,148,136,.12) 1px, transparent 0); background-size: 28px 28px; }
+    @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
+  </style>
+</head>
+<body class="bg-white antialiased">
+
+  <!-- ============ NAV (floating) ============ -->
+  <header class="fixed top-0 inset-x-0 z-50 px-4 pt-4">
+    <nav class="max-w-6xl mx-auto bg-white/80 backdrop-blur-md border border-slate-200/80 rounded-btn shadow-soft px-4 sm:px-6 h-16 flex items-center justify-between">
+      <a href="#top" class="flex items-center gap-2.5 cursor-pointer">
+        <span class="grid place-items-center w-9 h-9 rounded-btn bg-gradient-to-br from-primary-light to-primary-dark text-white font-display font-bold shadow-soft">T</span>
+        <span class="font-display font-bold text-lg text-ink">Tetangga</span>
+      </a>
+      <div class="hidden md:flex items-center gap-8 text-sm font-medium text-ink-soft">
+        <a href="#fitur" class="hover:text-primary transition-colors">Fitur</a>
+        <a href="#cara-kerja" class="hover:text-primary transition-colors">Cara Kerja</a>
+        <a href="#harga" class="hover:text-primary transition-colors">Harga</a>
+      </div>
+      <a href="#daftar" class="inline-flex items-center gap-2 px-4 py-2.5 rounded-btn bg-primary text-white text-sm font-semibold hover:bg-primary-dark transition-colors cursor-pointer shadow-soft">
+        Daftar RT Anda
+      </a>
+    </nav>
+  </header>
+
+  <!-- ============ HERO ============ -->
+  <section id="top" class="relative pt-32 pb-20 sm:pt-40 sm:pb-28 overflow-hidden">
+    <div class="absolute inset-0 grid-pattern opacity-70"></div>
+    <div class="absolute -top-24 -right-24 w-96 h-96 rounded-full bg-primary-100/60 blur-3xl"></div>
+    <div class="absolute top-40 -left-24 w-80 h-80 rounded-full bg-accent-light/20 blur-3xl"></div>
+
+    <div class="relative max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 grid lg:grid-cols-2 gap-12 lg:gap-8 items-center">
+      <!-- Copy -->
+      <div class="animate-fadeUp">
+        <span class="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-primary-50 border border-primary-100 text-primary-700 text-xs font-semibold mb-6">
+          <span class="relative flex h-2 w-2">
+            <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-primary opacity-60"></span>
+            <span class="relative inline-flex rounded-full h-2 w-2 bg-primary"></span>
+          </span>
+          Gratis untuk 50 RT pertama
+        </span>
+
+        <h1 class="display-xl text-ink">
+          Kelola RT/RW<br>tanpa ribet<br><span class="text-primary">grup WhatsApp.</span>
+        </h1>
+
+        <p class="mt-6 text-lg text-ink-soft max-w-lg leading-relaxed">
+          Pengumuman, iuran, dan komunikasi warga dalam satu aplikasi. Pak RT tinggal pakai, warga tinggal buka. Transparan, rapi, dan gampang.
+        </p>
+
+        <div class="mt-8 flex flex-col sm:flex-row gap-3">
+          <a href="#daftar" class="inline-flex items-center justify-center gap-2 px-6 py-3.5 rounded-btn bg-accent text-white font-semibold hover:bg-accent-dark transition-colors cursor-pointer shadow-glow">
+            Daftarkan RT Anda
+            <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke-width="2.5" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M13.5 4.5 21 12m0 0-7.5 7.5M21 12H3"/></svg>
+          </a>
+          <a href="#cara-kerja" class="inline-flex items-center justify-center gap-2 px-6 py-3.5 rounded-btn bg-white border border-slate-200 text-ink font-semibold hover:bg-slate-50 transition-colors cursor-pointer">
+            Lihat Cara Kerja
+          </a>
+        </div>
+
+        <div class="mt-8 flex items-center gap-6 text-sm text-ink-muted">
+          <div class="flex items-center gap-2">
+            <svg class="w-5 h-5 text-primary" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12.75 11.25 15 15 9.75M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z"/></svg>
+            Tanpa biaya setup
+          </div>
+          <div class="flex items-center gap-2">
+            <svg class="w-5 h-5 text-primary" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12.75 11.25 15 15 9.75M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z"/></svg>
+            Siap pakai 1 hari
+          </div>
+        </div>
+      </div>
+
+      <!-- App preview (placeholder phone mockup; swap with generated image) -->
+      <div class="relative animate-fadeUp" style="animation-delay:.15s">
+        <div class="relative mx-auto w-[280px] sm:w-[320px] animate-floaty">
+          <!-- phone frame -->
+          <div class="relative rounded-[2.5rem] border-8 border-slate-900 bg-slate-900 shadow-card overflow-hidden">
+            <div class="absolute top-0 inset-x-0 h-6 flex justify-center">
+              <div class="mt-1.5 w-24 h-5 bg-slate-900 rounded-full"></div>
+            </div>
+            <!-- screen -->
+            <div class="bg-gradient-to-b from-primary-50 to-white aspect-[9/19] pt-8">
+              <!-- IMG: hero app screenshot. Replace this block with:
+                   <img src="./assets/app-preview.png" alt="Tampilan aplikasi Tetangga" class="w-full h-full object-cover" /> -->
+              <div data-asset="app-preview" class="px-4 space-y-3">
+                <div class="flex items-center justify-between">
+                  <div>
+                    <p class="font-display font-bold text-ink text-sm">Selamat pagi 👋</p>
+                    <p class="text-[10px] text-ink-muted">RT 05 / RW 02 — Griya Asri</p>
+                  </div>
+                  <div class="w-8 h-8 rounded-full bg-primary/20"></div>
+                </div>
+                <div class="rounded-2xl bg-accent/10 border border-accent/20 p-3">
+                  <p class="text-[10px] font-bold text-accent-dark uppercase tracking-wide">Pengumuman</p>
+                  <p class="text-xs font-semibold text-ink mt-1">Kerja bakti Minggu 07.00</p>
+                  <p class="text-[10px] text-ink-soft mt-0.5">Dibaca 48/52 warga</p>
+                </div>
+                <div class="rounded-2xl bg-white shadow-soft border border-slate-100 p-3">
+                  <div class="flex items-center justify-between">
+                    <p class="text-[10px] font-bold text-primary-700 uppercase tracking-wide">Iuran IPL</p>
+                    <span class="text-[9px] px-1.5 py-0.5 rounded-full bg-emerald-100 text-emerald-700 font-semibold">Lunas</span>
+                  </div>
+                  <p class="text-sm font-bold text-ink mt-1 tabular-nums">Rp 150.000</p>
+                  <div class="mt-2 h-1.5 rounded-full bg-slate-100 overflow-hidden"><div class="h-full w-[82%] bg-primary rounded-full"></div></div>
+                  <p class="text-[10px] text-ink-muted mt-1">82% warga sudah bayar bulan ini</p>
+                </div>
+                <div class="rounded-2xl bg-white shadow-soft border border-slate-100 p-3 flex items-center gap-2.5">
+                  <div class="w-8 h-8 rounded-full bg-primary-100 grid place-items-center">
+                    <svg class="w-4 h-4 text-primary-700" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M8.625 12a.375.375 0 1 1-.75 0 .375.375 0 0 1 .75 0Zm0 0H8.25m4.125 0a.375.375 0 1 1-.75 0 .375.375 0 0 1 .75 0Zm0 0H12m4.125 0a.375.375 0 1 1-.75 0 .375.375 0 0 1 .75 0Zm0 0h-.375M21 12c0 4.556-4.03 8.25-9 8.25a9.76 9.76 0 0 1-2.555-.337A5.972 5.972 0 0 1 5.41 20.97a5.969 5.969 0 0 1-.474-.065 4.48 4.48 0 0 0 .978-2.025c.09-.457-.133-.901-.467-1.226C3.93 16.178 3 14.189 3 12c0-4.556 4.03-8.25 9-8.25s9 3.694 9 8.25Z"/></svg>
+                  </div>
+                  <div class="min-w-0">
+                    <p class="text-xs font-semibold text-ink truncate">Papan Warga</p>
+                    <p class="text-[10px] text-ink-muted truncate">Bu Sri jual sayur segar 🥬</p>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ SOCIAL PROOF / STATS ============ -->
+  <section class="border-y border-slate-100 bg-slate-50/60">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-12 grid grid-cols-2 md:grid-cols-4 gap-8 text-center">
+      <div>
+        <p class="font-display text-3xl sm:text-4xl font-extrabold text-primary tabular-nums">50+</p>
+        <p class="text-sm text-ink-soft mt-1">RT siap onboard</p>
+      </div>
+      <div>
+        <p class="font-display text-3xl sm:text-4xl font-extrabold text-primary tabular-nums">5</p>
+        <p class="text-sm text-ink-soft mt-1">Modul dalam 1 app</p>
+      </div>
+      <div>
+        <p class="font-display text-3xl sm:text-4xl font-extrabold text-primary tabular-nums">1 hari</p>
+        <p class="text-sm text-ink-soft mt-1">Waktu onboarding</p>
+      </div>
+      <div>
+        <p class="font-display text-3xl sm:text-4xl font-extrabold text-primary tabular-nums">Rp 0</p>
+        <p class="text-sm text-ink-soft mt-1">Biaya 6 bulan pertama</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ FEATURES ============ -->
+  <section id="fitur" class="py-20 sm:py-28">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="max-w-2xl">
+        <p class="text-sm font-bold uppercase tracking-[0.08em] text-primary-600">Semua dalam satu app</p>
+        <h2 class="mt-3 font-display text-3xl sm:text-5xl font-extrabold text-ink">Yang biasanya tersebar,<br>sekarang rapi di satu tempat.</h2>
+        <p class="mt-4 text-lg text-ink-soft">Tidak perlu lagi grup WhatsApp yang penuh, buku iuran yang hilang, atau pengumuman yang ketimbun chat.</p>
+      </div>
+
+      <div class="mt-14 grid sm:grid-cols-2 lg:grid-cols-3 gap-6">
+        <!-- Pengumuman -->
+        <article class="group rounded-card border border-slate-200 bg-white p-6 hover:shadow-card hover:border-primary-200 transition-all duration-200">
+          <div class="w-12 h-12 rounded-btn bg-accent/10 text-accent-dark grid place-items-center ring-1 ring-inset ring-accent/20">
+            <svg class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke-width="1.8" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M10.34 15.84c-.688-.06-1.386-.09-2.09-.09H7.5a4.5 4.5 0 1 1 0-9h.75c.704 0 1.402-.03 2.09-.09m0 9.18c.253.962.584 1.892.985 2.783.247.55.06 1.21-.463 1.511l-.657.38c-.551.318-1.26.117-1.527-.461a20.845 20.845 0 0 1-1.44-4.282m3.102.069a18.03 18.03 0 0 1-.59-4.59c0-1.586.205-3.124.59-4.59m0 9.18a23.848 23.848 0 0 1 8.835 2.535M10.34 6.66a23.847 23.847 0 0 0 8.835-2.535m0 0A23.74 23.74 0 0 0 18.795 3m.38 1.125a23.91 23.91 0 0 1 1.014 5.395m-1.014 8.855c-.118.38-.245.754-.38 1.125"/></svg>
+          </div>
+          <h3 class="mt-5 font-display font-bold text-xl text-ink">Pengumuman</h3>
+          <p class="mt-2 text-ink-soft">Broadcast info penting ke semua warga. Lihat siapa sudah baca, mana yang darurat.</p>
+        </article>
+
+        <!-- Iuran -->
+        <article class="group rounded-card border border-slate-200 bg-white p-6 hover:shadow-card hover:border-primary-200 transition-all duration-200">
+          <div class="w-12 h-12 rounded-btn bg-primary-50 text-primary-700 grid place-items-center ring-1 ring-inset ring-primary-100">
+            <svg class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke-width="1.8" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M2.25 18.75a60.07 60.07 0 0 1 15.797 2.101c.727.198 1.453-.342 1.453-1.096V18.75M3.75 4.5v.75A.75.75 0 0 1 3 6h-.75m0 0v-.375c0-.621.504-1.125 1.125-1.125H20.25M2.25 6v9m18-10.5v.75c0 .414.336.75.75.75h.75m-1.5-1.5h.375c.621 0 1.125.504 1.125 1.125v9.75c0 .621-.504 1.125-1.125 1.125h-.375m1.5-1.5H21a.75.75 0 0 0-.75.75v.75m0 0H3.75m0 0h-.375a1.125 1.125 0 0 1-1.125-1.125V15m1.5 1.5v-.75A.75.75 0 0 0 3 15h-.75M15 12a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z"/></svg>
+          </div>
+          <h3 class="mt-5 font-display font-bold text-xl text-ink">Iuran &amp; Keuangan</h3>
+          <p class="mt-2 text-ink-soft">Tagih iuran per bulan, catat pembayaran, dan tampilkan laporan kas yang transparan ke warga.</p>
+        </article>
+
+        <!-- Papan Warga -->
+        <article class="group rounded-card border border-slate-200 bg-white p-6 hover:shadow-card hover:border-primary-200 transition-all duration-200">
+          <div class="w-12 h-12 rounded-btn bg-primary-50 text-primary-700 grid place-items-center ring-1 ring-inset ring-primary-100">
+            <svg class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke-width="1.8" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M7.5 8.25h9m-9 3H12m-9.75 1.51c0 1.6 1.123 2.994 2.707 3.227 1.129.166 2.27.293 3.423.379.35.026.67.21.865.501L12 21l2.755-4.133a1.14 1.14 0 0 1 .865-.501 48.172 48.172 0 0 0 3.423-.379c1.584-.233 2.707-1.626 2.707-3.228V6.741c0-1.602-1.123-2.995-2.707-3.228A48.394 48.394 0 0 0 12 3c-2.392 0-4.744.175-7.043.513C3.373 3.746 2.25 5.14 2.25 6.741v6.018Z"/></svg>
+          </div>
+          <h3 class="mt-5 font-display font-bold text-xl text-ink">Papan Warga</h3>
+          <p class="mt-2 text-ink-soft">Forum diskusi & info jual-beli antar tetangga. Lebih rapi dari grup chat yang berantakan.</p>
+        </article>
+
+        <!-- Laporan Darurat -->
+        <article class="group rounded-card border border-slate-200 bg-white p-6 hover:shadow-card hover:border-primary-200 transition-all duration-200">
+          <div class="w-12 h-12 rounded-btn bg-red-50 text-red-600 grid place-items-center ring-1 ring-inset ring-red-100">
+            <svg class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke-width="1.8" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M12 9v3.75m-9.303 3.376c-.866 1.5.217 3.374 1.948 3.374h14.71c1.73 0 2.813-1.874 1.948-3.374L13.949 3.378c-.866-1.5-3.032-1.5-3.898 0L2.697 16.126ZM12 15.75h.007v.008H12v-.008Z"/></svg>
+          </div>
+          <h3 class="mt-5 font-display font-bold text-xl text-ink">Laporan Darurat</h3>
+          <p class="mt-2 text-ink-soft">Lapor kejadian dengan lokasi & foto. Sampai ke pengurus & satpam secara instan.</p>
+        </article>
+
+        <!-- Marketplace -->
+        <article class="group rounded-card border border-slate-200 bg-white p-6 hover:shadow-card hover:border-primary-200 transition-all duration-200">
+          <div class="w-12 h-12 rounded-btn bg-accent/10 text-accent-dark grid place-items-center ring-1 ring-inset ring-accent/20">
+            <svg class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke-width="1.8" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M2.25 3h1.386c.51 0 .955.343 1.087.835l.383 1.437M7.5 14.25a3 3 0 0 0-3 3h15.75m-12.75-3h11.218c1.121-2.3 2.1-4.684 2.924-7.138a60.114 60.114 0 0 0-16.536-1.84M7.5 14.25 5.106 5.272M6 20.25a.75.75 0 1 1-1.5 0 .75.75 0 0 1 1.5 0Zm12.75 0a.75.75 0 1 1-1.5 0 .75.75 0 0 1 1.5 0Z"/></svg>
+          </div>
+          <h3 class="mt-5 font-display font-bold text-xl text-ink">Marketplace Warga</h3>
+          <p class="mt-2 text-ink-soft">Warga jual-beli dalam komunitas. UMKM lokal makin hidup, ekonomi RT berputar.</p>
+        </article>
+
+        <!-- Kelola Warga -->
+        <article class="group rounded-card border border-slate-200 bg-white p-6 hover:shadow-card hover:border-primary-200 transition-all duration-200">
+          <div class="w-12 h-12 rounded-btn bg-primary-50 text-primary-700 grid place-items-center ring-1 ring-inset ring-primary-100">
+            <svg class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke-width="1.8" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M15 19.128a9.38 9.38 0 0 0 2.625.372 9.337 9.337 0 0 0 4.121-.952 4.125 4.125 0 0 0-7.533-2.493M15 19.128v-.003c0-1.113-.285-2.16-.786-3.07M15 19.128v.106A12.318 12.318 0 0 1 8.624 21c-2.331 0-4.512-.645-6.374-1.766l-.001-.109a6.375 6.375 0 0 1 11.964-3.07M12 6.375a3.375 3.375 0 1 1-6.75 0 3.375 3.375 0 0 1 6.75 0Zm8.25 2.25a2.625 2.625 0 1 1-5.25 0 2.625 2.625 0 0 1 5.25 0Z"/></svg>
+          </div>
+          <h3 class="mt-5 font-display font-bold text-xl text-ink">Data Warga</h3>
+          <p class="mt-2 text-ink-soft">Daftar warga, status hunian, dan kontak terpusat. Onboarding cukup lewat WhatsApp.</p>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ HOW IT WORKS ============ -->
+  <section id="cara-kerja" class="py-20 sm:py-28 bg-primary-900 text-white relative overflow-hidden">
+    <div class="absolute inset-0 grid-pattern opacity-10"></div>
+    <div class="relative max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="max-w-2xl">
+        <p class="text-sm font-bold uppercase tracking-[0.08em] text-primary-200">Cara kerja</p>
+        <h2 class="mt-3 font-display text-3xl sm:text-5xl font-extrabold">Dari Pak RT ke warga,<br>dalam 3 langkah.</h2>
+      </div>
+
+      <div class="mt-14 grid md:grid-cols-3 gap-8">
+        <div class="relative">
+          <div class="font-display text-5xl font-extrabold text-primary-light/40">01</div>
+          <h3 class="mt-3 font-display font-bold text-xl">Pak RT daftar</h3>
+          <p class="mt-2 text-primary-100/80">Buat komunitas RT/RW Anda dalam hitungan menit. Tidak perlu tim IT.</p>
+        </div>
+        <div class="relative">
+          <div class="font-display text-5xl font-extrabold text-primary-light/40">02</div>
+          <h3 class="mt-3 font-display font-bold text-xl">Undang warga</h3>
+          <p class="mt-2 text-primary-100/80">Bagikan link via WhatsApp. Warga tinggal masuk pakai nomor HP, tanpa ribet.</p>
+        </div>
+        <div class="relative">
+          <div class="font-display text-5xl font-extrabold text-primary-light/40">03</div>
+          <h3 class="mt-3 font-display font-bold text-xl">Langsung jalan</h3>
+          <p class="mt-2 text-primary-100/80">Sebar pengumuman, tagih iuran, dan kelola komunitas dari satu dashboard.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ TESTIMONIAL ============ -->
+  <section class="py-20 sm:py-28">
+    <div class="max-w-3xl mx-auto px-4 sm:px-6 text-center">
+      <svg class="w-10 h-10 text-primary-200 mx-auto" fill="currentColor" viewBox="0 0 24 24"><path d="M9.983 3v7.391c0 5.704-3.731 9.57-8.983 10.609l-.995-2.151c2.432-.917 3.995-3.638 3.995-5.849h-4v-10h9.983zm14.017 0v7.391c0 5.704-3.748 9.571-9 10.609l-.996-2.151c2.433-.917 3.996-3.638 3.996-5.849h-3.983v-10h9.983z"/></svg>
+      <p class="mt-6 font-display text-2xl sm:text-3xl font-semibold text-ink leading-snug">
+        "Dulu iuran dicatat di buku, sering hilang. Sekarang warga bisa lihat sendiri siapa yang sudah bayar. Transparan, jadi nggak ada lagi yang curiga."
+      </p>
+      <div class="mt-8 flex items-center justify-center gap-3">
+        <div class="w-11 h-11 rounded-full bg-gradient-to-br from-primary-light to-primary-dark grid place-items-center text-white font-display font-bold">B</div>
+        <div class="text-left">
+          <p class="font-semibold text-ink">Pak Budi</p>
+          <p class="text-sm text-ink-muted">Ketua RT 05, Perumahan Griya Asri</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ PRICING / CTA ============ -->
+  <section id="harga" class="py-20 sm:py-28 bg-slate-50/60 border-y border-slate-100">
+    <div class="max-w-4xl mx-auto px-4 sm:px-6 text-center">
+      <p class="text-sm font-bold uppercase tracking-[0.08em] text-primary-600">Harga</p>
+      <h2 class="mt-3 font-display text-3xl sm:text-5xl font-extrabold text-ink">Mulai gratis. Tanpa kartu kredit.</h2>
+      <p class="mt-4 text-lg text-ink-soft max-w-xl mx-auto">50 RT pertama dapat akses penuh gratis selama 6 bulan. Setelah itu, harga terjangkau yang adil untuk skala komunitas Anda.</p>
+
+      <div id="daftar" class="mt-12 max-w-md mx-auto rounded-card bg-white border border-primary-200 shadow-card p-8 text-left">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-bold uppercase tracking-wide text-accent-dark bg-accent/10 px-2.5 py-1 rounded-full">Early Access</span>
+          <span class="text-sm text-ink-muted">32/50 slot tersisa</span>
+        </div>
+        <div class="mt-5 flex items-baseline gap-2">
+          <span class="font-display text-5xl font-extrabold text-ink">Rp 0</span>
+          <span class="text-ink-soft">/ 6 bulan pertama</span>
+        </div>
+        <ul class="mt-6 space-y-3 text-ink-soft">
+          <li class="flex items-start gap-2.5"><svg class="w-5 h-5 text-primary mt-0.5 flex-shrink-0" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="m4.5 12.75 6 6 9-13.5"/></svg>Semua 5 modul, tanpa batasan warga</li>
+          <li class="flex items-start gap-2.5"><svg class="w-5 h-5 text-primary mt-0.5 flex-shrink-0" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="m4.5 12.75 6 6 9-13.5"/></svg>Dashboard admin web + aplikasi warga</li>
+          <li class="flex items-start gap-2.5"><svg class="w-5 h-5 text-primary mt-0.5 flex-shrink-0" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="m4.5 12.75 6 6 9-13.5"/></svg>Bantuan onboarding via WhatsApp</li>
+        </ul>
+        <a href="https://wa.me/6281234567890?text=Halo%2C%20saya%20Ketua%20RT%20ingin%20daftar%20Tetangga%20App" target="_blank" rel="noopener noreferrer"
+           class="mt-8 w-full inline-flex items-center justify-center gap-2 px-6 py-3.5 rounded-btn bg-accent text-white font-semibold hover:bg-accent-dark transition-colors cursor-pointer shadow-glow">
+          <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 24 24"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51l-.57-.01c-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 0 1-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 0 1-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 0 1 2.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0 0 12.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 0 0 5.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893A11.821 11.821 0 0 0 20.885 3.488"/></svg>
+          Daftar via WhatsApp
+        </a>
+        <p class="mt-3 text-center text-xs text-ink-muted">Pak RT introduce, warga langsung percaya.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ FOOTER ============ -->
+  <footer class="bg-white border-t border-slate-100">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-12 flex flex-col sm:flex-row items-center justify-between gap-6">
+      <div class="flex items-center gap-2.5">
+        <span class="grid place-items-center w-9 h-9 rounded-btn bg-gradient-to-br from-primary-light to-primary-dark text-white font-display font-bold">T</span>
+        <div>
+          <p class="font-display font-bold text-ink">Tetangga</p>
+          <p class="text-xs text-ink-muted">Aplikasi RT/RW untuk komunitas Indonesia</p>
+        </div>
+      </div>
+      <div class="flex items-center gap-6 text-sm text-ink-soft">
+        <a href="#fitur" class="hover:text-primary transition-colors">Fitur</a>
+        <a href="#harga" class="hover:text-primary transition-colors">Harga</a>
+        <a href="https://wa.me/6281234567890" target="_blank" rel="noopener noreferrer" class="hover:text-primary transition-colors">Kontak</a>
+      </div>
+      <p class="text-xs text-ink-muted">© 2026 Tetangga. Dibuat untuk warga Indonesia.</p>
+    </div>
+  </footer>
+
+</body>
+</html>
