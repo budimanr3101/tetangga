@@ -22,7 +22,7 @@ minimal, high quality, no text, no watermark
 | # | Nama file | Ukuran | Rasio | Dipakai di | Transparan? |
 |---|-----------|--------|-------|------------|-------------|
 | 1 | `app-preview.png` | 2K | 9:16 | Hero — layar dalam mockup HP | Tidak |
-| 2 | `og-image.png` | 2K | 16:9 | Meta Open Graph (preview share WA/sosmed) | Tidak |
+| 2 | `og-image.jpg` | 2K | 16:9 | Meta Open Graph (preview share WA/sosmed) | Tidak |
 | 3 | `community.png` | 1K | 4:3 | (Opsional) seksi "Cara Kerja" | Tidak |
 | 4 | `mascot.png` | 1K | 1:1 | (Opsional) maskot, footer/hero | Ya (PNG) |
 
@@ -53,7 +53,7 @@ nano-banana "<prompt di atas>" -s 2K -a 9:16 -o app-preview -d ./assets
 
 ---
 
-## 2. `og-image.png` — Gambar share (Open Graph)
+## 2. `og-image.jpg` — Gambar share (Open Graph)
 
 **Ukuran:** 2K · **Rasio:** 16:9 (landscape)
 
@@ -90,7 +90,7 @@ CLI:
 nano-banana "<prompt di atas>" -s 1K -a 4:3 -o community -d ./assets
 ```
 
-**Pasang (opsional):** bisa ditaruh di seksi "Cara Kerja". Kalau mau aku integrasikan ke layout, bilang aja.
+**Pasang:** Sudah diintegrasikan di seksi "Cara Kerja" (`id="cara-kerja"`). Image muncul di kanan, 3 langkah di kiri. Responsive di mobile (image di bawah).
 
 ---
 

@@ -10,7 +10,8 @@
   <meta property="og:title" content="Tetangga — Aplikasi RT/RW Modern" />
   <meta property="og:description" content="Pengumuman, iuran, dan komunikasi warga dalam satu aplikasi. Gratis untuk 50 RT pertama." />
   <meta property="og:type" content="website" />
-  <meta property="og:image" content="./assets/og-image.png" />
+  <meta property="og:image" content="https://tetanggaapp-id.vercel.app/assets/og-image.jpg" />
+  <meta property="og:url" content="https://tetanggaapp-id.vercel.app" />
 
   <!-- Fonts: Outfit (display) + Work Sans (body) — from ui-ux-pro-max recommendation -->
   <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -262,29 +263,47 @@
   </section>
 
   <!-- ============ HOW IT WORKS ============ -->
-  <section id="cara-kerja" class="py-20 sm:py-28 bg-primary-900 text-white relative overflow-hidden">
+  <section id="cara-kerja" class="py-20 sm:py-32 bg-primary-900 text-white relative overflow-hidden">
     <div class="absolute inset-0 grid-pattern opacity-10"></div>
     <div class="relative max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
-      <div class="max-w-2xl">
-        <p class="text-sm font-bold uppercase tracking-[0.08em] text-primary-200">Cara kerja</p>
-        <h2 class="mt-3 font-display text-3xl sm:text-5xl font-extrabold">Dari Pak RT ke warga,<br>dalam 3 langkah.</h2>
-      </div>
+      <div class="grid lg:grid-cols-2 gap-16 lg:gap-20 items-center">
+        <!-- Left: Copy + 3 steps -->
+        <div class="animate-fadeUp">
+          <div class="mb-12">
+            <p class="text-xs font-bold uppercase tracking-widest text-primary-200 mb-2">Cara kerja</p>
+            <h2 class="font-display text-4xl sm:text-5xl font-extrabold leading-tight">Dari Pak RT<br>ke warga,<br><span class="text-primary-light">dalam 3 langkah.</span></h2>
+          </div>
 
-      <div class="mt-14 grid md:grid-cols-3 gap-8">
-        <div class="relative">
-          <div class="font-display text-5xl font-extrabold text-primary-light/40">01</div>
-          <h3 class="mt-3 font-display font-bold text-xl">Pak RT daftar</h3>
-          <p class="mt-2 text-primary-100/80">Buat komunitas RT/RW Anda dalam hitungan menit. Tidak perlu tim IT.</p>
+          <div class="space-y-10">
+            <div class="relative pl-16">
+              <div class="absolute left-0 top-1 font-display text-4xl font-extrabold text-primary-light/30">01</div>
+              <div>
+                <h3 class="font-display font-bold text-lg text-white">Pak RT daftar</h3>
+                <p class="mt-2 text-primary-100/70 leading-relaxed">Buat komunitas RT/RW Anda dalam hitungan menit. Tidak perlu tim IT, semua bisa dilakukan dari HP.</p>
+              </div>
+            </div>
+            <div class="relative pl-16">
+              <div class="absolute left-0 top-1 font-display text-4xl font-extrabold text-primary-light/30">02</div>
+              <div>
+                <h3 class="font-display font-bold text-lg text-white">Undang warga</h3>
+                <p class="mt-2 text-primary-100/70 leading-relaxed">Bagikan link via WhatsApp. Warga tinggal masuk pakai nomor HP, tanpa ribet, tanpa download tambahan.</p>
+              </div>
+            </div>
+            <div class="relative pl-16">
+              <div class="absolute left-0 top-1 font-display text-4xl font-extrabold text-primary-light/30">03</div>
+              <div>
+                <h3 class="font-display font-bold text-lg text-white">Langsung jalan</h3>
+                <p class="mt-2 text-primary-100/70 leading-relaxed">Sebar pengumuman, tagih iuran, kelola komunitas — semuanya dari satu dashboard yang mudah digunakan.</p>
+              </div>
+            </div>
+          </div>
         </div>
-        <div class="relative">
-          <div class="font-display text-5xl font-extrabold text-primary-light/40">02</div>
-          <h3 class="mt-3 font-display font-bold text-xl">Undang warga</h3>
-          <p class="mt-2 text-primary-100/80">Bagikan link via WhatsApp. Warga tinggal masuk pakai nomor HP, tanpa ribet.</p>
-        </div>
-        <div class="relative">
-          <div class="font-display text-5xl font-extrabold text-primary-light/40">03</div>
-          <h3 class="mt-3 font-display font-bold text-xl">Langsung jalan</h3>
-          <p class="mt-2 text-primary-100/80">Sebar pengumuman, tagih iuran, dan kelola komunitas dari satu dashboard.</p>
+
+        <!-- Right: Community illustration -->
+        <div class="relative animate-fadeUp" style="animation-delay:.15s">
+          <div class="rounded-card border-2 border-primary-light/20 bg-white/5 backdrop-blur-sm p-6 overflow-hidden shadow-lg hover:shadow-glow transition-shadow duration-300">
+            <img src="./assets/community.jpeg" alt="Ilustrasi komunitas tetangga terhubung melalui app" class="w-full h-auto rounded-lg object-cover" />
+          </div>
         </div>
       </div>
     </div>
