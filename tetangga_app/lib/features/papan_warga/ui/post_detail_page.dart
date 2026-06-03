@@ -49,7 +49,6 @@ class _PostDetailPageState extends State<PostDetailPage> {
       final userId = client.auth.currentUser?.id;
       if (userId == null) return;
 
-      // Check if current user liked this post
       final likeRow = await client
           .from('papan_warga_likes')
           .select('id')
@@ -57,7 +56,6 @@ class _PostDetailPageState extends State<PostDetailPage> {
           .eq('user_id', userId)
           .maybeSingle();
 
-      // Get actual like count from DB
       final postRow = await client
           .from('papan_warga_posts')
           .select('like_count')
@@ -77,7 +75,6 @@ class _PostDetailPageState extends State<PostDetailPage> {
     if (_likeToggling) return;
     setState(() => _likeToggling = true);
 
-    // Optimistic update
     final wasLiked = _isLiked;
     setState(() {
       _isLiked = !wasLiked;
@@ -90,23 +87,12 @@ class _PostDetailPageState extends State<PostDetailPage> {
       final userId = client.auth.currentUser!.id;
 
       if (wasLiked) {
-        // Unlike
-        await client
-            .from('papan_warga_likes')
-            .delete()
-            .eq('post_id', post.id)
-            .eq('user_id', userId);
+        await client.from('papan_warga_likes').delete().eq('post_id', post.id).eq('user_id', userId);
         try {
           await client.rpc('decrement_like_count', params: {'p_post_id': post.id});
         } catch (_) {}
       } else {
-        // Like — need tenant_id
-        final profile = await client
-            .from('profiles')
-            .select('tenant_id')
-            .eq('id', userId)
-            .single();
-
+        final profile = await client.from('profiles').select('tenant_id').eq('id', userId).single();
         await client.from('papan_warga_likes').insert({
           'tenant_id': profile['tenant_id'],
           'post_id': post.id,
@@ -117,7 +103,6 @@ class _PostDetailPageState extends State<PostDetailPage> {
         } catch (_) {}
       }
     } catch (e) {
-      // Revert on error
       if (mounted) {
         setState(() {
           _isLiked = wasLiked;
@@ -134,7 +119,6 @@ class _PostDetailPageState extends State<PostDetailPage> {
     }
   }
 
-  /// Called when comments list loads — sync count from actual list.
   void _onCommentsLoaded(int actualCount) {
     if (actualCount != _commentCount) {
       setState(() => _commentCount = actualCount);
@@ -143,11 +127,6 @@ class _PostDetailPageState extends State<PostDetailPage> {
 
   void _onCommentSent() {
     _commentKey.currentState?._loadComments();
-    // _onCommentsLoaded will be called after load completes and will sync the count.
-  }
-
-  bool _isAdminUser() {
-    return widget.isAdmin;
   }
 
   Future<void> _deletePost() async {
@@ -155,17 +134,33 @@ class _PostDetailPageState extends State<PostDetailPage> {
       context: context,
       builder: (ctx) => AlertDialog(
         backgroundColor: AppColors.surface,
-        title: const Text('Hapus Postingan', style: TextStyle(color: AppColors.textPrimary)),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+        title: const Row(
+          children: [
+            Icon(Icons.delete_outline, color: AppColors.error, size: 24),
+            SizedBox(width: 8),
+            Text('Hapus Postingan', style: TextStyle(color: AppColors.textPrimary, fontSize: 18, fontWeight: FontWeight.w700)),
+          ],
+        ),
         content: const Text(
           'Yakin ingin menghapus postingan ini? Semua komentar juga akan dihapus.',
           style: TextStyle(color: AppColors.textSecondary),
         ),
         actions: [
-          TextButton(onPressed: () => Navigator.of(ctx).pop(false), child: const Text('Batal')),
-          FilledButton(
-            onPressed: () => Navigator.of(ctx).pop(true),
-            style: FilledButton.styleFrom(backgroundColor: AppColors.error),
-            child: const Text('Hapus'),
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(false),
+            child: const Text('Batal', style: TextStyle(color: AppColors.textSecondary)),
+          ),
+          GestureDetector(
+            onTap: () => Navigator.of(ctx).pop(true),
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
+              decoration: BoxDecoration(
+                color: AppColors.error,
+                borderRadius: BorderRadius.circular(12),
+              ),
+              child: const Text('Hapus', style: TextStyle(color: Colors.white, fontWeight: FontWeight.w700)),
+            ),
           ),
         ],
       ),
@@ -174,9 +169,7 @@ class _PostDetailPageState extends State<PostDetailPage> {
     if (confirmed == true) {
       try {
         await Supabase.instance.client.from('papan_warga_posts').delete().eq('id', post.id);
-        if (mounted) {
-          Navigator.of(context).pop(true); // Return true to indicate post was deleted
-        }
+        if (mounted) Navigator.of(context).pop(true);
       } catch (e) {
         if (mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
@@ -193,13 +186,36 @@ class _PostDetailPageState extends State<PostDetailPage> {
     final isPostAuthor = currentUserId == post.authorId;
 
     return Scaffold(
-      
+      backgroundColor: AppColors.background,
       appBar: AppBar(
-        title: const Text('Detail Post'),
+        backgroundColor: Colors.transparent,
+        elevation: 0,
+        centerTitle: true,
+        title: const Text('Detail Post', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 17)),
+        leading: IconButton(
+          icon: Container(
+            padding: const EdgeInsets.all(6),
+            decoration: BoxDecoration(
+              color: AppColors.surface,
+              borderRadius: BorderRadius.circular(10),
+              border: Border.all(color: AppColors.border),
+            ),
+            child: const Icon(Icons.arrow_back_ios_new, size: 16),
+          ),
+          onPressed: () => Navigator.of(context).pop(),
+        ),
         actions: [
           if (isPostAuthor)
             PopupMenuButton<String>(
-              icon: const Icon(Icons.more_vert, size: 20),
+              icon: Container(
+                padding: const EdgeInsets.all(6),
+                decoration: BoxDecoration(
+                  color: AppColors.surface,
+                  borderRadius: BorderRadius.circular(10),
+                  border: Border.all(color: AppColors.border),
+                ),
+                child: const Icon(Icons.more_vert, size: 18),
+              ),
               onSelected: (value) {
                 if (value == 'delete') _deletePost();
               },
@@ -216,36 +232,37 @@ class _PostDetailPageState extends State<PostDetailPage> {
                 ),
               ],
             ),
+          const SizedBox(width: 16),
         ],
       ),
       body: Column(
         children: [
           Expanded(
             child: SingleChildScrollView(
-              padding: const EdgeInsets.all(16),
+              padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  // Post card (same style as timeline)
+                  // Main post card
                   Container(
-                    padding: const EdgeInsets.all(16),
+                    padding: const EdgeInsets.all(20),
                     decoration: BoxDecoration(
                       color: AppColors.surface,
-                      borderRadius: BorderRadius.circular(12),
+                      borderRadius: BorderRadius.circular(20),
                       border: Border.all(color: AppColors.border),
                     ),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         _buildHeader(),
-                        const SizedBox(height: 12),
+                        const SizedBox(height: 16),
                         _buildContent(),
                         if (post.images.isNotEmpty) ...[
-                          const SizedBox(height: 12),
+                          const SizedBox(height: 16),
                           _buildImageGallery(),
                         ],
                         if (post.tag != null && post.tag!.isNotEmpty) ...[
-                          const SizedBox(height: 12),
+                          const SizedBox(height: 14),
                           _buildTagChip(),
                         ],
                       ],
@@ -254,7 +271,7 @@ class _PostDetailPageState extends State<PostDetailPage> {
                   const SizedBox(height: 12),
                   // Engagement row
                   _buildEngagementRow(),
-                  const SizedBox(height: 16),
+                  const SizedBox(height: 20),
                   // Comments
                   _buildCommentSection(),
                 ],
@@ -269,52 +286,45 @@ class _PostDetailPageState extends State<PostDetailPage> {
 
   Widget _buildHeader() {
     return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        // Avatar — same as PostCard (gray circle with initial)
         Container(
-          width: 32,
-          height: 32,
-          decoration: const BoxDecoration(
+          width: 44,
+          height: 44,
+          decoration: BoxDecoration(
             shape: BoxShape.circle,
             color: AppColors.surfaceVariant,
+            border: Border.all(color: AppColors.primary.withValues(alpha: 0.3), width: 2),
+            boxShadow: [
+              BoxShadow(
+                color: AppColors.primary.withValues(alpha: 0.08),
+                blurRadius: 10,
+                spreadRadius: 1,
+              ),
+            ],
           ),
           child: Center(
             child: Text(
-              post.authorName.isNotEmpty
-                  ? post.authorName[0].toUpperCase()
-                  : '?',
-              style: const TextStyle(
-                fontSize: 14,
-                fontWeight: FontWeight.w600,
-                color: AppColors.textSecondary,
-              ),
+              post.authorName.isNotEmpty ? post.authorName[0].toUpperCase() : '?',
+              style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700, color: AppColors.primary),
             ),
           ),
         ),
-        const SizedBox(width: 8),
+        const SizedBox(width: 12),
         Expanded(
-          child: Text.rich(
-            TextSpan(
-              children: [
-                TextSpan(
-                  text: post.authorName,
-                  style: const TextStyle(
-                    fontSize: 14,
-                    fontWeight: FontWeight.w600,
-                    color: AppColors.textPrimary,
-                  ),
-                ),
-                TextSpan(
-                  text: ' · ${post.authorUnit} · ${_formatRelativeTime(post.createdAt)}',
-                  style: const TextStyle(
-                    fontSize: 12,
-                    color: AppColors.textSecondary,
-                  ),
-                ),
-              ],
-            ),
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                post.authorName,
+                style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: AppColors.textPrimary),
+              ),
+              const SizedBox(height: 2),
+              Text(
+                '${post.authorUnit} · ${_formatRelativeTime(post.createdAt)}',
+                style: const TextStyle(fontSize: 13, color: AppColors.textSecondary),
+              ),
+            ],
           ),
         ),
       ],
@@ -328,33 +338,37 @@ class _PostDetailPageState extends State<PostDetailPage> {
       style: const TextStyle(
         fontSize: 16,
         color: AppColors.textPrimary,
-        height: 1.5,
+        height: 1.6,
+        fontWeight: FontWeight.w500,
       ),
     );
   }
 
   Widget _buildImageGallery() {
     return ClipRRect(
-      borderRadius: BorderRadius.circular(8),
-      child: AspectRatio(
-        aspectRatio: 16 / 9,
-        child: Container(
-          color: AppColors.surfaceVariant,
-          child: post.images.length == 1
-              ? _buildTappableImage(url: post.images[0], index: 0)
-              : Row(
-                  children: post.images.take(3).toList().asMap().entries.map((entry) {
-                    final index = entry.key;
-                    final url = entry.value;
-                    return Expanded(
-                      child: Padding(
-                        padding: const EdgeInsets.symmetric(horizontal: 1),
+      borderRadius: BorderRadius.circular(16),
+      child: Container(
+        color: AppColors.surfaceVariant,
+        child: post.images.length == 1
+            ? AspectRatio(
+                aspectRatio: 16 / 9,
+                child: _buildTappableImage(url: post.images[0], index: 0),
+              )
+            : Row(
+                children: post.images.take(3).toList().asMap().entries.map((entry) {
+                  final index = entry.key;
+                  final url = entry.value;
+                  return Expanded(
+                    child: Padding(
+                      padding: EdgeInsets.only(right: index < post.images.take(3).length - 1 ? 4 : 0),
+                      child: AspectRatio(
+                        aspectRatio: 16 / 9,
                         child: _buildTappableImage(url: url, index: index),
                       ),
-                    );
-                  }).toList(),
-                ),
-        ),
+                    ),
+                  );
+                }).toList(),
+              ),
       ),
     );
   }
@@ -374,18 +388,20 @@ class _PostDetailPageState extends State<PostDetailPage> {
           fit: BoxFit.cover,
           loadingBuilder: (context, child, progress) {
             if (progress == null) return child;
-            return const Center(
+            return Center(
               child: CircularProgressIndicator(
                 strokeWidth: 2,
                 color: AppColors.primary,
+                value: progress.expectedTotalBytes != null
+                    ? progress.cumulativeBytesLoaded / progress.expectedTotalBytes!
+                    : null,
               ),
             );
           },
-          errorBuilder: (_, __, ___) => const Center(
-            child: Icon(
-              Icons.image_outlined,
-              color: AppColors.textTertiary,
-              size: 32,
+          errorBuilder: (ctx, err, stack) => Container(
+            color: AppColors.surfaceVariant,
+            child: const Center(
+              child: Icon(Icons.image_outlined, color: AppColors.textTertiary, size: 32),
             ),
           ),
         ),
@@ -395,17 +411,18 @@ class _PostDetailPageState extends State<PostDetailPage> {
 
   Widget _buildTagChip() {
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
       decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: AppColors.border),
+        color: AppColors.primary.withValues(alpha: 0.08),
+        borderRadius: BorderRadius.circular(10),
+        border: Border.all(color: AppColors.primary.withValues(alpha: 0.15)),
       ),
       child: Text(
-        post.tag!,
+        '#${post.tag!}',
         style: const TextStyle(
           fontSize: 12,
-          fontWeight: FontWeight.w500,
-          color: AppColors.textSecondary,
+          fontWeight: FontWeight.w700,
+          color: AppColors.primary,
         ),
       ),
     );
@@ -413,10 +430,10 @@ class _PostDetailPageState extends State<PostDetailPage> {
 
   Widget _buildEngagementRow() {
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
       decoration: BoxDecoration(
         color: AppColors.surface,
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(20),
         border: Border.all(color: AppColors.border),
       ),
       child: Row(
@@ -425,13 +442,16 @@ class _PostDetailPageState extends State<PostDetailPage> {
             icon: _isLiked ? Icons.favorite : Icons.favorite_border,
             label: '$_likeCount',
             color: _isLiked ? AppColors.error : AppColors.textSecondary,
+            bgColor: _isLiked ? AppColors.error.withValues(alpha: 0.08) : AppColors.surfaceVariant,
             onTap: _toggleLike,
           ),
-          const SizedBox(width: 24),
+          const SizedBox(width: 16),
           _engagementBtn(
             icon: Icons.chat_bubble_outline,
             label: '$_commentCount',
-            color: AppColors.textSecondary,
+            color: AppColors.info,
+            bgColor: AppColors.info.withValues(alpha: 0.08),
+            onTap: () => FocusScope.of(context).requestFocus(FocusNode()),
           ),
         ],
       ),
@@ -442,18 +462,26 @@ class _PostDetailPageState extends State<PostDetailPage> {
     required IconData icon,
     required String label,
     required Color color,
+    required Color bgColor,
     VoidCallback? onTap,
   }) {
     return GestureDetector(
       onTap: onTap,
       behavior: HitTestBehavior.opaque,
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Icon(icon, size: 20, color: color),
-          const SizedBox(width: 6),
-          Text(label, style: TextStyle(fontSize: 13, color: color)),
-        ],
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+        decoration: BoxDecoration(
+          color: bgColor,
+          borderRadius: BorderRadius.circular(12),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(icon, size: 20, color: color),
+            const SizedBox(width: 6),
+            Text(label, style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: color)),
+          ],
+        ),
       ),
     );
   }
@@ -478,18 +506,11 @@ class _PostDetailPageState extends State<PostDetailPage> {
   String _formatRelativeTime(DateTime dateTime) {
     final now = DateTime.now();
     final difference = now.difference(dateTime);
-
-    if (difference.inMinutes < 1) {
-      return 'Baru saja';
-    } else if (difference.inMinutes < 60) {
-      return '${difference.inMinutes} menit lalu';
-    } else if (difference.inHours < 24) {
-      return '${difference.inHours} jam lalu';
-    } else if (difference.inDays < 7) {
-      return '${difference.inDays} hari lalu';
-    } else {
-      return '${(difference.inDays / 7).floor()} minggu lalu';
-    }
+    if (difference.inMinutes < 1) return 'Baru saja';
+    if (difference.inMinutes < 60) return '${difference.inMinutes} menit';
+    if (difference.inHours < 24) return '${difference.inHours} jam';
+    if (difference.inDays < 7) return '${difference.inDays} hari';
+    return '${(difference.inDays / 7).floor()} minggu';
   }
 }
 
@@ -499,7 +520,14 @@ class _RealCommentSection extends StatefulWidget {
   final String postAuthorId;
   final bool isAdmin;
   final void Function(int count)? onLoaded;
-  const _RealCommentSection({super.key, required this.postId, required this.postAuthorId, this.isAdmin = false, this.onLoaded});
+
+  const _RealCommentSection({
+    super.key,
+    required this.postId,
+    required this.postAuthorId,
+    this.isAdmin = false,
+    this.onLoaded,
+  });
 
   @override
   State<_RealCommentSection> createState() => _RealCommentSectionState();
@@ -537,21 +565,54 @@ class _RealCommentSectionState extends State<_RealCommentSection> {
     }
   }
 
+  Widget _stagger(int index, Widget child) {
+    return TweenAnimationBuilder<double>(
+      tween: Tween(begin: 0.0, end: 1.0),
+      duration: Duration(milliseconds: 300 + (index * 50)),
+      curve: Curves.easeOutCubic,
+      builder: (context, value, childWidget) {
+        return Transform.translate(
+          offset: Offset(0, 10 * (1 - value)),
+          child: Opacity(opacity: value, child: childWidget),
+        );
+      },
+      child: child,
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     if (_isLoading) {
       return const Padding(
-        padding: EdgeInsets.all(16),
-        child: Center(child: CircularProgressIndicator(strokeWidth: 2)),
+        padding: EdgeInsets.all(24),
+        child: Center(child: CircularProgressIndicator(strokeWidth: 2, color: AppColors.primary)),
       );
     }
 
     if (_comments.isEmpty) {
-      return const Padding(
-        padding: EdgeInsets.symmetric(vertical: 16),
-        child: Text(
-          'Belum ada komentar',
-          style: TextStyle(color: AppColors.textTertiary, fontSize: 14),
+      return Center(
+        child: Column(
+          children: [
+            Container(
+              width: 64,
+              height: 64,
+              decoration: BoxDecoration(
+                color: AppColors.textTertiary.withValues(alpha: 0.08),
+                borderRadius: BorderRadius.circular(20),
+              ),
+              child: const Icon(Icons.chat_bubble_outline, color: AppColors.textTertiary, size: 28),
+            ),
+            const SizedBox(height: 12),
+            const Text(
+              'Belum ada komentar',
+              style: TextStyle(color: AppColors.textTertiary, fontSize: 14, fontWeight: FontWeight.w600),
+            ),
+            const SizedBox(height: 4),
+            const Text(
+              'Jadilah yang pertama berkomentar',
+              style: TextStyle(color: AppColors.textTertiary, fontSize: 12),
+            ),
+          ],
         ),
       );
     }
@@ -559,16 +620,23 @@ class _RealCommentSectionState extends State<_RealCommentSection> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(
-          'Komentar (${_comments.length})',
-          style: const TextStyle(
-            color: AppColors.textPrimary,
-            fontSize: 14,
-            fontWeight: FontWeight.w600,
-          ),
+        // Section label
+        Row(
+          children: [
+            Container(
+              width: 3,
+              height: 14,
+              decoration: BoxDecoration(color: AppColors.primary, borderRadius: BorderRadius.circular(2)),
+            ),
+            const SizedBox(width: 8),
+            Text(
+              'Komentar (${_comments.length})',
+              style: const TextStyle(color: AppColors.textPrimary, fontSize: 14, fontWeight: FontWeight.w700),
+            ),
+          ],
         ),
-        const SizedBox(height: 12),
-        ..._comments.map(_buildCommentItem),
+        const SizedBox(height: 16),
+        ..._comments.asMap().entries.map((e) => _stagger(e.key, _buildCommentItem(e.value))),
       ],
     );
   }
@@ -584,21 +652,21 @@ class _RealCommentSectionState extends State<_RealCommentSection> {
     final commentAuthorId = comment['author_id'] as String?;
 
     final currentUserId = Supabase.instance.client.auth.currentUser?.id;
-    // Only the comment author can delete their own comment
     final canDelete = currentUserId == commentAuthorId;
 
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 16),
+    return Container(
+      margin: const EdgeInsets.only(bottom: 12),
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: AppColors.surface,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: AppColors.border),
+      ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          UserAvatar(
-            imageUrl: avatarUrl,
-            name: name,
-            size: 32,
-            fontSize: 13,
-          ),
-          const SizedBox(width: 8),
+          UserAvatar(imageUrl: avatarUrl, name: name, size: 36, fontSize: 14),
+          const SizedBox(width: 12),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -611,19 +679,11 @@ class _RealCommentSectionState extends State<_RealCommentSection> {
                           children: [
                             TextSpan(
                               text: name,
-                              style: const TextStyle(
-                                fontSize: 14,
-                                fontWeight: FontWeight.w600,
-                                color: AppColors.textPrimary,
-                              ),
+                              style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: AppColors.textPrimary),
                             ),
                             TextSpan(
                               text: ' · $unit · ${_formatTime(createdAt)}',
-                              style: const TextStyle(
-                                fontSize: 12,
-                                fontWeight: FontWeight.w400,
-                                color: AppColors.textSecondary,
-                              ),
+                              style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w400, color: AppColors.textSecondary),
                             ),
                           ],
                         ),
@@ -634,21 +694,21 @@ class _RealCommentSectionState extends State<_RealCommentSection> {
                     if (canDelete)
                       GestureDetector(
                         onTap: () => _deleteComment(commentId),
-                        child: const Padding(
-                          padding: EdgeInsets.all(4),
-                          child: Icon(Icons.close, size: 14, color: AppColors.textTertiary),
+                        child: Container(
+                          padding: const EdgeInsets.all(6),
+                          decoration: BoxDecoration(
+                            color: AppColors.error.withValues(alpha: 0.08),
+                            borderRadius: BorderRadius.circular(8),
+                          ),
+                          child: const Icon(Icons.delete_outline, size: 14, color: AppColors.error),
                         ),
                       ),
                   ],
                 ),
-                const SizedBox(height: 6),
+                const SizedBox(height: 8),
                 Text(
                   content,
-                  style: const TextStyle(
-                    fontSize: 14,
-                    color: AppColors.textPrimary,
-                    height: 1.5,
-                  ),
+                  style: const TextStyle(fontSize: 14, color: AppColors.textPrimary, height: 1.5),
                 ),
               ],
             ),
@@ -663,14 +723,24 @@ class _RealCommentSectionState extends State<_RealCommentSection> {
       context: context,
       builder: (ctx) => AlertDialog(
         backgroundColor: AppColors.surface,
-        title: const Text('Hapus Komentar', style: TextStyle(color: AppColors.textPrimary)),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+        title: const Row(
+          children: [
+            Icon(Icons.delete_outline, color: AppColors.error, size: 22),
+            SizedBox(width: 8),
+            Text('Hapus Komentar', style: TextStyle(color: AppColors.textPrimary, fontSize: 18, fontWeight: FontWeight.w700)),
+          ],
+        ),
         content: const Text('Yakin ingin menghapus komentar ini?', style: TextStyle(color: AppColors.textSecondary)),
         actions: [
-          TextButton(onPressed: () => Navigator.of(ctx).pop(false), child: const Text('Batal')),
-          FilledButton(
-            onPressed: () => Navigator.of(ctx).pop(true),
-            style: FilledButton.styleFrom(backgroundColor: AppColors.error),
-            child: const Text('Hapus'),
+          TextButton(onPressed: () => Navigator.of(ctx).pop(false), child: const Text('Batal', style: TextStyle(color: AppColors.textSecondary))),
+          GestureDetector(
+            onTap: () => Navigator.of(ctx).pop(true),
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
+              decoration: BoxDecoration(color: AppColors.error, borderRadius: BorderRadius.circular(12)),
+              child: const Text('Hapus', style: TextStyle(color: Colors.white, fontWeight: FontWeight.w700)),
+            ),
           ),
         ],
       ),
@@ -691,10 +761,10 @@ class _RealCommentSectionState extends State<_RealCommentSection> {
   String _formatTime(DateTime dt) {
     final diff = DateTime.now().difference(dt);
     if (diff.inMinutes < 1) return 'Baru saja';
-    if (diff.inMinutes < 60) return '${diff.inMinutes} menit lalu';
-    if (diff.inHours < 24) return '${diff.inHours} jam lalu';
-    if (diff.inDays < 7) return '${diff.inDays} hari lalu';
-    return '${(diff.inDays / 7).floor()} minggu lalu';
+    if (diff.inMinutes < 60) return '${diff.inMinutes} menit';
+    if (diff.inHours < 24) return '${diff.inHours} jam';
+    if (diff.inDays < 7) return '${diff.inDays} hari';
+    return '${(diff.inDays / 7).floor()} minggu';
   }
 }
 
@@ -702,6 +772,7 @@ class _RealCommentSectionState extends State<_RealCommentSection> {
 class _CommentInput extends StatefulWidget {
   final String postId;
   final VoidCallback? onCommentSent;
+
   const _CommentInput({required this.postId, this.onCommentSent});
 
   @override
@@ -727,11 +798,7 @@ class _CommentInputState extends State<_CommentInput> {
     try {
       final client = Supabase.instance.client;
       final userId = client.auth.currentUser!.id;
-      final profile = await client
-          .from('profiles')
-          .select('tenant_id')
-          .eq('id', userId)
-          .single();
+      final profile = await client.from('profiles').select('tenant_id').eq('id', userId).single();
 
       await client.from('papan_warga_comments').insert({
         'tenant_id': profile['tenant_id'],
@@ -740,14 +807,9 @@ class _CommentInputState extends State<_CommentInput> {
         'content': text,
       });
 
-      // Increment comment_count on the post (best effort, don't fail if RPC missing)
       try {
-        await client.rpc('increment_comment_count', params: {
-          'p_post_id': widget.postId,
-        });
-      } catch (_) {
-        // Ignore — UI will sync from actual comment list
-      }
+        await client.rpc('increment_comment_count', params: {'p_post_id': widget.postId});
+      } catch (_) {}
 
       _controller.clear();
       widget.onCommentSent?.call();
@@ -766,54 +828,56 @@ class _CommentInputState extends State<_CommentInput> {
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-      decoration: const BoxDecoration(
+      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
+      decoration: BoxDecoration(
         color: AppColors.surface,
-        border: Border(top: BorderSide(color: AppColors.border)),
+        border: const Border(top: BorderSide(color: AppColors.border)),
       ),
-      child: Row(
-        children: [
-          Expanded(
-            child: TextField(
-              controller: _controller,
-              style: const TextStyle(color: AppColors.textPrimary, fontSize: 14),
-              decoration: InputDecoration(
-                hintText: 'Tulis komentar...',
-                hintStyle: const TextStyle(color: AppColors.textTertiary, fontSize: 14),
-                filled: true,
-                fillColor: AppColors.surfaceVariant,
-                border: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(8),
-                  borderSide: const BorderSide(color: AppColors.border),
+      child: SafeArea(
+        child: Row(
+          children: [
+            Expanded(
+              child: TextField(
+                controller: _controller,
+                style: const TextStyle(color: AppColors.textPrimary, fontSize: 14),
+                decoration: InputDecoration(
+                  hintText: 'Tulis komentar...',
+                  hintStyle: const TextStyle(color: AppColors.textTertiary, fontSize: 14),
+                  filled: true,
+                  fillColor: AppColors.background,
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(14),
+                    borderSide: BorderSide.none,
+                  ),
+                  enabledBorder: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(14),
+                    borderSide: BorderSide.none,
+                  ),
+                  focusedBorder: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(14),
+                    borderSide: const BorderSide(color: AppColors.primary, width: 1),
+                  ),
+                  contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
                 ),
-                enabledBorder: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(8),
-                  borderSide: const BorderSide(color: AppColors.border),
-                ),
-                focusedBorder: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(8),
-                  borderSide: const BorderSide(color: AppColors.primary),
-                ),
-                contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
               ),
             ),
-          ),
-          const SizedBox(width: 12),
-          GestureDetector(
-            onTap: _isSending ? null : _sendComment,
-            child: Container(
-              width: 44,
-              height: 44,
-              decoration: BoxDecoration(
-                color: AppColors.primary,
-                borderRadius: BorderRadius.circular(8),
+            const SizedBox(width: 12),
+            GestureDetector(
+              onTap: _isSending ? null : _sendComment,
+              child: Container(
+                width: 48,
+                height: 48,
+                decoration: BoxDecoration(
+                  color: AppColors.primary,
+                  borderRadius: BorderRadius.circular(14),
+                ),
+                child: _isSending
+                    ? const Center(child: SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white)))
+                    : const Icon(Icons.send, color: Colors.white, size: 20),
               ),
-              child: _isSending
-                  ? const Center(child: SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white)))
-                  : const Icon(Icons.send, color: Colors.white, size: 20),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }
