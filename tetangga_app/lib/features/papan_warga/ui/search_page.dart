@@ -10,12 +10,6 @@ import 'package:tetangga_app/features/papan_warga/ui/widgets/post_card.dart';
 import 'package:tetangga_app/shell/theme/app_theme.dart';
 
 /// Full-screen search page for Papan Warga posts.
-///
-/// Features:
-/// - Auto-focus text field with debounced search (300ms)
-/// - Tag filter chips below search bar
-/// - Results displayed as post cards
-/// - Empty state and loading indicators
 class SearchPage extends StatefulWidget {
   final List<String> availableTags;
 
@@ -36,7 +30,6 @@ class _SearchPageState extends State<SearchPage> {
   @override
   void initState() {
     super.initState();
-    // Auto-focus the search field on open
     WidgetsBinding.instance.addPostFrameCallback((_) {
       _focusNode.requestFocus();
     });
@@ -61,11 +54,9 @@ class _SearchPageState extends State<SearchPage> {
           body: SafeArea(
             child: Column(
               children: [
-                // Search header
                 _buildSearchHeader(context),
-                // Tag filters
                 if (widget.availableTags.isNotEmpty) _buildTagFilters(context),
-                // Results
+                const Divider(height: 1, indent: 16, endIndent: 16, color: Colors.transparent),
                 Expanded(child: _buildResults(context)),
               ],
             ),
@@ -76,34 +67,59 @@ class _SearchPageState extends State<SearchPage> {
   }
 
   Widget _buildSearchHeader(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.fromLTRB(8, 12, 16, 8),
-      color: AppColors.surface,
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
       child: Row(
         children: [
-          // Back button
-          IconButton(
-            onPressed: () => Navigator.of(context).pop(),
-            icon: const Icon(Icons.arrow_back, size: 22, color: AppColors.textPrimary),
-            splashRadius: 20,
+          GestureDetector(
+            onTap: () => Navigator.of(context).pop(),
+            child: Container(
+              width: 40,
+              height: 40,
+              decoration: BoxDecoration(
+                color: AppColors.surface.withValues(alpha: 0.5),
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(
+                  color: Colors.white.withValues(alpha: 0.08),
+                ),
+              ),
+              child: const Icon(
+                Icons.arrow_back,
+                size: 20,
+                color: AppColors.textPrimary,
+              ),
+            ),
           ),
-          // Search field
+          const SizedBox(width: 12),
           Expanded(
             child: Container(
-              height: 42,
+              height: 46,
               decoration: BoxDecoration(
-                color: AppColors.surfaceVariant,
-                borderRadius: BorderRadius.circular(8),
+                color: AppColors.surfaceVariant.withValues(alpha: 0.6),
+                borderRadius: BorderRadius.circular(14),
+                border: Border.all(
+                  color: Colors.white.withValues(alpha: 0.08),
+                ),
               ),
               child: TextField(
                 controller: _searchController,
                 focusNode: _focusNode,
-                style: const TextStyle(fontSize: 15, color: AppColors.textPrimary),
+                style: const TextStyle(
+                  fontSize: 15,
+                  color: AppColors.textPrimary,
+                ),
                 textInputAction: TextInputAction.search,
                 decoration: InputDecoration(
                   hintText: 'Cari postingan...',
-                  hintStyle: const TextStyle(fontSize: 15, color: AppColors.textTertiary),
-                  prefixIcon: const Icon(Icons.search, size: 20, color: AppColors.textTertiary),
+                  hintStyle: TextStyle(
+                    fontSize: 15,
+                    color: AppColors.textTertiary.withValues(alpha: 0.7),
+                  ),
+                  prefixIcon: const Icon(
+                    Icons.search,
+                    size: 20,
+                    color: AppColors.textTertiary,
+                  ),
                   suffixIcon: _searchController.text.isNotEmpty
                       ? IconButton(
                           onPressed: () {
@@ -111,16 +127,20 @@ class _SearchPageState extends State<SearchPage> {
                             context.read<SearchBloc>().add(const ClearFiltersEvent());
                             setState(() {});
                           },
-                          icon: const Icon(Icons.close, size: 18, color: AppColors.textTertiary),
+                          icon: const Icon(
+                            Icons.close,
+                            size: 18,
+                            color: AppColors.textTertiary,
+                          ),
                           splashRadius: 16,
                         )
                       : null,
                   border: InputBorder.none,
-                  contentPadding: const EdgeInsets.symmetric(vertical: 10),
+                  contentPadding: const EdgeInsets.symmetric(vertical: 12),
                 ),
                 onChanged: (value) {
                   context.read<SearchBloc>().add(SearchQueryChanged(value.trim()));
-                  setState(() {}); // Update clear button visibility
+                  setState(() {});
                 },
               ),
             ),
@@ -131,69 +151,36 @@ class _SearchPageState extends State<SearchPage> {
   }
 
   Widget _buildTagFilters(BuildContext context) {
-    return Container(
-      color: AppColors.surface,
-      child: SizedBox(
-        height: 44,
-        child: ListView.separated(
-          scrollDirection: Axis.horizontal,
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
-          itemCount: widget.availableTags.length + 1,
-          separatorBuilder: (_, _) => const SizedBox(width: 8),
-          itemBuilder: (_, index) {
-            if (index == 0) {
-              final isSelected = _selectedTag == null;
-              return _buildChip(
-                context,
-                label: 'Semua',
-                isSelected: isSelected,
-                onTap: () {
-                  setState(() => _selectedTag = null);
-                  context.read<SearchBloc>().add(const TagFilterChanged(null));
-                },
-              );
-            }
-            final tag = widget.availableTags[index - 1];
-            final isSelected = _selectedTag == tag;
-            return _buildChip(
-              context,
-              label: tag,
+    return SizedBox(
+      height: 52,
+      child: ListView.separated(
+        scrollDirection: Axis.horizontal,
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+        itemCount: widget.availableTags.length + 1,
+        separatorBuilder: (_, _) => const SizedBox(width: 8),
+        itemBuilder: (_, index) {
+          if (index == 0) {
+            final isSelected = _selectedTag == null;
+            return _SearchTagChip(
+              label: 'Semua',
               isSelected: isSelected,
               onTap: () {
-                setState(() => _selectedTag = tag);
-                context.read<SearchBloc>().add(TagFilterChanged(tag));
+                setState(() => _selectedTag = null);
+                context.read<SearchBloc>().add(const TagFilterChanged(null));
               },
             );
-          },
-        ),
-      ),
-    );
-  }
-
-  Widget _buildChip(BuildContext context, {
-    required String label,
-    required bool isSelected,
-    required VoidCallback onTap,
-  }) {
-    return GestureDetector(
-      onTap: onTap,
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-        decoration: BoxDecoration(
-          color: isSelected ? AppColors.primary.withValues(alpha: 0.1) : AppColors.surface,
-          borderRadius: BorderRadius.circular(16),
-          border: Border.all(
-            color: isSelected ? AppColors.primary : AppColors.border,
-          ),
-        ),
-        child: Text(
-          label,
-          style: TextStyle(
-            fontSize: 12,
-            fontWeight: FontWeight.w500,
-            color: isSelected ? AppColors.primary : AppColors.textSecondary,
-          ),
-        ),
+          }
+          final tag = widget.availableTags[index - 1];
+          final isSelected = _selectedTag == tag;
+          return _SearchTagChip(
+            label: tag,
+            isSelected: isSelected,
+            onTap: () {
+              setState(() => _selectedTag = tag);
+              context.read<SearchBloc>().add(TagFilterChanged(tag));
+            },
+          );
+        },
       ),
     );
   }
@@ -204,21 +191,20 @@ class _SearchPageState extends State<SearchPage> {
         if (state is SearchInitial) {
           return _buildInitialState();
         }
-
         if (state is SearchLoading) {
           return const Center(
-            child: CircularProgressIndicator(strokeWidth: 2, color: AppColors.primary),
+            child: CircularProgressIndicator(
+              strokeWidth: 2,
+              color: AppColors.primary,
+            ),
           );
         }
-
         if (state is SearchEmpty) {
           return _buildEmptyState();
         }
-
         if (state is SearchResults) {
           return _buildResultsList(state.posts);
         }
-
         return const SizedBox.shrink();
       },
     );
@@ -226,62 +212,113 @@ class _SearchPageState extends State<SearchPage> {
 
   Widget _buildInitialState() {
     return Center(
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Icon(
-            Icons.search,
-            size: 48,
-            color: AppColors.textTertiary.withValues(alpha: 0.5),
+      child: Container(
+        margin: const EdgeInsets.symmetric(horizontal: 32),
+        padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 32),
+        decoration: BoxDecoration(
+          color: AppColors.surface.withValues(alpha: 0.5),
+          borderRadius: BorderRadius.circular(24),
+          border: Border.all(
+            color: Colors.white.withValues(alpha: 0.08),
           ),
-          const SizedBox(height: 12),
-          const Text(
-            'Cari postingan warga',
-            style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: AppColors.textPrimary),
-          ),
-          const SizedBox(height: 4),
-          const Text(
-            'Ketik kata kunci atau pilih tag',
-            style: TextStyle(fontSize: 13, color: AppColors.textSecondary),
-          ),
-        ],
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(
+              Icons.search,
+              size: 56,
+              color: AppColors.textTertiary.withValues(alpha: 0.4),
+            ),
+            const SizedBox(height: 16),
+            const Text(
+              'Cari postingan warga',
+              style: TextStyle(
+                fontSize: 16,
+                fontWeight: FontWeight.w700,
+                color: AppColors.textPrimary,
+              ),
+            ),
+            const SizedBox(height: 6),
+            Text(
+              'Ketik kata kunci atau pilih tag di atas',
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                fontSize: 14,
+                color: AppColors.textSecondary.withValues(alpha: 0.9),
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
 
   Widget _buildEmptyState() {
     return Center(
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Icon(
-            Icons.search_off,
-            size: 48,
-            color: AppColors.textTertiary.withValues(alpha: 0.5),
+      child: Container(
+        margin: const EdgeInsets.symmetric(horizontal: 32),
+        padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 32),
+        decoration: BoxDecoration(
+          color: AppColors.surface.withValues(alpha: 0.5),
+          borderRadius: BorderRadius.circular(24),
+          border: Border.all(
+            color: Colors.white.withValues(alpha: 0.08),
           ),
-          const SizedBox(height: 12),
-          const Text(
-            'Tidak ditemukan',
-            style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: AppColors.textPrimary),
-          ),
-          const SizedBox(height: 4),
-          const Text(
-            'Coba kata kunci lain atau ubah filter',
-            style: TextStyle(fontSize: 13, color: AppColors.textSecondary),
-          ),
-        ],
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(
+              Icons.search_off,
+              size: 56,
+              color: AppColors.textTertiary.withValues(alpha: 0.4),
+            ),
+            const SizedBox(height: 16),
+            const Text(
+              'Tidak ditemukan',
+              style: TextStyle(
+                fontSize: 16,
+                fontWeight: FontWeight.w700,
+                color: AppColors.textPrimary,
+              ),
+            ),
+            const SizedBox(height: 6),
+            Text(
+              'Coba kata kunci lain atau ubah filter',
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                fontSize: 14,
+                color: AppColors.textSecondary.withValues(alpha: 0.9),
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
 
   Widget _buildResultsList(List<PostModel> posts) {
     return ListView.builder(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-      itemCount: posts.length,
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+      itemCount: posts.length + 1,
       itemBuilder: (context, index) {
-        final post = posts[index];
+        if (index == 0) {
+          return Padding(
+            padding: const EdgeInsets.fromLTRB(4, 4, 4, 12),
+            child: Text(
+              '${posts.length} hasil ditemukan',
+              style: TextStyle(
+                fontSize: 13,
+                fontWeight: FontWeight.w600,
+                color: AppColors.textTertiary.withValues(alpha: 0.8),
+              ),
+            ),
+          );
+        }
+        final post = posts[index - 1];
         return Padding(
-          padding: const EdgeInsets.only(bottom: 12),
+          padding: const EdgeInsets.only(bottom: 14),
           child: PostCard(
             post: post,
             onTap: () {
@@ -309,6 +346,107 @@ class _SearchPageState extends State<SearchPage> {
           ),
         );
       },
+    );
+  }
+}
+
+class _SearchTagChip extends StatefulWidget {
+  final String label;
+  final bool isSelected;
+  final VoidCallback onTap;
+
+  const _SearchTagChip({
+    required this.label,
+    required this.isSelected,
+    required this.onTap,
+  });
+
+  @override
+  State<_SearchTagChip> createState() => _SearchTagChipState();
+}
+
+class _SearchTagChipState extends State<_SearchTagChip>
+    with SingleTickerProviderStateMixin {
+  late AnimationController _pressController;
+
+  @override
+  void initState() {
+    super.initState();
+    _pressController = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 100),
+      lowerBound: 0.94,
+      upperBound: 1.0,
+      value: 1.0,
+    );
+  }
+
+  @override
+  void dispose() {
+    _pressController.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return GestureDetector(
+      onTap: widget.onTap,
+      onTapDown: (_) => _pressController.animateTo(
+        0.94,
+        duration: const Duration(milliseconds: 80),
+      ),
+      onTapUp: (_) => _pressController.animateTo(
+        1.0,
+        duration: const Duration(milliseconds: 120),
+        curve: Curves.easeOut,
+      ),
+      onTapCancel: () => _pressController.animateTo(
+        1.0,
+        duration: const Duration(milliseconds: 120),
+        curve: Curves.easeOut,
+      ),
+      child: AnimatedBuilder(
+        animation: _pressController,
+        builder: (context, child) => Transform.scale(
+          scale: _pressController.value,
+          child: child,
+        ),
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 200),
+          curve: Curves.easeOutCubic,
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
+          decoration: BoxDecoration(
+            color: widget.isSelected
+                ? AppColors.primary.withValues(alpha: 0.12)
+                : AppColors.surface.withValues(alpha: 0.6),
+            borderRadius: BorderRadius.circular(20),
+            border: Border.all(
+              color: widget.isSelected
+                  ? AppColors.primary.withValues(alpha: 0.35)
+                  : Colors.white.withValues(alpha: 0.08),
+            ),
+            boxShadow: widget.isSelected
+                ? [
+                    BoxShadow(
+                      color: AppColors.primary.withValues(alpha: 0.1),
+                      blurRadius: 8,
+                      spreadRadius: -2,
+                    ),
+                  ]
+                : null,
+          ),
+          child: Text(
+            widget.label,
+            style: TextStyle(
+              fontSize: 13,
+              fontWeight: widget.isSelected ? FontWeight.w700 : FontWeight.w500,
+              color: widget.isSelected
+                  ? AppColors.primary
+                  : AppColors.textSecondary,
+            ),
+          ),
+        ),
+      ),
     );
   }
 }

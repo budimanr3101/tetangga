@@ -91,7 +91,7 @@ class PapanWargaModule implements FeatureModule {
   }
 }
 
-/// Beranda page with live profile data in AppBar.
+/// Premium Beranda page with time-based greeting and refined AppBar.
 class _BerandaPage extends StatefulWidget {
   final CoreServices services;
   const _BerandaPage({required this.services});
@@ -177,110 +177,214 @@ class _BerandaPageState extends State<_BerandaPage> {
     super.dispose();
   }
 
-  @override
-  Widget build(BuildContext context) {
-    final tenantName = widget.services.tenantConfig.name;
+  String _getGreeting() {
+    final hour = DateTime.now().hour;
+    if (hour < 11) return 'Selamat pagi';
+    if (hour < 15) return 'Selamat siang';
+    if (hour < 18) return 'Selamat sore';
+    return 'Selamat malam';
+  }
 
-    return BlocProvider.value(
-      value: _timelineBloc,
-      child: Builder(
-        builder: (context) => Scaffold(
-          appBar: AppBar(
-            title: Row(
+  Widget _buildHeader(BuildContext context) {
+    final tenantName = widget.services.tenantConfig.name;
+    return Container(
+      decoration: BoxDecoration(
+        color: AppColors.background.withValues(alpha: 0.85),
+        border: Border(
+          bottom: BorderSide(
+            color: Colors.white.withValues(alpha: 0.06),
+          ),
+        ),
+      ),
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+      child: Row(
+        children: [
+          Container(
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              border: Border.all(
+                color: AppColors.primary.withValues(alpha: 0.3),
+                width: 2,
+              ),
+            ),
+            child: UserAvatar(
+              imageUrl: _avatarUrl,
+              name: _displayName,
+              size: 38,
+              fontSize: 15,
+            ),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                // Avatar in AppBar
-                UserAvatar(
-                  imageUrl: _avatarUrl,
-                  name: _displayName,
-                  size: 36,
-                  fontSize: 15,
+                Text(
+                  '${_getGreeting()}, $_displayName',
+                  style: const TextStyle(
+                    fontSize: 16,
+                    fontWeight: FontWeight.w700,
+                    color: AppColors.textPrimary,
+                    letterSpacing: -0.3,
+                  ),
+                  overflow: TextOverflow.ellipsis,
                 ),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        'Halo, $_displayName 👋',
-                        style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700),
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                      Text(
-                        tenantName,
-                        style: TextStyle(
-                          fontSize: 12,
-                          color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.6),
-                        ),
-                      ),
-                    ],
+                const SizedBox(height: 1),
+                Text(
+                  tenantName,
+                  style: TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w500,
+                    color: AppColors.textTertiary.withValues(alpha: 0.9),
                   ),
                 ),
               ],
             ),
-            toolbarHeight: 64,
-            actions: [
-              IconButton(
-                icon: const Icon(Icons.search_outlined),
-                onPressed: () {
-                  Navigator.of(context).push(
-                    MaterialPageRoute(
-                      builder: (_) => SearchPage(availableTags: _availableTags),
-                    ),
-                  );
-                },
+          ),
+          GestureDetector(
+            onTap: () {
+              Navigator.of(context).push(
+                MaterialPageRoute(
+                  builder: (_) => SearchPage(
+                    availableTags: _availableTags,
+                  ),
+                ),
+              );
+            },
+            child: Container(
+              width: 40,
+              height: 40,
+              margin: const EdgeInsets.only(right: 4),
+              decoration: BoxDecoration(
+                color: AppColors.surface.withValues(alpha: 0.5),
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(
+                  color: Colors.white.withValues(alpha: 0.06),
+                ),
               ),
-              Stack(
+              child: const Icon(
+                Icons.search_outlined,
+                size: 20,
+                color: AppColors.textSecondary,
+              ),
+            ),
+          ),
+          GestureDetector(
+            onTap: () async {
+              await Navigator.of(context).push(
+                MaterialPageRoute(
+                  builder: (_) => const NotificationCenterPage(),
+                ),
+              );
+              _loadUnreadCount();
+            },
+            child: Container(
+              width: 40,
+              height: 40,
+              decoration: BoxDecoration(
+                color: AppColors.surface.withValues(alpha: 0.5),
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(
+                  color: Colors.white.withValues(alpha: 0.06),
+                ),
+              ),
+              child: Stack(
+                alignment: Alignment.center,
                 children: [
-                  IconButton(
-                    icon: const Icon(Icons.notifications_outlined),
-                    onPressed: () async {
-                      await Navigator.of(context).push(
-                        MaterialPageRoute(builder: (_) => const NotificationCenterPage()),
-                      );
-                      _loadUnreadCount();
-                    },
+                  const Icon(
+                    Icons.notifications_outlined,
+                    size: 20,
+                    color: AppColors.textSecondary,
                   ),
                   if (_unreadNotifCount > 0)
                     Positioned(
-                      right: 8,
-                      top: 8,
-                      child: IgnorePointer(
-                        child: Container(
-                          padding: const EdgeInsets.all(4),
-                          decoration: const BoxDecoration(
-                            color: AppColors.error,
-                            shape: BoxShape.circle,
+                      right: 6,
+                      top: 6,
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 4,
+                          vertical: 2,
+                        ),
+                        decoration: BoxDecoration(
+                          color: AppColors.error,
+                          borderRadius: BorderRadius.circular(6),
+                          boxShadow: [
+                            BoxShadow(
+                              color: AppColors.error
+                                  .withValues(alpha: 0.4),
+                              blurRadius: 6,
+                              spreadRadius: -1,
+                            ),
+                          ],
+                        ),
+                        constraints: const BoxConstraints(
+                          minWidth: 14,
+                          minHeight: 14,
+                        ),
+                        child: Text(
+                          _unreadNotifCount > 9
+                              ? '9+'
+                              : '$_unreadNotifCount',
+                          style: const TextStyle(
+                            fontSize: 8,
+                            fontWeight: FontWeight.w800,
+                            color: Colors.white,
                           ),
-                          constraints: const BoxConstraints(minWidth: 16, minHeight: 16),
-                          child: Text(
-                            _unreadNotifCount > 9 ? '9+' : '$_unreadNotifCount',
-                          style: const TextStyle(fontSize: 9, fontWeight: FontWeight.w700, color: Colors.white),
                           textAlign: TextAlign.center,
                         ),
-                      ),
                       ),
                     ),
                 ],
               ),
-            ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return BlocProvider.value(
+      value: _timelineBloc,
+      child: Builder(
+        builder: (context) => Scaffold(
+          backgroundColor: AppColors.background,
+          appBar: PreferredSize(
+            preferredSize: const Size.fromHeight(72),
+            child: SafeArea(
+              top: true,
+              bottom: false,
+              child: _buildHeader(context),
+            ),
           ),
           body: TimelinePage(
             availableTags: _availableTags,
             onCreatePost: () async {
               final result = await Navigator.of(context).push<bool>(
-                MaterialPageRoute(builder: (_) => CreatePostPage(availableTags: _availableTags)),
+                MaterialPageRoute(
+                  builder: (_) => CreatePostPage(
+                    availableTags: _availableTags,
+                  ),
+                ),
               );
               if (result == true && context.mounted) {
-                context.read<TimelineBloc>().add(const RefreshTimelineEvent());
+                context.read<TimelineBloc>().add(
+                  const RefreshTimelineEvent(),
+                );
               }
             },
             onPostTap: (postId) async {
               final state = context.read<TimelineBloc>().state;
               if (state is TimelineLoaded) {
-                final post = state.posts.where((p) => p.id == postId).firstOrNull;
+                final post = state.posts
+                    .where((p) => p.id == postId)
+                    .firstOrNull;
                 if (post != null) {
-                  final isAdmin = widget.services.authContext.hasRole('admin') ||
-                      widget.services.authContext.hasRole('super_admin');
+                  final isAdmin = widget.services.authContext
+                          .hasRole('admin') ||
+                      widget.services.authContext
+                          .hasRole('super_admin');
                   await Navigator.of(context).push(
                     MaterialPageRoute(
                       builder: (_) => PostDetailPage(
@@ -292,24 +396,55 @@ class _BerandaPageState extends State<_BerandaPage> {
                     ),
                   );
                   if (context.mounted) {
-                    context.read<TimelineBloc>().add(const RefreshTimelineEvent());
+                    context.read<TimelineBloc>().add(
+                      const RefreshTimelineEvent(),
+                    );
                   }
                 }
               }
             },
           ),
-          floatingActionButton: FloatingActionButton(
-            onPressed: () async {
-              final result = await Navigator.of(context).push<bool>(
-                MaterialPageRoute(builder: (_) => CreatePostPage(availableTags: _availableTags)),
-              );
-              if (result == true && context.mounted) {
-                context.read<TimelineBloc>().add(const RefreshTimelineEvent());
-              }
-            },
-            backgroundColor: AppColors.primary,
-            shape: const CircleBorder(),
-            child: const Icon(Icons.add, color: Colors.white, size: 28),
+          floatingActionButton: Container(
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(16),
+              boxShadow: [
+                BoxShadow(
+                  color: AppColors.primary.withValues(alpha: 0.35),
+                  blurRadius: 20,
+                  spreadRadius: -2,
+                  offset: const Offset(0, 6),
+                ),
+                BoxShadow(
+                  color: AppColors.primary.withValues(alpha: 0.15),
+                  blurRadius: 8,
+                  spreadRadius: 0,
+                ),
+              ],
+            ),
+            child: FloatingActionButton(
+              onPressed: () async {
+                final result = await Navigator.of(context).push<bool>(
+                  MaterialPageRoute(
+                    builder: (_) => CreatePostPage(
+                      availableTags: _availableTags,
+                    ),
+                  ),
+                );
+                if (result == true && context.mounted) {
+                  context.read<TimelineBloc>().add(
+                    const RefreshTimelineEvent(),
+                  );
+                }
+              },
+              backgroundColor: AppColors.primary,
+              foregroundColor: Colors.white,
+              elevation: 0,
+              highlightElevation: 0,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(16),
+              ),
+              child: const Icon(Icons.add, size: 28),
+            ),
           ),
         ),
       ),

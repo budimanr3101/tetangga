@@ -28,11 +28,11 @@ String _formatRelativeTime(DateTime dateTime) {
   }
 }
 
-/// Card widget displaying a single post in the timeline.
+/// Premium card widget displaying a single post in the timeline.
 ///
-/// Follows the design system: 12px border radius, border (gray 200),
-/// 16px padding, 32px avatar, relative timestamps.
-class PostCard extends StatelessWidget {
+/// Features glassmorphism-like surface, premium shadows,
+/// refined footer actions, and hero image transitions.
+class PostCard extends StatefulWidget {
   final PostModel post;
   final VoidCallback? onTap;
   final VoidCallback? onCommentTap;
@@ -53,29 +53,89 @@ class PostCard extends StatelessWidget {
   });
 
   @override
+  State<PostCard> createState() => _PostCardState();
+}
+
+class _PostCardState extends State<PostCard>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _pressController;
+
+  @override
+  void initState() {
+    super.initState();
+    _pressController = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 100),
+      lowerBound: 0.96,
+      upperBound: 1.0,
+      value: 1.0,
+    );
+  }
+
+  @override
+  void dispose() {
+    _pressController.dispose();
+    super.dispose();
+  }
+
+  void _onTapDown(_) {
+    _pressController.animateTo(0.96, duration: const Duration(milliseconds: 80));
+  }
+
+  void _onTapUp(_) {
+    _pressController.animateTo(1.0, duration: const Duration(milliseconds: 150), curve: Curves.easeOut);
+  }
+
+  void _onTapCancel() {
+    _pressController.animateTo(1.0, duration: const Duration(milliseconds: 150), curve: Curves.easeOut);
+  }
+
+  @override
   Widget build(BuildContext context) {
     return GestureDetector(
-      onTap: onTap,
-      child: Container(
-        padding: const EdgeInsets.all(16),
-        decoration: BoxDecoration(
-          color: AppColors.surface,
-          borderRadius: BorderRadius.circular(12),
-          border: Border.all(color: AppColors.border),
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            _buildHeader(),
-            const SizedBox(height: 12),
-            _buildContent(),
-            if (post.images.isNotEmpty) ...[
-              const SizedBox(height: 12),
-              _buildImageGrid(context),
+      onTap: widget.onTap,
+      onTapDown: _onTapDown,
+      onTapUp: _onTapUp,
+      onTapCancel: _onTapCancel,
+      child: AnimatedBuilder(
+        animation: _pressController,
+        builder: (context, child) {
+          return Transform.scale(
+            scale: _pressController.value,
+            child: child,
+          );
+        },
+        child: Container(
+          padding: const EdgeInsets.all(16),
+          decoration: BoxDecoration(
+            color: AppColors.surface.withValues(alpha: 0.85),
+            borderRadius: BorderRadius.circular(16),
+            border: Border.all(
+              color: Colors.white.withValues(alpha: 0.06),
+            ),
+            boxShadow: [
+              BoxShadow(
+                color: Colors.black.withValues(alpha: 0.18),
+                blurRadius: 16,
+                spreadRadius: -4,
+                offset: const Offset(0, 4),
+              ),
             ],
-            const SizedBox(height: 12),
-            _buildFooter(),
-          ],
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              _buildHeader(),
+              const SizedBox(height: 12),
+              _buildContent(),
+              if (widget.post.images.isNotEmpty) ...[
+                const SizedBox(height: 12),
+                _buildImageGrid(context),
+              ],
+              const SizedBox(height: 12),
+              _buildFooter(),
+            ],
+          ),
         ),
       ),
     );
@@ -84,61 +144,68 @@ class PostCard extends StatelessWidget {
   Widget _buildHeader() {
     return Row(
       children: [
-        // Avatar — show photo if available, otherwise initial
+        // Avatar with ring
         Container(
-          width: 32,
-          height: 32,
+          width: 34,
+          height: 34,
           decoration: BoxDecoration(
             shape: BoxShape.circle,
-            color: AppColors.surfaceVariant,
-            image: post.authorAvatarUrl != null
+            border: Border.all(
+              color: Colors.white.withValues(alpha: 0.08),
+              width: 1.5,
+            ),
+            image: widget.post.authorAvatarUrl != null
                 ? DecorationImage(
-                    image: NetworkImage(post.authorAvatarUrl!),
+                    image: NetworkImage(widget.post.authorAvatarUrl!),
                     fit: BoxFit.cover,
                   )
                 : null,
           ),
-          child: post.authorAvatarUrl == null
+          child: widget.post.authorAvatarUrl == null
               ? Center(
                   child: Text(
-                    post.authorName.isNotEmpty
-                        ? post.authorName[0].toUpperCase()
+                    widget.post.authorName.isNotEmpty
+                        ? widget.post.authorName[0].toUpperCase()
                         : '?',
                     style: const TextStyle(
-                      fontSize: 14,
-                      fontWeight: FontWeight.w600,
+                      fontSize: 13,
+                      fontWeight: FontWeight.w700,
                       color: AppColors.textSecondary,
                     ),
                   ),
                 )
               : null,
         ),
-        const SizedBox(width: 8),
+        const SizedBox(width: 10),
         // Name, unit, timestamp
         Expanded(
-          child: Text.rich(
-            TextSpan(
-              children: [
-                TextSpan(
-                  text: post.authorName,
-                  style: const TextStyle(
-                    fontSize: 14,
-                    fontWeight: FontWeight.w600,
-                    color: AppColors.textPrimary,
-                  ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                widget.post.authorName,
+                style: const TextStyle(
+                  fontSize: 14,
+                  fontWeight: FontWeight.w700,
+                  color: AppColors.textPrimary,
+                  letterSpacing: -0.2,
                 ),
-                TextSpan(
-                  text: ' · ${post.authorUnit} · ${_formatRelativeTime(post.createdAt)}',
-                  style: const TextStyle(
-                    fontSize: 12,
-                    fontWeight: FontWeight.w400,
-                    color: AppColors.textSecondary,
-                  ),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
+              const SizedBox(height: 1),
+              Text(
+                '${widget.post.authorUnit} · ${_formatRelativeTime(widget.post.createdAt)}',
+                style: const TextStyle(
+                  fontSize: 11,
+                  fontWeight: FontWeight.w500,
+                  color: AppColors.textTertiary,
+                  height: 1.3,
                 ),
-              ],
-            ),
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
+            ],
           ),
         ),
       ],
@@ -146,14 +213,14 @@ class PostCard extends StatelessWidget {
   }
 
   Widget _buildContent() {
-    if (post.content.isEmpty) return const SizedBox.shrink();
+    if (widget.post.content.isEmpty) return const SizedBox.shrink();
 
     return LayoutBuilder(
       builder: (context, constraints) {
         final textSpan = TextSpan(
-          text: post.content,
+          text: widget.post.content,
           style: const TextStyle(
-            fontSize: 16,
+            fontSize: 15,
             fontWeight: FontWeight.w400,
             color: AppColors.textPrimary,
             height: 1.5,
@@ -162,7 +229,7 @@ class PostCard extends StatelessWidget {
 
         final textPainter = TextPainter(
           text: textSpan,
-          maxLines: 4,
+          maxLines: 5,
           textDirection: TextDirection.ltr,
         )..layout(maxWidth: constraints.maxWidth);
 
@@ -172,25 +239,32 @@ class PostCard extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
-              post.content,
-              maxLines: 4,
+              widget.post.content,
+              maxLines: 5,
               overflow: TextOverflow.ellipsis,
               style: const TextStyle(
-                fontSize: 16,
+                fontSize: 15,
                 fontWeight: FontWeight.w400,
                 color: AppColors.textPrimary,
                 height: 1.5,
               ),
             ),
             if (isOverflowing)
-              const Padding(
-                padding: EdgeInsets.only(top: 4),
-                child: Text(
-                  'Selengkapnya',
-                  style: TextStyle(
-                    fontSize: 14,
-                    fontWeight: FontWeight.w500,
-                    color: AppColors.primary,
+              Padding(
+                padding: const EdgeInsets.only(top: 6),
+                child: Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                  decoration: BoxDecoration(
+                    color: AppColors.primary.withValues(alpha: 0.08),
+                    borderRadius: BorderRadius.circular(8),
+                  ),
+                  child: const Text(
+                    'Selengkapnya',
+                    style: TextStyle(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w700,
+                      color: AppColors.primary,
+                    ),
                   ),
                 ),
               ),
@@ -201,14 +275,14 @@ class PostCard extends StatelessWidget {
   }
 
   Widget _buildImageGrid(BuildContext context) {
-    final imageCount = post.images.length;
+    final imageCount = widget.post.images.length;
 
     return ClipRRect(
-      borderRadius: BorderRadius.circular(8),
+      borderRadius: BorderRadius.circular(12),
       child: AspectRatio(
         aspectRatio: 16 / 9,
         child: imageCount == 1
-            ? _buildTappableImage(context, post.images[0], 0)
+            ? _buildTappableImage(context, widget.post.images[0], 0)
             : _buildMultipleImages(context),
       ),
     );
@@ -218,19 +292,23 @@ class PostCard extends StatelessWidget {
     return GestureDetector(
       onTap: () => openImageViewer(
         context,
-        images: post.images,
+        images: widget.post.images,
         initialIndex: index,
-        heroPrefix: 'card-${post.id}',
+        heroPrefix: 'card-${widget.post.id}',
       ),
       child: Hero(
-        tag: 'card-${post.id}-$index',
+        tag: 'card-${widget.post.id}-$index',
         child: Container(
           color: AppColors.surfaceVariant,
           child: Image.network(
             imageUrl,
             fit: BoxFit.cover,
-            errorBuilder: (context, error, stackTrace) => const Center(
-              child: Icon(Icons.image_outlined, color: AppColors.textTertiary),
+            errorBuilder: (context, error, stackTrace) => Center(
+              child: Icon(
+                Icons.broken_image_outlined,
+                size: 32,
+                color: AppColors.textTertiary.withValues(alpha: 0.5),
+              ),
             ),
           ),
         ),
@@ -239,111 +317,150 @@ class PostCard extends StatelessWidget {
   }
 
   Widget _buildMultipleImages(BuildContext context) {
+    final images = widget.post.images.take(3).toList();
+    if (images.length == 2) {
+      return Row(
+        children: images.asMap().entries.map((entry) {
+          return Expanded(
+            child: Padding(
+              padding: EdgeInsets.only(right: entry.key == 0 ? 2 : 0),
+              child: _buildTappableImage(context, entry.value, entry.key),
+            ),
+          );
+        }).toList(),
+      );
+    }
+
     return Row(
-      children: post.images.take(3).toList().asMap().entries.map((entry) {
-        final index = entry.key;
-        final imageUrl = entry.value;
-        return Expanded(
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 1),
-            child: _buildTappableImage(context, imageUrl, index),
+      children: [
+        Expanded(
+          flex: 2,
+          child: _buildTappableImage(context, images[0], 0),
+        ),
+        const SizedBox(width: 2),
+        Expanded(
+          flex: 1,
+          child: Column(
+            children: [
+              Expanded(
+                child: _buildTappableImage(context, images[1], 1),
+              ),
+              const SizedBox(height: 2),
+              Expanded(
+                child: Stack(
+                  fit: StackFit.expand,
+                  children: [
+                    _buildTappableImage(context, images[2], 2),
+                    if (widget.post.images.length > 3)
+                      Container(
+                        color: Colors.black.withValues(alpha: 0.5),
+                        child: Center(
+                          child: Text(
+                            '+${widget.post.images.length - 3}',
+                            style: const TextStyle(
+                              fontSize: 16,
+                              fontWeight: FontWeight.w700,
+                              color: Colors.white,
+                            ),
+                          ),
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+            ],
           ),
-        );
-      }).toList(),
+        ),
+      ],
     );
   }
 
   Widget _buildFooter() {
-    return Row(
-      children: [
-        // Tag chip
-        if (post.tag != null && post.tag!.isNotEmpty)
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(16),
-              border: Border.all(color: AppColors.border),
-            ),
-            child: Text(
-              post.tag!,
-              style: const TextStyle(
-                fontSize: 12,
-                fontWeight: FontWeight.w500,
-                color: AppColors.textSecondary,
+    return Container(
+      padding: const EdgeInsets.only(top: 12),
+      decoration: BoxDecoration(
+        border: Border(
+          top: BorderSide(
+            color: Colors.white.withValues(alpha: 0.06),
+          ),
+        ),
+      ),
+      child: Row(
+        children: [
+          // Tag chip
+          if (widget.post.tag != null && widget.post.tag!.isNotEmpty)
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+              decoration: BoxDecoration(
+                color: AppColors.primary.withValues(alpha: 0.08),
+                borderRadius: BorderRadius.circular(8),
+              ),
+              child: Text(
+                widget.post.tag!,
+                style: const TextStyle(
+                  fontSize: 11,
+                  fontWeight: FontWeight.w700,
+                  color: AppColors.primary,
+                ),
               ),
             ),
+          const Spacer(),
+          // Like button
+          _buildActionButton(
+            icon: widget.post.isLiked
+                ? Icons.favorite
+                : Icons.favorite_border,
+            label: '${widget.post.likeCount}',
+            color: widget.post.isLiked
+                ? AppColors.error
+                : AppColors.textSecondary,
+            onTap: widget.onLikeTap,
           ),
-        const Spacer(),
-        // Like button
-        GestureDetector(
-          onTap: onLikeTap,
-          behavior: HitTestBehavior.opaque,
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Icon(
-                  post.isLiked ? Icons.favorite : Icons.favorite_border,
-                  size: 16,
-                  color: post.isLiked ? AppColors.error : AppColors.textSecondary,
-                ),
-                const SizedBox(width: 4),
-                Text(
-                  '${post.likeCount}',
-                  style: TextStyle(
-                    fontSize: 12,
-                    fontWeight: FontWeight.w500,
-                    color: post.isLiked ? AppColors.error : AppColors.textSecondary,
-                  ),
-                ),
-              ],
-            ),
+          _buildActionButton(
+            icon: Icons.chat_bubble_outline,
+            label: '${widget.post.commentCount}',
+            color: AppColors.textSecondary,
+            onTap: widget.onCommentTap,
           ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildActionButton({
+    required IconData icon,
+    required String? label,
+    required Color color,
+    VoidCallback? onTap,
+  }) {
+    return GestureDetector(
+      onTap: onTap,
+      behavior: HitTestBehavior.opaque,
+      child: Container(
+        margin: const EdgeInsets.only(left: 4),
+        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(8),
+          color: Colors.transparent,
         ),
-        const SizedBox(width: 8),
-        // Share button
-        GestureDetector(
-          onTap: onShareTap,
-          behavior: HitTestBehavior.opaque,
-          child: const Padding(
-            padding: EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-            child: Icon(
-              Icons.share_outlined,
-              size: 16,
-              color: AppColors.textSecondary,
-            ),
-          ),
-        ),
-        const SizedBox(width: 8),
-        // Comment count
-        GestureDetector(
-          onTap: onCommentTap,
-          behavior: HitTestBehavior.opaque,
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                const Icon(
-                  Icons.chat_bubble_outline,
-                  size: 16,
-                  color: AppColors.textSecondary,
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(icon, size: 18, color: color),
+            if (label != null) ...[
+              const SizedBox(width: 4),
+              Text(
+                label,
+                style: TextStyle(
+                  fontSize: 12,
+                  fontWeight: FontWeight.w600,
+                  color: color,
                 ),
-                const SizedBox(width: 4),
-                Text(
-                  '${post.commentCount}',
-                  style: const TextStyle(
-                    fontSize: 12,
-                    fontWeight: FontWeight.w500,
-                    color: AppColors.textSecondary,
-                  ),
-                ),
-              ],
-            ),
-          ),
+              ),
+            ],
+          ],
         ),
-      ],
+      ),
     );
   }
 }
