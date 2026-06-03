@@ -9,7 +9,6 @@ import 'package:tetangga_app/core/widgets/image_source_picker.dart';
 import 'package:tetangga_app/features/iuran/ui/payment_webview_page.dart';
 import 'package:tetangga_app/shell/theme/app_theme.dart';
 
-/// Iuran page with 2 tabs: Status Bayar + Pengeluaran.
 class IuranSimplePage extends StatefulWidget {
   final CoreServices services;
   const IuranSimplePage({super.key, required this.services});
@@ -18,7 +17,8 @@ class IuranSimplePage extends StatefulWidget {
   State<IuranSimplePage> createState() => _IuranSimplePageState();
 }
 
-class _IuranSimplePageState extends State<IuranSimplePage> with SingleTickerProviderStateMixin {
+class _IuranSimplePageState extends State<IuranSimplePage>
+    with SingleTickerProviderStateMixin {
   late final TabController _tabController;
 
   @override
@@ -36,10 +36,32 @@ class _IuranSimplePageState extends State<IuranSimplePage> with SingleTickerProv
   @override
   Widget build(BuildContext context) {
     return Scaffold(
+      backgroundColor: AppColors.background,
       appBar: AppBar(
-        title: const Text('Iuran'),
+        backgroundColor: AppColors.background,
+        elevation: 0,
+        scrolledUnderElevation: 0,
+        surfaceTintColor: Colors.transparent,
+        title: const Text(
+          'Iuran',
+          style: TextStyle(
+            fontSize: 18,
+            fontWeight: FontWeight.w700,
+            color: AppColors.textPrimary,
+            letterSpacing: 0.2,
+          ),
+        ),
+        iconTheme: const IconThemeData(color: AppColors.textPrimary),
         bottom: TabBar(
           controller: _tabController,
+          labelColor: AppColors.textPrimary,
+          unselectedLabelColor: AppColors.textTertiary,
+          indicatorColor: AppColors.primary,
+          indicatorWeight: 2.5,
+          indicatorSize: TabBarIndicatorSize.label,
+          dividerColor: Colors.transparent,
+          labelStyle: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700),
+          unselectedLabelStyle: const TextStyle(fontSize: 14, fontWeight: FontWeight.w500),
           tabs: const [
             Tab(text: 'Status Bayar'),
             Tab(text: 'Pengeluaran'),
@@ -57,7 +79,7 @@ class _IuranSimplePageState extends State<IuranSimplePage> with SingleTickerProv
   }
 }
 
-// ─── Tab 1: Status Bayar ──────────────────────────────────────────────────────
+// ─── Tab 1: Status Bayar ────────────────────────────────────────────────────
 
 class _StatusBayarTab extends StatefulWidget {
   final CoreServices services;
@@ -68,23 +90,13 @@ class _StatusBayarTab extends StatefulWidget {
 }
 
 class _StatusBayarTabState extends State<_StatusBayarTab> {
-  /// Months that have at least one paid bill, per year.
-  Map<int, Set<int>> _paidMonths = {};
-
-  /// Months that have at least one issued bill, per year.
   Map<int, Set<int>> _issuedMonths = {};
-
-  /// All issued bills per month key ("YYYY-MM"). A month can have multiple
-  /// bills (e.g., IPL + Listrik + Air PAM published together for October).
   Map<String, List<Map<String, dynamic>>> _issuedBillsByMonth = {};
-
-  /// All paid bills (with their category) per month key. Used to determine
-  /// which specific bills in a month are already settled vs still open.
   Map<String, Set<String>> _paidCategoriesByMonth = {};
-
   bool _isLoading = true;
   int? _expandedYear;
   int _monthlyAmount = 0;
+
   bool get _isAdmin =>
       widget.services.authContext.hasRole('admin') ||
       widget.services.authContext.hasRole('super_admin');
@@ -110,32 +122,31 @@ class _StatusBayarTabState extends State<_StatusBayarTab> {
           .select('period_start, category_id, iuran_categories(id, name, amount)')
           .eq('resident_id', userId);
 
-      // Load monthly amount from active category (used as fallback display only)
-      final profile = await client.from('profiles').select('tenant_id').eq('id', userId).single();
-      final categories = await client.from('iuran_categories').select('amount').eq('tenant_id', profile['tenant_id']).eq('is_active', true).limit(1);
+      final profile =
+          await client.from('profiles').select('tenant_id').eq('id', userId).single();
+      final categories = await client
+          .from('iuran_categories')
+          .select('amount')
+          .eq('tenant_id', profile['tenant_id'])
+          .eq('is_active', true)
+          .limit(1);
       if ((categories as List).isNotEmpty) {
         _monthlyAmount = categories[0]['amount'] as int;
       }
 
       final payments = List<Map<String, dynamic>>.from(response);
-      final paidMonths = <int, Set<int>>{};
       final paidCategoriesByMonth = <String, Set<String>>{};
 
       for (final p in payments) {
         final date = DateTime.parse(p['period_start'] as String);
         final categoryId = p['category_id'] as String?;
         final monthKey = _monthKey(date.year, date.month);
-
-        paidMonths.putIfAbsent(date.year, () => {});
-        paidMonths[date.year]!.add(date.month);
-
         if (categoryId != null) {
           paidCategoriesByMonth.putIfAbsent(monthKey, () => {});
           paidCategoriesByMonth[monthKey]!.add(categoryId);
         }
       }
 
-      // Load all billing periods (issued bills) for this tenant
       final periods = await client
           .from('iuran_billing_periods')
           .select('period_start, category_id, iuran_categories(id, name, amount)')
@@ -147,24 +158,17 @@ class _StatusBayarTabState extends State<_StatusBayarTab> {
       for (final period in List<Map<String, dynamic>>.from(periods)) {
         final date = DateTime.parse(period['period_start'] as String);
         final monthKey = _monthKey(date.year, date.month);
-
         issuedMonths.putIfAbsent(date.year, () => {});
         issuedMonths[date.year]!.add(date.month);
-
         issuedBillsByMonth.putIfAbsent(monthKey, () => []);
         issuedBillsByMonth[monthKey]!.add(period);
       }
 
-      // Treat any payment as also an "issued" month — for legacy data where a
-      // payment exists without a corresponding billing_periods row.
       for (final payment in payments) {
         final date = DateTime.parse(payment['period_start'] as String);
         final monthKey = _monthKey(date.year, date.month);
-
         issuedMonths.putIfAbsent(date.year, () => {});
         issuedMonths[date.year]!.add(date.month);
-
-        // Only synthesize an entry if no real billing period was loaded for this month/category.
         final existing = issuedBillsByMonth[monthKey] ?? [];
         final paymentCatId = payment['category_id'] as String?;
         final alreadyHasCategory = existing.any((b) => b['category_id'] == paymentCatId);
@@ -176,7 +180,6 @@ class _StatusBayarTabState extends State<_StatusBayarTab> {
 
       if (mounted) {
         setState(() {
-          _paidMonths = paidMonths;
           _issuedMonths = issuedMonths;
           _issuedBillsByMonth = issuedBillsByMonth;
           _paidCategoriesByMonth = paidCategoriesByMonth;
@@ -192,37 +195,73 @@ class _StatusBayarTabState extends State<_StatusBayarTab> {
     try {
       final client = Supabase.instance.client;
       final userId = client.auth.currentUser!.id;
-      final profile = await client.from('profiles').select('tenant_id').eq('id', userId).single();
-      final categories = await client.from('iuran_categories').select('id, amount').eq('tenant_id', profile['tenant_id']).eq('is_active', true).limit(1);
+      final profile =
+          await client.from('profiles').select('tenant_id').eq('id', userId).single();
+      final categories = await client
+          .from('iuran_categories')
+          .select('id, amount')
+          .eq('tenant_id', profile['tenant_id'])
+          .eq('is_active', true)
+          .limit(1);
 
       String? categoryId;
       int amount = 150000;
-      if ((categories as List).isNotEmpty) { categoryId = categories[0]['id'] as String; amount = categories[0]['amount'] as int; }
+      if ((categories as List).isNotEmpty) {
+        categoryId = categories[0]['id'] as String;
+        amount = categories[0]['amount'] as int;
+      }
 
       final periodStart = DateTime(year, month, 1);
       final periodEnd = DateTime(year, month + 1, 0);
 
       await client.from('iuran_payments').insert({
-        'tenant_id': profile['tenant_id'], 'resident_id': userId, 'category_id': categoryId,
-        'amount': amount, 'period_start': periodStart.toIso8601String().split('T')[0],
+        'tenant_id': profile['tenant_id'],
+        'resident_id': userId,
+        'category_id': categoryId,
+        'amount': amount,
+        'period_start': periodStart.toIso8601String().split('T')[0],
         'period_end': periodEnd.toIso8601String().split('T')[0],
-        'payment_date': DateTime.now().toIso8601String().split('T')[0], 'recorded_by': userId,
+        'payment_date': DateTime.now().toIso8601String().split('T')[0],
+        'recorded_by': userId,
       });
       await _loadPayments();
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Pembayaran dicatat'), behavior: SnackBarBehavior.floating, duration: Duration(seconds: 1)));
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Pembayaran dicatat', style: TextStyle(fontSize: 13)),
+            behavior: SnackBarBehavior.floating,
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.all(Radius.circular(10))),
+            backgroundColor: AppColors.surface,
+          ),
+        );
+      }
     } catch (e) {
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Gagal: $e'), behavior: SnackBarBehavior.floating));
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Gagal: $e', style: const TextStyle(fontSize: 13)),
+            behavior: SnackBarBehavior.floating,
+            shape: const RoundedRectangleBorder(borderRadius: BorderRadius.all(Radius.circular(10))),
+            backgroundColor: AppColors.surface,
+          ),
+        );
+      }
     }
   }
 
   @override
   Widget build(BuildContext context) {
     if (_isLoading) {
-      return const Center(child: CircularProgressIndicator(strokeWidth: 2, color: AppColors.primary));
+      return const Center(
+        child: SizedBox(
+          width: 24,
+          height: 24,
+          child: CircularProgressIndicator(strokeWidth: 2.5, color: AppColors.primary),
+        ),
+      );
     }
 
     final currentYear = DateTime.now().year;
-    // Count fully-paid months for the current year (same logic as year card)
     final issuedSetThisYear = _issuedMonths[currentYear] ?? {};
     final issuedThisYear = issuedSetThisYear.length;
     int paidThisYear = 0;
@@ -230,10 +269,11 @@ class _StatusBayarTabState extends State<_StatusBayarTab> {
       final monthKey = _monthKey(currentYear, month);
       final issuedBills = _issuedBillsByMonth[monthKey] ?? [];
       final paidCats = _paidCategoriesByMonth[monthKey] ?? <String>{};
-      final allPaid = issuedBills.isNotEmpty && issuedBills.every((bill) {
-        final catId = bill['category_id'] as String?;
-        return catId != null && paidCats.contains(catId);
-      });
+      final allPaid = issuedBills.isNotEmpty &&
+          issuedBills.every((bill) {
+            final catId = bill['category_id'] as String?;
+            return catId != null && paidCats.contains(catId);
+          });
       if (allPaid) paidThisYear++;
     }
     final unpaidThisYear = issuedThisYear - paidThisYear;
@@ -241,6 +281,7 @@ class _StatusBayarTabState extends State<_StatusBayarTab> {
     return RefreshIndicator(
       onRefresh: _loadPayments,
       color: AppColors.primary,
+      backgroundColor: AppColors.surface,
       child: ListView(
         padding: const EdgeInsets.all(16),
         children: [
@@ -249,30 +290,48 @@ class _StatusBayarTabState extends State<_StatusBayarTab> {
             padding: const EdgeInsets.all(16),
             decoration: BoxDecoration(
               gradient: LinearGradient(
-                colors: [AppColors.primary, AppColors.primary.withValues(alpha: 0.85)],
+                colors: [
+                  AppColors.primary,
+                  AppColors.primary.withValues(alpha: 0.85),
+                ],
                 begin: Alignment.topLeft,
                 end: Alignment.bottomRight,
               ),
-              borderRadius: BorderRadius.circular(12),
+              borderRadius: BorderRadius.circular(14),
             ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Row(
                   children: [
-                    const Icon(Icons.account_balance_wallet, size: 20, color: Colors.white70),
+                    const Icon(Icons.account_balance_wallet,
+                        size: 20, color: Colors.white70),
                     const SizedBox(width: 8),
-                    const Text('Iuran Bulanan', style: TextStyle(fontSize: 13, color: Colors.white70, fontWeight: FontWeight.w500)),
+                    const Text(
+                      'Iuran Bulanan',
+                      style: TextStyle(
+                          fontSize: 13,
+                          color: Colors.white70,
+                          fontWeight: FontWeight.w500),
+                    ),
                     const Spacer(),
                     Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 10, vertical: 4),
                       decoration: BoxDecoration(
-                        color: unpaidThisYear == 0 ? Colors.white24 : Colors.red.withValues(alpha: 0.3),
-                        borderRadius: BorderRadius.circular(12),
+                        color: unpaidThisYear == 0
+                            ? Colors.white24
+                            : const Color(0xFFE53935).withValues(alpha: 0.35),
+                        borderRadius: BorderRadius.circular(20),
                       ),
                       child: Text(
-                        unpaidThisYear == 0 ? 'Lunas' : '$unpaidThisYear belum bayar',
-                        style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: Colors.white),
+                        unpaidThisYear == 0
+                            ? 'Lunas'
+                            : '$unpaidThisYear belum bayar',
+                        style: const TextStyle(
+                            fontSize: 11,
+                            fontWeight: FontWeight.w700,
+                            color: Colors.white),
                       ),
                     ),
                   ],
@@ -281,15 +340,20 @@ class _StatusBayarTabState extends State<_StatusBayarTab> {
                 if (_monthlyAmount > 0)
                   Text(
                     'Rp ${_monthlyAmount.toString().replaceAllMapped(RegExp(r'(\d)(?=(\d{3})+(?!\d))'), (m) => '${m[1]}.')}',
-                    style: const TextStyle(fontSize: 28, fontWeight: FontWeight.w800, color: Colors.white, letterSpacing: -1),
+                    style: const TextStyle(
+                        fontSize: 28,
+                        fontWeight: FontWeight.w800,
+                        color: Colors.white,
+                        letterSpacing: -1),
                   ),
                 const SizedBox(height: 4),
                 Text(
-                  issuedThisYear == 0 ? 'Belum ada tagihan terbit di $currentYear' : '$paidThisYear dari $issuedThisYear tagihan terbayar di $currentYear',
+                  issuedThisYear == 0
+                      ? 'Belum ada tagihan terbit di $currentYear'
+                      : '$paidThisYear dari $issuedThisYear tagihan terbayar di $currentYear',
                   style: const TextStyle(fontSize: 13, color: Colors.white70),
                 ),
                 const SizedBox(height: 12),
-                // Progress bar
                 ClipRRect(
                   borderRadius: BorderRadius.circular(4),
                   child: LinearProgressIndicator(
@@ -303,18 +367,16 @@ class _StatusBayarTabState extends State<_StatusBayarTab> {
             ),
           ),
           const SizedBox(height: 20),
-          // Year cards
           ..._years.map((year) => Padding(
-            padding: const EdgeInsets.only(bottom: 12),
-            child: _buildYearCard(year),
-          )),
+                padding: const EdgeInsets.only(bottom: 12),
+                child: _buildYearCard(year),
+              )),
         ],
       ),
     );
   }
 
   Widget _buildYearCard(int year) {
-    // Count months that are FULLY paid (all issued bills in that month settled)
     final issuedSet = _issuedMonths[year] ?? {};
     final issuedCount = issuedSet.length;
 
@@ -323,10 +385,11 @@ class _StatusBayarTabState extends State<_StatusBayarTab> {
       final monthKey = _monthKey(year, month);
       final issuedBills = _issuedBillsByMonth[monthKey] ?? [];
       final paidCats = _paidCategoriesByMonth[monthKey] ?? <String>{};
-      final allPaid = issuedBills.isNotEmpty && issuedBills.every((bill) {
-        final catId = bill['category_id'] as String?;
-        return catId != null && paidCats.contains(catId);
-      });
+      final allPaid = issuedBills.isNotEmpty &&
+          issuedBills.every((bill) {
+            final catId = bill['category_id'] as String?;
+            return catId != null && paidCats.contains(catId);
+          });
       if (allPaid) paidCount++;
     }
 
@@ -336,10 +399,17 @@ class _StatusBayarTabState extends State<_StatusBayarTab> {
     return Container(
       decoration: BoxDecoration(
         color: AppColors.surface,
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: isFullyPaid ? AppColors.success.withValues(alpha: 0.5) : paidCount == 0 ? AppColors.error.withValues(alpha: 0.3) : AppColors.border),
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(
+          color: isFullyPaid
+              ? AppColors.success.withValues(alpha: 0.4)
+              : paidCount == 0
+                  ? AppColors.error.withValues(alpha: 0.25)
+                  : AppColors.border,
+        ),
       ),
       child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           GestureDetector(
             onTap: () => setState(() => _expandedYear = isExpanded ? null : year),
@@ -349,28 +419,83 @@ class _StatusBayarTabState extends State<_StatusBayarTab> {
               child: Row(
                 children: [
                   Container(
-                    width: 44, height: 44,
-                    decoration: BoxDecoration(shape: BoxShape.circle, color: (isFullyPaid ? AppColors.success : paidCount > 0 ? AppColors.secondary : AppColors.error).withValues(alpha: 0.12)),
-                    child: Icon(isFullyPaid ? Icons.check_circle : paidCount > 0 ? Icons.timelapse : Icons.cancel, color: isFullyPaid ? AppColors.success : paidCount > 0 ? AppColors.secondary : AppColors.error, size: 22),
+                    width: 48,
+                    height: 48,
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      color: (isFullyPaid
+                              ? AppColors.success
+                              : paidCount > 0
+                                  ? AppColors.secondary
+                                  : AppColors.error)
+                          .withValues(alpha: 0.12),
+                    ),
+                    child: Icon(
+                      isFullyPaid
+                          ? Icons.check_circle
+                          : paidCount > 0
+                              ? Icons.timelapse
+                              : Icons.cancel,
+                      color: isFullyPaid
+                          ? AppColors.success
+                          : paidCount > 0
+                              ? AppColors.secondary
+                              : AppColors.error,
+                      size: 24,
+                    ),
                   ),
                   const SizedBox(width: 14),
-                  Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    Text('$year', style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700, color: AppColors.textPrimary)),
-                    const SizedBox(height: 2),
-                    Text(issuedCount == 0 ? 'Belum ada tagihan terbit' : '$paidCount/$issuedCount tagihan terbayar', style: TextStyle(fontSize: 13, color: isFullyPaid ? AppColors.success : AppColors.textSecondary)),
-                    if (_monthlyAmount > 0) ...[
-                      const SizedBox(height: 2),
-                      Text('Rp ${_monthlyAmount.toString().replaceAllMapped(RegExp(r'(\d)(?=(\d{3})+(?!\d))'), (m) => '${m[1]}.')}/bulan', style: const TextStyle(fontSize: 11, color: AppColors.textTertiary)),
-                    ],
-                  ])),
-                  Icon(isExpanded ? Icons.keyboard_arrow_up : Icons.keyboard_arrow_down, color: AppColors.textSecondary),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          '$year',
+                          style: const TextStyle(
+                              fontSize: 18,
+                              fontWeight: FontWeight.w700,
+                              color: AppColors.textPrimary),
+                        ),
+                        const SizedBox(height: 2),
+                        Text(
+                          issuedCount == 0
+                              ? 'Belum ada tagihan terbit'
+                              : '$paidCount/$issuedCount tagihan terbayar',
+                          style: TextStyle(
+                              fontSize: 13,
+                              color: isFullyPaid
+                                  ? AppColors.success
+                                  : AppColors.textSecondary),
+                        ),
+                        if (_monthlyAmount > 0) ...[
+                          const SizedBox(height: 2),
+                          Text(
+                            'Rp ${_monthlyAmount.toString().replaceAllMapped(RegExp(r'(\d)(?=(\d{3})+(?!\d))'), (m) => '${m[1]}.')}/bulan',
+                            style: const TextStyle(
+                                fontSize: 11, color: AppColors.textTertiary),
+                          ),
+                        ],
+                      ],
+                    ),
+                  ),
+                  Icon(
+                    isExpanded
+                        ? Icons.keyboard_arrow_up
+                        : Icons.keyboard_arrow_down,
+                    color: AppColors.textSecondary,
+                  ),
                 ],
               ),
             ),
           ),
           if (isExpanded) ...[
-            const Divider(height: 1, color: AppColors.border),
-            Padding(padding: const EdgeInsets.all(12), child: _buildMonthGrid(year)),
+            Divider(
+                height: 1,
+                color: AppColors.border.withValues(alpha: 0.6)),
+            Padding(
+              padding: const EdgeInsets.all(12),
+              child: _buildMonthGrid(year),
+            ),
           ],
         ],
       ),
@@ -378,8 +503,10 @@ class _StatusBayarTabState extends State<_StatusBayarTab> {
   }
 
   Widget _buildMonthGrid(int year) {
-    final monthNames = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
-    final paidSet = _paidMonths[year] ?? {};
+    final monthNames = [
+      'Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun',
+      'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'
+    ];
     final issuedSet = _issuedMonths[year] ?? {};
     final isCurrentYear = year == DateTime.now().year;
     final currentMonth = DateTime.now().month;
@@ -397,21 +524,15 @@ class _StatusBayarTabState extends State<_StatusBayarTab> {
       itemBuilder: (_, i) {
         final month = i + 1;
         final isIssued = issuedSet.contains(month);
-
-        // A month is "fully paid" only when ALL issued bills for that month
-        // have a corresponding payment record. If 2/3 bills are paid, the
-        // month is NOT fully paid — it should still show as "belum lunas"
-        // and remain tappable so the resident can pay the remaining bill.
         final monthKey = _monthKey(year, month);
         final issuedBills = _issuedBillsByMonth[monthKey] ?? [];
         final paidCats = _paidCategoriesByMonth[monthKey] ?? <String>{};
-        final isPaid = isIssued && issuedBills.isNotEmpty && issuedBills.every((bill) {
-          final catId = bill['category_id'] as String?;
-          return catId != null && paidCats.contains(catId);
-        });
-
-        // A month is "locked" (not interactable) only when it has NO bill issued
-        // AND it's a future month within the current year.
+        final isPaid = isIssued &&
+            issuedBills.isNotEmpty &&
+            issuedBills.every((bill) {
+              final catId = bill['category_id'] as String?;
+              return catId != null && paidCats.contains(catId);
+            });
         final isFuture = isCurrentYear && month > currentMonth && !isIssued;
         final isCurrent = isCurrentYear && month == currentMonth && isIssued && !isPaid;
 
@@ -426,7 +547,7 @@ class _StatusBayarTabState extends State<_StatusBayarTab> {
                       : (!isIssued || isFuture)
                           ? AppColors.surfaceVariant.withValues(alpha: 0.4)
                           : AppColors.error.withValues(alpha: 0.06),
-              borderRadius: BorderRadius.circular(10),
+              borderRadius: BorderRadius.circular(12),
               border: Border.all(
                 color: isPaid
                     ? AppColors.success.withValues(alpha: 0.4)
@@ -446,32 +567,46 @@ class _StatusBayarTabState extends State<_StatusBayarTab> {
                   style: TextStyle(
                     fontSize: 13,
                     fontWeight: FontWeight.w600,
-                    color: (!isIssued || isFuture) ? AppColors.textTertiary : isPaid ? AppColors.success : AppColors.error,
+                    color: (!isIssued || isFuture)
+                        ? AppColors.textTertiary
+                        : isPaid
+                            ? AppColors.success
+                            : AppColors.error,
                   ),
                 ),
                 const SizedBox(height: 3),
                 if (isIssued && issuedBills.length > 1 && !isPaid && !isFuture) ...[
-                  // Multi-bill month that's partially paid — show "2/3" badge
                   Text(
                     '${paidCats.length}/${issuedBills.length}',
                     style: TextStyle(
-                      fontSize: 11,
+                      fontSize: 10,
                       fontWeight: FontWeight.w800,
                       color: paidCats.isNotEmpty ? AppColors.secondary : AppColors.error,
                     ),
                   ),
                 ] else ...[
                   Icon(
-                    isPaid ? Icons.check_circle : (!isIssued || isFuture) ? Icons.circle_outlined : Icons.cancel,
-                    size: 16,
-                    color: (!isIssued || isFuture) ? AppColors.textTertiary.withValues(alpha: 0.4) : isPaid ? AppColors.success : AppColors.error,
+                    isPaid
+                        ? Icons.check_circle
+                        : (!isIssued || isFuture)
+                            ? Icons.circle_outlined
+                            : Icons.cancel,
+                    size: 18,
+                    color: (!isIssued || isFuture)
+                        ? AppColors.textTertiary.withValues(alpha: 0.4)
+                        : isPaid
+                            ? AppColors.success
+                            : AppColors.error,
                   ),
                 ],
                 if (isIssued && !isPaid && !isFuture) ...[
                   const SizedBox(height: 2),
                   Text(
                     _isAdmin ? 'Catat' : 'Bayar',
-                    style: TextStyle(fontSize: 9, fontWeight: FontWeight.w700, color: _isAdmin ? AppColors.primary : AppColors.error),
+                    style: TextStyle(
+                        fontSize: 9,
+                        fontWeight: FontWeight.w700,
+                        color: _isAdmin ? AppColors.primary : AppColors.error),
                   ),
                 ],
               ],
@@ -482,41 +617,44 @@ class _StatusBayarTabState extends State<_StatusBayarTab> {
     );
   }
 
-  String _monthKey(int year, int month) => '$year-${month.toString().padLeft(2, '0')}';
+  String _monthKey(int year, int month) =>
+      '$year-${month.toString().padLeft(2, '0')}';
 
   Future<void> _handleMonthTap(int year, int month) async {
     if (_isAdmin) {
-      // Admin: show options — record manually or pay online
       final choice = await showModalBottomSheet<String>(
         context: context,
         backgroundColor: AppColors.surface,
-        shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(16))),
+        shape: const RoundedRectangleBorder(
+          borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+        ),
         builder: (ctx) => SafeArea(
           child: Padding(
             padding: const EdgeInsets.symmetric(vertical: 16),
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                Container(width: 36, height: 4, decoration: BoxDecoration(color: AppColors.border, borderRadius: BorderRadius.circular(2))),
-                const SizedBox(height: 16),
-                ListTile(
-                  leading: Container(
-                    width: 44, height: 44,
-                    decoration: BoxDecoration(color: AppColors.primary.withValues(alpha: 0.1), borderRadius: BorderRadius.circular(12)),
-                    child: const Icon(Icons.payment, color: AppColors.primary),
+                Container(
+                  width: 36,
+                  height: 4,
+                  decoration: BoxDecoration(
+                    color: AppColors.border,
+                    borderRadius: BorderRadius.circular(2),
                   ),
-                  title: const Text('Bayar Online', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: AppColors.textPrimary)),
-                  subtitle: const Text('Via QRIS, Transfer, E-Wallet', style: TextStyle(fontSize: 12, color: AppColors.textSecondary)),
+                ),
+                const SizedBox(height: 16),
+                _buildSheetOption(
+                  icon: Icons.payment,
+                  color: AppColors.primary,
+                  title: 'Bayar Online',
+                  subtitle: 'Via QRIS, Transfer, E-Wallet',
                   onTap: () => Navigator.of(ctx).pop('online'),
                 ),
-                ListTile(
-                  leading: Container(
-                    width: 44, height: 44,
-                    decoration: BoxDecoration(color: AppColors.success.withValues(alpha: 0.1), borderRadius: BorderRadius.circular(12)),
-                    child: const Icon(Icons.check_circle_outline, color: AppColors.success),
-                  ),
-                  title: const Text('Catat Manual', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: AppColors.textPrimary)),
-                  subtitle: const Text('Tandai sudah bayar (admin)', style: TextStyle(fontSize: 12, color: AppColors.textSecondary)),
+                _buildSheetOption(
+                  icon: Icons.check_circle_outline,
+                  color: AppColors.success,
+                  title: 'Catat Manual',
+                  subtitle: 'Tandai sudah bayar (admin)',
                   onTap: () => Navigator.of(ctx).pop('manual'),
                 ),
               ],
@@ -531,9 +669,37 @@ class _StatusBayarTabState extends State<_StatusBayarTab> {
         await _markAsPaid(year, month);
       }
     } else {
-      // Resident: open online payment directly
       await _openPayment(year, month);
     }
+  }
+
+  Widget _buildSheetOption({
+    required IconData icon,
+    required Color color,
+    required String title,
+    required String subtitle,
+    required VoidCallback onTap,
+  }) {
+    return ListTile(
+      leading: Container(
+        width: 48,
+        height: 48,
+        decoration: BoxDecoration(
+          color: color.withValues(alpha: 0.12),
+          borderRadius: BorderRadius.circular(14),
+        ),
+        child: Icon(icon, color: color, size: 24),
+      ),
+      title: Text(title,
+          style: const TextStyle(
+              fontSize: 15,
+              fontWeight: FontWeight.w600,
+              color: AppColors.textPrimary)),
+      subtitle: Text(subtitle,
+          style: const TextStyle(
+              fontSize: 12, color: AppColors.textSecondary)),
+      onTap: onTap,
+    );
   }
 
   Future<void> _openPayment(int year, int month) async {
@@ -541,7 +707,6 @@ class _StatusBayarTabState extends State<_StatusBayarTab> {
     final allBills = _issuedBillsByMonth[monthKey] ?? [];
     final paidCatSet = _paidCategoriesByMonth[monthKey] ?? <String>{};
 
-    // Filter bills that are still open (not yet paid)
     final openBills = allBills.where((bill) {
       final catId = bill['category_id'] as String?;
       return catId != null && !paidCatSet.contains(catId);
@@ -550,42 +715,44 @@ class _StatusBayarTabState extends State<_StatusBayarTab> {
     if (openBills.isEmpty) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Tidak ada tagihan terbuka untuk bulan ini'), behavior: SnackBarBehavior.floating),
+          const SnackBar(
+            content: Text('Tidak ada tagihan terbuka untuk bulan ini',
+                style: TextStyle(fontSize: 13)),
+            behavior: SnackBarBehavior.floating,
+            shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.all(Radius.circular(10))),
+            backgroundColor: AppColors.surface,
+          ),
         );
       }
       return;
     }
 
-    // If only one bill is open, skip the selector and go straight to payment.
     if (openBills.length == 1) {
       await _payBills(year, month, openBills);
       return;
     }
 
-    // Multi-bill: show a selection bottom sheet.
     final selectedBills = await _showBillSelectionSheet(year, month, openBills);
     if (selectedBills == null || selectedBills.isEmpty) return;
-
     await _payBills(year, month, selectedBills);
   }
 
-  /// Bottom sheet that lists all open bills for a given month and lets the
-  /// resident pick one or more to pay together. Returns the selected bills,
-  /// or null if user cancels.
   Future<List<Map<String, dynamic>>?> _showBillSelectionSheet(
     int year,
     int month,
     List<Map<String, dynamic>> openBills,
   ) async {
-    final monthName = const ['', 'Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'][month];
+    final monthName = ['','Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember'][month];
 
     return showModalBottomSheet<List<Map<String, dynamic>>>(
       context: context,
       backgroundColor: AppColors.surface,
       isScrollControlled: true,
-      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(16))),
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+      ),
       builder: (ctx) {
-        // Use a Set to track selected bill keys (categoryId is the natural id).
         final selectedIds = <String>{};
         return StatefulBuilder(
           builder: (ctx, setSheetState) {
@@ -600,9 +767,8 @@ class _StatusBayarTabState extends State<_StatusBayarTab> {
 
             return SafeArea(
               child: Padding(
-                padding: EdgeInsets.only(
-                  bottom: MediaQuery.of(ctx).viewInsets.bottom,
-                ),
+                padding:
+                    EdgeInsets.only(bottom: MediaQuery.of(ctx).viewInsets.bottom),
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
@@ -610,7 +776,10 @@ class _StatusBayarTabState extends State<_StatusBayarTab> {
                     Container(
                       width: 36,
                       height: 4,
-                      decoration: BoxDecoration(color: AppColors.border, borderRadius: BorderRadius.circular(2)),
+                      decoration: BoxDecoration(
+                        color: AppColors.border,
+                        borderRadius: BorderRadius.circular(2),
+                      ),
                     ),
                     const SizedBox(height: 16),
                     Padding(
@@ -623,12 +792,17 @@ class _StatusBayarTabState extends State<_StatusBayarTab> {
                               children: [
                                 Text(
                                   'Tagihan $monthName $year',
-                                  style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700, color: AppColors.textPrimary),
+                                  style: const TextStyle(
+                                      fontSize: 17,
+                                      fontWeight: FontWeight.w700,
+                                      color: AppColors.textPrimary),
                                 ),
                                 const SizedBox(height: 2),
                                 Text(
                                   'Pilih tagihan yang ingin dibayar',
-                                  style: TextStyle(fontSize: 13, color: AppColors.textSecondary),
+                                  style: TextStyle(
+                                      fontSize: 13,
+                                      color: AppColors.textSecondary),
                                 ),
                               ],
                             ),
@@ -648,15 +822,19 @@ class _StatusBayarTabState extends State<_StatusBayarTab> {
                               });
                             },
                             child: Text(
-                              selectedIds.length == openBills.length ? 'Batal Semua' : 'Pilih Semua',
-                              style: const TextStyle(fontSize: 13, color: AppColors.primary, fontWeight: FontWeight.w600),
+                              selectedIds.length == openBills.length
+                                  ? 'Batal Semua'
+                                  : 'Pilih Semua',
+                              style: const TextStyle(
+                                  fontSize: 13,
+                                  color: AppColors.primary,
+                                  fontWeight: FontWeight.w600),
                             ),
                           ),
                         ],
                       ),
                     ),
                     const SizedBox(height: 12),
-                    // Bills list
                     Flexible(
                       child: ListView.builder(
                         shrinkWrap: true,
@@ -664,16 +842,17 @@ class _StatusBayarTabState extends State<_StatusBayarTab> {
                         itemCount: openBills.length,
                         itemBuilder: (_, i) {
                           final bill = openBills[i];
-                          final cat = bill['iuran_categories'] as Map<String, dynamic>?;
+                          final cat =
+                              bill['iuran_categories'] as Map<String, dynamic>?;
                           final catId = bill['category_id'] as String?;
                           final catName = cat?['name'] as String? ?? '-';
                           final amount = (cat?['amount'] as int?) ?? 0;
-                          final isSelected = catId != null && selectedIds.contains(catId);
+                          final isSelected =
+                              catId != null && selectedIds.contains(catId);
 
                           return Padding(
                             padding: const EdgeInsets.only(bottom: 8),
-                            child: InkWell(
-                              borderRadius: BorderRadius.circular(12),
+                            child: GestureDetector(
                               onTap: () {
                                 if (catId == null) return;
                                 setSheetState(() {
@@ -687,34 +866,45 @@ class _StatusBayarTabState extends State<_StatusBayarTab> {
                               child: Container(
                                 padding: const EdgeInsets.all(14),
                                 decoration: BoxDecoration(
-                                  color: isSelected ? AppColors.primary.withValues(alpha: 0.06) : AppColors.surface,
+                                  color: isSelected
+                                      ? AppColors.primary.withValues(alpha: 0.06)
+                                      : AppColors.surface,
                                   borderRadius: BorderRadius.circular(12),
                                   border: Border.all(
-                                    color: isSelected ? AppColors.primary : AppColors.border,
+                                    color: isSelected
+                                        ? AppColors.primary
+                                        : AppColors.border,
                                     width: isSelected ? 1.5 : 1,
                                   ),
                                 ),
                                 child: Row(
                                   children: [
                                     Icon(
-                                      isSelected ? Icons.check_box : Icons.check_box_outline_blank,
-                                      color: isSelected ? AppColors.primary : AppColors.textTertiary,
+                                      isSelected
+                                          ? Icons.check_box
+                                          : Icons
+                                              .check_box_outline_blank,
+                                      color: isSelected
+                                          ? AppColors.primary
+                                          : AppColors.textTertiary,
                                       size: 22,
                                     ),
                                     const SizedBox(width: 12),
                                     Expanded(
                                       child: Text(
                                         catName,
-                                        style: TextStyle(
-                                          fontSize: 15,
-                                          fontWeight: FontWeight.w600,
-                                          color: isSelected ? AppColors.textPrimary : AppColors.textPrimary,
-                                        ),
+                                        style: const TextStyle(
+                                            fontSize: 15,
+                                            fontWeight: FontWeight.w600,
+                                            color: AppColors.textPrimary),
                                       ),
                                     ),
                                     Text(
                                       'Rp ${amount.toString().replaceAllMapped(RegExp(r'(\d)(?=(\d{3})+(?!\d))'), (m) => '${m[1]}.')}',
-                                      style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: AppColors.textPrimary),
+                                      style: const TextStyle(
+                                          fontSize: 14,
+                                          fontWeight: FontWeight.w700,
+                                          color: AppColors.textPrimary),
                                     ),
                                   ],
                                 ),
@@ -725,48 +915,69 @@ class _StatusBayarTabState extends State<_StatusBayarTab> {
                       ),
                     ),
                     const SizedBox(height: 12),
-                    // Total + pay button
                     Container(
                       padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
                       decoration: BoxDecoration(
                         color: AppColors.surface,
-                        border: Border(top: BorderSide(color: AppColors.border)),
+                        border: Border(
+                            top: BorderSide(color: AppColors.border)),
                       ),
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
                           Row(
-                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                            mainAxisAlignment:
+                                MainAxisAlignment.spaceBetween,
                             children: [
                               Text(
                                 '${selectedIds.length} dari ${openBills.length} tagihan',
-                                style: const TextStyle(fontSize: 13, color: AppColors.textSecondary),
+                                style: const TextStyle(
+                                    fontSize: 13,
+                                    color: AppColors.textSecondary),
                               ),
                               Text(
                                 'Rp ${totalSelected.toString().replaceAllMapped(RegExp(r'(\d)(?=(\d{3})+(?!\d))'), (m) => '${m[1]}.')}',
-                                style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800, color: AppColors.textPrimary),
+                                style: const TextStyle(
+                                    fontSize: 17,
+                                    fontWeight: FontWeight.w800,
+                                    color: AppColors.textPrimary),
                               ),
                             ],
                           ),
                           const SizedBox(height: 12),
-                          FilledButton(
-                            onPressed: selectedIds.isEmpty
-                                ? null
-                                : () {
-                                    final picked = openBills.where((b) {
-                                      final id = b['category_id'] as String?;
-                                      return id != null && selectedIds.contains(id);
-                                    }).toList();
-                                    Navigator.of(ctx).pop(picked);
-                                  },
-                            style: FilledButton.styleFrom(
-                              backgroundColor: AppColors.primary,
-                              padding: const EdgeInsets.symmetric(vertical: 14),
-                              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-                            ),
-                            child: Text(
-                              selectedIds.isEmpty ? 'Pilih tagihan dulu' : 'Bayar ${selectedIds.length} Tagihan',
-                              style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700),
+                          SizedBox(
+                            height: 52,
+                            child: FilledButton(
+                              onPressed: selectedIds.isEmpty
+                                  ? null
+                                  : () {
+                                      final picked = openBills
+                                          .where((b) {
+                                            final id = b['category_id']
+                                                as String?;
+                                            return id != null &&
+                                                selectedIds.contains(id);
+                                          })
+                                          .toList();
+                                      Navigator.of(ctx).pop(picked);
+                                    },
+                              style: FilledButton.styleFrom(
+                                backgroundColor: AppColors.primary,
+                                disabledBackgroundColor:
+                                    AppColors.primary.withValues(alpha: 0.35),
+                                shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(14),
+                                ),
+                                elevation: 0,
+                              ),
+                              child: Text(
+                                selectedIds.isEmpty
+                                    ? 'Pilih tagihan dulu'
+                                    : 'Bayar ${selectedIds.length} Tagihan',
+                                style: const TextStyle(
+                                    fontSize: 15,
+                                    fontWeight: FontWeight.w700),
+                              ),
                             ),
                           ),
                         ],
@@ -782,31 +993,21 @@ class _StatusBayarTabState extends State<_StatusBayarTab> {
     );
   }
 
-  /// Open the payment flow for one or more selected bills as ONE Midtrans
-  /// transaction. The payment gateway gets a single invoice with multiple
-  /// line items, so the resident pays only one Midtrans fee — and the
-  /// admin doesn't see "fee per bill" stack up at scale.
-  Future<void> _payBills(int year, int month, List<Map<String, dynamic>> bills) async {
+  Future<void> _payBills(int year, int month,
+      List<Map<String, dynamic>> bills) async {
     if (!mounted) return;
-
-    // Convert raw bill maps into PaymentBill view models for the payment page.
     final paymentBills = <PaymentBill>[];
     for (final bill in bills) {
       final cat = bill['iuran_categories'] as Map<String, dynamic>?;
       final catId = bill['category_id'] as String?;
       if (cat == null || catId == null) continue;
-
-      final categoryName = cat['name'] as String? ?? '-';
-      final amount = (cat['amount'] as int?) ?? 0;
       paymentBills.add(PaymentBill(
         categoryId: catId,
-        categoryName: categoryName,
-        amount: amount,
+        categoryName: cat['name'] as String? ?? '-',
+        amount: (cat['amount'] as int?) ?? 0,
       ));
     }
-
     if (paymentBills.isEmpty) return;
-
     if (!mounted) return;
     final result = await Navigator.of(context).push<bool>(
       MaterialPageRoute(
@@ -817,14 +1018,11 @@ class _StatusBayarTabState extends State<_StatusBayarTab> {
         ),
       ),
     );
-
-    if (result == true) {
-      await _loadPayments();
-    }
+    if (result == true) await _loadPayments();
   }
 }
 
-// ─── Tab 2: Pengeluaran ───────────────────────────────────────────────────────
+// ─── Tab 2: Pengeluaran ─────────────────────────────────────────────────────
 
 class _PengeluaranTab extends StatefulWidget {
   final CoreServices services;
@@ -844,6 +1042,7 @@ class _PengeluaranTabState extends State<_PengeluaranTab> {
   int _selectedYear = DateTime.now().year;
   int _selectedMonthIncome = 0;
   int _selectedMonthExpense = 0;
+
   bool get _isAdmin =>
       widget.services.authContext.hasRole('admin') ||
       widget.services.authContext.hasRole('super_admin');
@@ -857,15 +1056,11 @@ class _PengeluaranTabState extends State<_PengeluaranTab> {
   Future<void> _loadData() async {
     try {
       final client = Supabase.instance.client;
-
-      // Load expenditures
       final expResponse = await client
           .from('iuran_expenditures')
           .select('*, iuran_expenditure_categories(name)')
           .order('expenditure_date', ascending: false)
           .limit(50);
-
-      // Load total collected (all payments)
       final payResponse = await client
           .from('iuran_payments')
           .select('amount, period_start');
@@ -873,8 +1068,10 @@ class _PengeluaranTabState extends State<_PengeluaranTab> {
       if (mounted) {
         final expList = List<Map<String, dynamic>>.from(expResponse);
         final payList = List<Map<String, dynamic>>.from(payResponse);
-        final totalSpent = expList.fold<int>(0, (sum, e) => sum + (e['amount'] as int? ?? 0));
-        final totalCollected = payList.fold<int>(0, (sum, p) => sum + (p['amount'] as int? ?? 0));
+        final totalSpent =
+            expList.fold<int>(0, (sum, e) => sum + (e['amount'] as int? ?? 0));
+        final totalCollected =
+            payList.fold<int>(0, (sum, p) => sum + (p['amount'] as int? ?? 0));
 
         setState(() {
           _expenditures = expList;
@@ -897,11 +1094,14 @@ class _PengeluaranTabState extends State<_PengeluaranTab> {
         children: [
           Icon(icon, size: 20, color: color),
           const SizedBox(height: 6),
-          Text(label, style: const TextStyle(fontSize: 11, color: AppColors.textSecondary)),
+          Text(label,
+              style: const TextStyle(
+                  fontSize: 11, color: AppColors.textSecondary)),
           const SizedBox(height: 2),
           Text(
             _formatRupiah(amount),
-            style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: color),
+            style: TextStyle(
+                fontSize: 14, fontWeight: FontWeight.w700, color: color),
           ),
         ],
       ),
@@ -916,12 +1116,11 @@ class _PengeluaranTabState extends State<_PengeluaranTab> {
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
         color: AppColors.surface,
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(14),
         border: Border.all(color: AppColors.border),
       ),
       child: Column(
         children: [
-          // Month filter
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
@@ -932,7 +1131,10 @@ class _PengeluaranTabState extends State<_PengeluaranTab> {
               ),
               Text(
                 '${_monthNames[_selectedMonth - 1]} $_selectedYear',
-                style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: AppColors.textPrimary),
+                style: const TextStyle(
+                    fontSize: 14,
+                    fontWeight: FontWeight.w600,
+                    color: AppColors.textPrimary),
               ),
               IconButton(
                 icon: const Icon(Icons.chevron_right, size: 20),
@@ -942,7 +1144,6 @@ class _PengeluaranTabState extends State<_PengeluaranTab> {
             ],
           ),
           const SizedBox(height: 16),
-          // Pie chart (simple donut)
           SizedBox(
             width: 120,
             height: 120,
@@ -956,10 +1157,16 @@ class _PengeluaranTabState extends State<_PengeluaranTab> {
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    const Text('Saldo', style: TextStyle(fontSize: 10, color: AppColors.textTertiary)),
+                    const Text('Saldo',
+                        style: TextStyle(
+                            fontSize: 10, color: AppColors.textTertiary)),
                     Text(
-                      _shortAmount(_selectedMonthIncome - _selectedMonthExpense),
-                      style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: AppColors.textPrimary),
+                      _shortAmount(
+                          _selectedMonthIncome - _selectedMonthExpense),
+                      style: const TextStyle(
+                          fontSize: 16,
+                          fontWeight: FontWeight.w700,
+                          color: AppColors.textPrimary),
                     ),
                   ],
                 ),
@@ -967,12 +1174,13 @@ class _PengeluaranTabState extends State<_PengeluaranTab> {
             ),
           ),
           const SizedBox(height: 16),
-          // Legend with amounts
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceEvenly,
             children: [
-              _chartLegend('Pemasukan', _selectedMonthIncome, AppColors.success),
-              _chartLegend('Pengeluaran', _selectedMonthExpense, AppColors.error),
+              _chartLegend(
+                  'Pemasukan', _selectedMonthIncome, AppColors.success),
+              _chartLegend(
+                  'Pengeluaran', _selectedMonthExpense, AppColors.error),
             ],
           ),
         ],
@@ -986,13 +1194,22 @@ class _PengeluaranTabState extends State<_PengeluaranTab> {
         Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Container(width: 10, height: 10, decoration: BoxDecoration(color: color, borderRadius: BorderRadius.circular(2))),
+            Container(
+                width: 10,
+                height: 10,
+                decoration: BoxDecoration(
+                    color: color,
+                    borderRadius: BorderRadius.circular(2))),
             const SizedBox(width: 4),
-            Text(label, style: const TextStyle(fontSize: 11, color: AppColors.textSecondary)),
+            Text(label,
+                style: const TextStyle(
+                    fontSize: 11, color: AppColors.textSecondary)),
           ],
         ),
         const SizedBox(height: 2),
-        Text(_formatRupiah(amount), style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: color)),
+        Text(_formatRupiah(amount),
+            style: TextStyle(
+                fontSize: 13, fontWeight: FontWeight.w600, color: color)),
       ],
     );
   }
@@ -1000,25 +1217,37 @@ class _PengeluaranTabState extends State<_PengeluaranTab> {
   void _changeMonth(int delta) {
     setState(() {
       _selectedMonth += delta;
-      if (_selectedMonth > 12) { _selectedMonth = 1; _selectedYear++; }
-      if (_selectedMonth < 1) { _selectedMonth = 12; _selectedYear--; }
+      if (_selectedMonth > 12) {
+        _selectedMonth = 1;
+        _selectedYear++;
+      }
+      if (_selectedMonth < 1) {
+        _selectedMonth = 12;
+        _selectedYear--;
+      }
       _recalculateSelectedMonth();
     });
   }
 
   void _recalculateSelectedMonth() {
-    _selectedMonthIncome = _allPayments.where((p) {
-      final d = DateTime.parse(p['period_start'] as String);
-      return d.year == _selectedYear && d.month == _selectedMonth;
-    }).fold<int>(0, (sum, p) => sum + (p['amount'] as int? ?? 0));
-
-    _selectedMonthExpense = _expenditures.where((e) {
-      final d = DateTime.parse(e['expenditure_date'] as String);
-      return d.year == _selectedYear && d.month == _selectedMonth;
-    }).fold<int>(0, (sum, e) => sum + (e['amount'] as int? ?? 0));
+    _selectedMonthIncome = _allPayments
+        .where((p) {
+          final d = DateTime.parse(p['period_start'] as String);
+          return d.year == _selectedYear && d.month == _selectedMonth;
+        })
+        .fold<int>(0, (sum, p) => sum + (p['amount'] as int? ?? 0));
+    _selectedMonthExpense = _expenditures
+        .where((e) {
+          final d = DateTime.parse(e['expenditure_date'] as String);
+          return d.year == _selectedYear && d.month == _selectedMonth;
+        })
+        .fold<int>(0, (sum, e) => sum + (e['amount'] as int? ?? 0));
   }
 
-  static const _monthNames = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
+  static const _monthNames = [
+    'Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun',
+    'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'
+  ];
 
   String _shortAmount(int amount) {
     if (amount >= 1000000) return '${(amount / 1000000).toStringAsFixed(1)}jt';
@@ -1029,13 +1258,21 @@ class _PengeluaranTabState extends State<_PengeluaranTab> {
   @override
   Widget build(BuildContext context) {
     return _isLoading
-        ? const Center(child: CircularProgressIndicator(strokeWidth: 2, color: AppColors.primary))
+        ? const Center(
+            child: SizedBox(
+              width: 24,
+              height: 24,
+              child: CircularProgressIndicator(
+                  strokeWidth: 2.5, color: AppColors.primary),
+            ),
+          )
         : Column(
             children: [
               Expanded(
                 child: RefreshIndicator(
                   onRefresh: _loadData,
                   color: AppColors.primary,
+                  backgroundColor: AppColors.surface,
                   child: SingleChildScrollView(
                     physics: const AlwaysScrollableScrollPhysics(),
                     padding: const EdgeInsets.all(16),
@@ -1047,34 +1284,55 @@ class _PengeluaranTabState extends State<_PengeluaranTab> {
                           padding: const EdgeInsets.all(16),
                           decoration: BoxDecoration(
                             color: AppColors.surface,
-                            borderRadius: BorderRadius.circular(12),
+                            borderRadius: BorderRadius.circular(14),
                             border: Border.all(color: AppColors.border),
                           ),
                           child: Column(
                             children: [
                               Row(
                                 children: [
-                                  Expanded(child: _financeItem('Pemasukan', _totalCollected, AppColors.success, Icons.trending_up)),
-                                  Container(width: 1, height: 40, color: AppColors.border),
-                                  Expanded(child: _financeItem('Pengeluaran', _totalSpent, AppColors.error, Icons.trending_down)),
+                                  Expanded(
+                                    child: _financeItem('Pemasukan',
+                                        _totalCollected, AppColors.success, Icons.trending_up),
+                                  ),
+                                  Container(
+                                      width: 1,
+                                      height: 40,
+                                      color: AppColors.border),
+                                  Expanded(
+                                    child: _financeItem('Pengeluaran',
+                                        _totalSpent, AppColors.error, Icons.trending_down),
+                                  ),
                                 ],
                               ),
                               const SizedBox(height: 12),
                               Container(
                                 padding: const EdgeInsets.all(12),
                                 decoration: BoxDecoration(
-                                  color: AppColors.primary.withValues(alpha: 0.06),
-                                  borderRadius: BorderRadius.circular(8),
+                                  color: AppColors.surfaceVariant,
+                                  borderRadius: BorderRadius.circular(10),
+                                  border:
+                                      Border.all(color: AppColors.border),
                                 ),
                                 child: Row(
                                   mainAxisAlignment: MainAxisAlignment.center,
                                   children: [
-                                    const Icon(Icons.account_balance_wallet, size: 18, color: AppColors.primary),
+                                    const Icon(Icons.account_balance_wallet,
+                                        size: 18, color: AppColors.primary),
                                     const SizedBox(width: 8),
-                                    const Text('Saldo Kas: ', style: TextStyle(fontSize: 13, color: AppColors.textSecondary)),
+                                    const Text(
+                                      'Saldo Kas: ',
+                                      style: TextStyle(
+                                          fontSize: 13,
+                                          color: AppColors.textSecondary),
+                                    ),
                                     Text(
-                                      _formatRupiah(_totalCollected - _totalSpent),
-                                      style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: AppColors.primary),
+                                      _formatRupiah(
+                                          _totalCollected - _totalSpent),
+                                      style: const TextStyle(
+                                          fontSize: 16,
+                                          fontWeight: FontWeight.w700,
+                                          color: AppColors.primary),
                                     ),
                                   ],
                                 ),
@@ -1085,20 +1343,43 @@ class _PengeluaranTabState extends State<_PengeluaranTab> {
                         const SizedBox(height: 20),
 
                         // Monthly chart
-                        const Text('Grafik Bulanan', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: AppColors.textPrimary)),
+                        const Text(
+                          'Grafik Bulanan',
+                          style: TextStyle(
+                              fontSize: 15,
+                              fontWeight: FontWeight.w600,
+                              color: AppColors.textPrimary),
+                        ),
                         const SizedBox(height: 12),
                         _buildMonthlyChart(),
                         const SizedBox(height: 20),
 
-                        // Expenditure list
+                        // Expenditure list header
                         Row(
                           mainAxisAlignment: MainAxisAlignment.spaceBetween,
                           children: [
-                            const Text('Riwayat Pengeluaran', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: AppColors.textPrimary)),
+                            const Text(
+                              'Riwayat Pengeluaran',
+                              style: TextStyle(
+                                  fontSize: 15,
+                                  fontWeight: FontWeight.w600,
+                                  color: AppColors.textPrimary),
+                            ),
                             Container(
-                              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                              decoration: BoxDecoration(color: AppColors.surfaceVariant, borderRadius: BorderRadius.circular(10)),
-                              child: Text('${_expenditures.length} item', style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w500, color: AppColors.textTertiary)),
+                              padding: const EdgeInsets.symmetric(
+                                  horizontal: 8, vertical: 3),
+                              decoration: BoxDecoration(
+                                color: AppColors.surfaceVariant,
+                                borderRadius: BorderRadius.circular(10),
+                                border: Border.all(color: AppColors.border),
+                              ),
+                              child: Text(
+                                '${_expenditures.length} item',
+                                style: const TextStyle(
+                                    fontSize: 11,
+                                    fontWeight: FontWeight.w500,
+                                    color: AppColors.textTertiary),
+                              ),
                             ),
                           ],
                         ),
@@ -1106,43 +1387,81 @@ class _PengeluaranTabState extends State<_PengeluaranTab> {
                         if (_expenditures.isEmpty)
                           Container(
                             padding: const EdgeInsets.all(32),
-                            decoration: BoxDecoration(color: AppColors.surface, borderRadius: BorderRadius.circular(12), border: Border.all(color: AppColors.border)),
+                            decoration: BoxDecoration(
+                              color: AppColors.surface,
+                              borderRadius: BorderRadius.circular(14),
+                              border: Border.all(color: AppColors.border),
+                            ),
                             child: const Center(
                               child: Column(
                                 children: [
-                                  Icon(Icons.receipt_long_outlined, size: 36, color: AppColors.textTertiary),
+                                  Icon(Icons.receipt_long_outlined,
+                                      size: 36, color: AppColors.textTertiary),
                                   SizedBox(height: 8),
-                                  Text('Belum ada pengeluaran', style: TextStyle(fontSize: 14, color: AppColors.textSecondary)),
+                                  Text(
+                                    'Belum ada pengeluaran',
+                                    style: TextStyle(
+                                        fontSize: 14,
+                                        color: AppColors.textSecondary),
+                                  ),
                                 ],
                               ),
                             ),
                           )
                         else
-                          ...List.generate(_expenditures.length, (i) => Padding(
-                            padding: const EdgeInsets.only(bottom: 8),
-                            child: _buildExpenditureItem(_expenditures[i]),
-                          )),
+                          ...List.generate(
+                              _expenditures.length,
+                              (i) => Padding(
+                                    padding: const EdgeInsets.only(bottom: 8),
+                                    child: _buildExpenditureItem(
+                                        _expenditures[i]),
+                                  )),
                       ],
                     ),
                   ),
                 ),
               ),
-              // Admin: add expenditure button
+              // Admin button
               if (_isAdmin)
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
-                  child: SizedBox(
-                    width: double.infinity,
-                    height: 48,
-                    child: FilledButton.icon(
-                      onPressed: () async {
-                        final result = await Navigator.of(context).push<bool>(
-                          MaterialPageRoute(builder: (_) => _CatatPengeluaranPage(services: widget.services)),
-                        );
-                        if (result == true) _loadData();
-                      },
-                      icon: const Icon(Icons.add, size: 18),
-                      label: const Text('Catat Pengeluaran', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600)),
+                Container(
+                  decoration: BoxDecoration(
+                    color: AppColors.background,
+                    border: Border(
+                        top: BorderSide(
+                            color: AppColors.surfaceVariant
+                                .withValues(alpha: 0.3))),
+                  ),
+                  child: SafeArea(
+                    top: false,
+                    child: Padding(
+                      padding: const EdgeInsets.fromLTRB(16, 10, 16, 16),
+                      child: SizedBox(
+                        width: double.infinity,
+                        height: 52,
+                        child: FilledButton.icon(
+                          onPressed: () async {
+                            final result = await Navigator.of(context)
+                                .push<bool>(MaterialPageRoute(
+                              builder: (_) => _CatatPengeluaranPage(
+                                  services: widget.services),
+                            ));
+                            if (result == true) _loadData();
+                          },
+                          icon: const Icon(Icons.add, size: 18),
+                          label: const Text(
+                            'Catat Pengeluaran',
+                            style: TextStyle(
+                                fontSize: 15, fontWeight: FontWeight.w700),
+                          ),
+                          style: FilledButton.styleFrom(
+                            backgroundColor: AppColors.primary,
+                            foregroundColor: Colors.white,
+                            shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(14)),
+                            elevation: 0,
+                          ),
+                        ),
+                      ),
                     ),
                   ),
                 ),
@@ -1154,25 +1473,50 @@ class _PengeluaranTabState extends State<_PengeluaranTab> {
     final description = exp['description'] as String? ?? '';
     final amount = exp['amount'] as int? ?? 0;
     final date = DateTime.parse(exp['expenditure_date'] as String);
-    final category = (exp['iuran_expenditure_categories'] as Map<String, dynamic>?)?['name'] as String? ?? '';
-
-    final monthNames = ['', 'Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
+    final category =
+        (exp['iuran_expenditure_categories'] as Map<String, dynamic>?)?['name']
+            as String? ?? '';
+    final monthNames = [
+      '', 'Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun',
+      'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'
+    ];
 
     return Container(
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
         color: AppColors.surface,
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(14),
         border: Border.all(color: AppColors.border),
       ),
       child: Row(
         children: [
-          Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text(description, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w500, color: AppColors.textPrimary)),
-            const SizedBox(height: 2),
-            Text('${category.isNotEmpty ? "$category · " : ""}${date.day} ${monthNames[date.month]} ${date.year}', style: const TextStyle(fontSize: 12, color: AppColors.textTertiary)),
-          ])),
-          Text(_formatRupiah(amount), style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: AppColors.error)),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  description,
+                  style: const TextStyle(
+                      fontSize: 14,
+                      fontWeight: FontWeight.w500,
+                      color: AppColors.textPrimary),
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  '${category.isNotEmpty ? "$category \u00B7 " : ""}${date.day} ${monthNames[date.month]} ${date.year}',
+                  style: const TextStyle(
+                      fontSize: 12, color: AppColors.textTertiary),
+                ),
+              ],
+            ),
+          ),
+          Text(
+            _formatRupiah(amount),
+            style: const TextStyle(
+                fontSize: 14,
+                fontWeight: FontWeight.w600,
+                color: AppColors.error),
+          ),
         ],
       ),
     );
@@ -1189,7 +1533,8 @@ class _PengeluaranTabState extends State<_PengeluaranTab> {
   }
 }
 
-/// Custom painter for donut/pie chart showing income vs expense.
+// ─── Donut chart painter ─────────────────────────────────────────────────────
+
 class _DonutChartPainter extends CustomPainter {
   final double incomePercent;
   final Color incomeColor;
@@ -1205,17 +1550,16 @@ class _DonutChartPainter extends CustomPainter {
   void paint(Canvas canvas, Size size) {
     final center = Offset(size.width / 2, size.height / 2);
     final radius = size.width / 2;
-    final strokeWidth = 16.0;
-    final rect = Rect.fromCircle(center: center, radius: radius - strokeWidth / 2);
+    const strokeWidth = 16.0;
+    final rect = Rect.fromCircle(
+        center: center, radius: radius - strokeWidth / 2);
 
-    // Background circle
     final bgPaint = Paint()
-      ..color = const Color(0xFF2A2A2A)
+      ..color = AppColors.surfaceVariant
       ..style = PaintingStyle.stroke
       ..strokeWidth = strokeWidth;
     canvas.drawCircle(center, radius - strokeWidth / 2, bgPaint);
 
-    // Income arc (green)
     final incomeSweep = incomePercent * 2 * 3.14159;
     final incomePaint = Paint()
       ..color = incomeColor
@@ -1224,14 +1568,14 @@ class _DonutChartPainter extends CustomPainter {
       ..strokeCap = StrokeCap.round;
     canvas.drawArc(rect, -3.14159 / 2, incomeSweep, false, incomePaint);
 
-    // Expense arc (red)
     final expenseSweep = (1 - incomePercent) * 2 * 3.14159;
     final expensePaint = Paint()
       ..color = expenseColor
       ..style = PaintingStyle.stroke
       ..strokeWidth = strokeWidth
       ..strokeCap = StrokeCap.round;
-    canvas.drawArc(rect, -3.14159 / 2 + incomeSweep, expenseSweep, false, expensePaint);
+    canvas.drawArc(
+        rect, -3.14159 / 2 + incomeSweep, expenseSweep, false, expensePaint);
   }
 
   @override
@@ -1240,9 +1584,8 @@ class _DonutChartPainter extends CustomPainter {
   }
 }
 
+// ─── Catat Pengeluaran Page ──────────────────────────────────────────────────
 
-/// Full-page form for recording expenditure (admin only).
-/// Includes description, amount, photo proof upload.
 class _CatatPengeluaranPage extends StatefulWidget {
   final CoreServices services;
   const _CatatPengeluaranPage({required this.services});
@@ -1269,7 +1612,8 @@ class _CatatPengeluaranPageState extends State<_CatatPengeluaranPage> {
     try {
       final client = Supabase.instance.client;
       final userId = client.auth.currentUser!.id;
-      final profile = await client.from('profiles').select('tenant_id').eq('id', userId).single();
+      final profile =
+          await client.from('profiles').select('tenant_id').eq('id', userId).single();
       final response = await client
           .from('iuran_expenditure_categories')
           .select()
@@ -1290,37 +1634,50 @@ class _CatatPengeluaranPageState extends State<_CatatPengeluaranPage> {
   }
 
   Future<void> _submit() async {
-    if (_descController.text.trim().isEmpty || _amountController.text.trim().isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Keterangan dan jumlah wajib diisi'), behavior: SnackBarBehavior.floating));
+    if (_descController.text.trim().isEmpty ||
+        _amountController.text.trim().isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Keterangan dan jumlah wajib diisi',
+              style: TextStyle(fontSize: 13)),
+          behavior: SnackBarBehavior.floating,
+          shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.all(Radius.circular(10))),
+          backgroundColor: AppColors.surface,
+        ),
+      );
       return;
     }
 
     setState(() => _isSubmitting = true);
-
     try {
       final client = Supabase.instance.client;
       final userId = client.auth.currentUser!.id;
-      final profile = await client.from('profiles').select('tenant_id').eq('id', userId).single();
+      final profile =
+          await client.from('profiles').select('tenant_id').eq('id', userId).single();
       final tenantId = profile['tenant_id'] as String;
 
-      // Get selected category
-      final categoryId = _selectedCategoryId;
-
-      // Upload proof image if provided
       String? proofUrl;
       if (_proofImage != null) {
         final bytes = await _proofImage!.readAsBytes();
         final ext = _proofImage!.name.split('.').last;
-        final path = 'expenditures/$userId/${DateTime.now().millisecondsSinceEpoch}.$ext';
-        await client.storage.from('post-images').uploadBinary(path, bytes, fileOptions: const FileOptions(upsert: true));
+        final path =
+            'expenditures/$userId/${DateTime.now().millisecondsSinceEpoch}.$ext';
+        await client.storage.from('post-images').uploadBinary(
+              path,
+              bytes,
+              fileOptions: const FileOptions(upsert: true),
+            );
         proofUrl = client.storage.from('post-images').getPublicUrl(path);
       }
 
-      final amount = int.tryParse(_amountController.text.replaceAll(RegExp(r'[^\d]'), '')) ?? 0;
+      final amount = int.tryParse(
+              _amountController.text.replaceAll(RegExp(r'[^\d]'), '')) ??
+          0;
 
       await client.from('iuran_expenditures').insert({
         'tenant_id': tenantId,
-        'category_id': categoryId,
+        'category_id': _selectedCategoryId,
         'description': _descController.text.trim(),
         'amount': amount,
         'expenditure_date': DateTime.now().toIso8601String().split('T')[0],
@@ -1331,7 +1688,15 @@ class _CatatPengeluaranPageState extends State<_CatatPengeluaranPage> {
       if (mounted) Navigator.of(context).pop(true);
     } catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Gagal: $e'), behavior: SnackBarBehavior.floating));
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Gagal: $e', style: const TextStyle(fontSize: 13)),
+            behavior: SnackBarBehavior.floating,
+            shape: const RoundedRectangleBorder(
+                borderRadius: BorderRadius.all(Radius.circular(10))),
+            backgroundColor: AppColors.surface,
+          ),
+        );
       }
     } finally {
       if (mounted) setState(() => _isSubmitting = false);
@@ -1340,32 +1705,67 @@ class _CatatPengeluaranPageState extends State<_CatatPengeluaranPage> {
 
   @override
   Widget build(BuildContext context) {
+    final primary = AppColors.primary;
+
     return Scaffold(
-      appBar: AppBar(title: const Text('Catat Pengeluaran')),
+      backgroundColor: AppColors.background,
+      appBar: AppBar(
+        backgroundColor: AppColors.background,
+        elevation: 0,
+        scrolledUnderElevation: 0,
+        surfaceTintColor: Colors.transparent,
+        leading: IconButton(
+          onPressed: () => Navigator.of(context).pop(),
+          icon: const Icon(Icons.close, color: AppColors.textPrimary),
+        ),
+        centerTitle: true,
+        title: const Text(
+          'Catat Pengeluaran',
+          style: TextStyle(
+              fontSize: 16,
+              fontWeight: FontWeight.w700,
+              color: AppColors.textPrimary),
+        ),
+        iconTheme: const IconThemeData(color: AppColors.textPrimary),
+        bottom: PreferredSize(
+          preferredSize: const Size.fromHeight(1),
+          child: Container(
+            height: 0.5,
+            color: AppColors.surfaceVariant.withValues(alpha: 0.3),
+          ),
+        ),
+      ),
       body: Column(
         children: [
           Expanded(
             child: SingleChildScrollView(
-              padding: const EdgeInsets.all(16),
+              padding: const EdgeInsets.all(24),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  TextField(
-                    controller: _descController,
-                    style: const TextStyle(color: AppColors.textPrimary),
-                    decoration: const InputDecoration(labelText: 'Keterangan', hintText: 'Gaji satpam bulan Mei'),
-                  ),
-                  const SizedBox(height: 12),
-                  TextField(
-                    controller: _amountController,
-                    keyboardType: TextInputType.number,
-                    style: const TextStyle(color: AppColors.textPrimary),
-                    decoration: const InputDecoration(labelText: 'Jumlah (Rp)', hintText: '5000000', prefixText: 'Rp '),
-                  ),
-                  const SizedBox(height: 16),
-                  // Category selector
-                  const Text('Kategori', style: TextStyle(fontSize: 13, color: AppColors.textSecondary)),
+                  _buildLabel('Keterangan'),
                   const SizedBox(height: 8),
+                  _buildInput(
+                    controller: _descController,
+                    hint: 'Gaji satpam bulan Mei',
+                    primary: primary,
+                    prefixIcon: const Icon(Icons.notes, size: 20, color: AppColors.textTertiary),
+                  ),
+                  const SizedBox(height: 20),
+
+                  _buildLabel('Jumlah (Rp)'),
+                  const SizedBox(height: 8),
+                  _buildInput(
+                    controller: _amountController,
+                    hint: 'Rp 5.000.000',
+                    primary: primary,
+                    prefixIcon: const Icon(Icons.payments_outlined, size: 20, color: AppColors.textTertiary),
+                    keyboard: TextInputType.number,
+                  ),
+                  const SizedBox(height: 20),
+
+                  _buildLabel('Kategori'),
+                  const SizedBox(height: 10),
                   if (_categories.isNotEmpty)
                     Wrap(
                       spacing: 8,
@@ -1375,43 +1775,75 @@ class _CatatPengeluaranPageState extends State<_CatatPengeluaranPage> {
                         final catName = cat['name'] as String;
                         final isSelected = _selectedCategoryId == catId;
                         return GestureDetector(
-                          onTap: () => setState(() => _selectedCategoryId = catId),
+                          onTap: () => setState(
+                              () => _selectedCategoryId = catId),
                           child: Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                            padding: const EdgeInsets.symmetric(
+                                horizontal: 14, vertical: 7),
                             decoration: BoxDecoration(
-                              color: isSelected ? AppColors.primary.withValues(alpha: 0.12) : Colors.transparent,
-                              borderRadius: BorderRadius.circular(16),
-                              border: Border.all(color: isSelected ? AppColors.primary : AppColors.border),
+                              color: isSelected
+                                  ? AppColors.primary.withValues(alpha: 0.12)
+                                  : AppColors.surface.withValues(alpha: 0.5),
+                              borderRadius: BorderRadius.circular(20),
+                              border: Border.all(
+                                color: isSelected
+                                    ? AppColors.primary.withValues(alpha: 0.4)
+                                    : Colors.white.withValues(alpha: 0.08),
+                              ),
                             ),
-                            child: Text(catName, style: TextStyle(fontSize: 12, fontWeight: isSelected ? FontWeight.w600 : FontWeight.w400, color: isSelected ? AppColors.primary : AppColors.textSecondary)),
+                            child: Text(
+                              catName,
+                              style: TextStyle(
+                                fontSize: 12,
+                                fontWeight: isSelected
+                                    ? FontWeight.w700
+                                    : FontWeight.w500,
+                                color: isSelected
+                                    ? AppColors.primary
+                                    : AppColors.textSecondary,
+                              ),
+                            ),
                           ),
                         );
                       }).toList(),
                     ),
-                  const SizedBox(height: 20),
-                  // Photo proof
-                  const Text('Bukti Pengeluaran (opsional)', style: TextStyle(fontSize: 13, color: AppColors.textSecondary)),
-                  const SizedBox(height: 8),
+                  const SizedBox(height: 24),
+
+                  _buildLabel('Bukti Pengeluaran (opsional)'),
+                  const SizedBox(height: 10),
                   if (_proofImage != null) ...[
                     Stack(
                       children: [
                         ClipRRect(
-                          borderRadius: BorderRadius.circular(12),
+                          borderRadius: BorderRadius.circular(14),
                           child: FutureBuilder<Uint8List>(
                             future: _proofImage!.readAsBytes(),
                             builder: (_, snap) => snap.hasData
-                                ? Image.memory(snap.data!, height: 180, width: double.infinity, fit: BoxFit.cover)
-                                : Container(height: 180, color: AppColors.surfaceVariant),
+                                ? Image.memory(
+                                    snap.data!,
+                                    height: 180,
+                                    width: double.infinity,
+                                    fit: BoxFit.cover,
+                                  )
+                                : Container(
+                                    height: 180,
+                                    color: AppColors.surfaceVariant,
+                                  ),
                           ),
                         ),
                         Positioned(
-                          top: 8, right: 8,
+                          top: 8,
+                          right: 8,
                           child: GestureDetector(
                             onTap: () => setState(() => _proofImage = null),
                             child: Container(
-                              width: 28, height: 28,
-                              decoration: const BoxDecoration(color: Colors.black54, shape: BoxShape.circle),
-                              child: const Icon(Icons.close, size: 16, color: Colors.white),
+                              width: 28,
+                              height: 28,
+                              decoration: const BoxDecoration(
+                                  color: Colors.black54,
+                                  shape: BoxShape.circle),
+                              child: const Icon(Icons.close,
+                                  size: 16, color: Colors.white),
                             ),
                           ),
                         ),
@@ -1422,38 +1854,149 @@ class _CatatPengeluaranPageState extends State<_CatatPengeluaranPage> {
                   GestureDetector(
                     onTap: () async {
                       final image = await showImageSourcePicker(context);
-                      if (image != null) setState(() => _proofImage = image);
+                      if (image != null) {
+                        setState(() => _proofImage = image);
+                      }
                     },
                     child: Container(
-                      padding: const EdgeInsets.symmetric(vertical: 12),
-                      decoration: BoxDecoration(border: Border.all(color: AppColors.border), borderRadius: BorderRadius.circular(8)),
-                      child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-                        const Icon(Icons.camera_alt_outlined, size: 20, color: AppColors.primary),
-                        const SizedBox(width: 8),
-                        Text(_proofImage == null ? 'Upload Bukti Foto' : 'Ganti Foto', style: const TextStyle(fontSize: 14, color: AppColors.primary, fontWeight: FontWeight.w500)),
-                      ]),
+                      height: 52,
+                      decoration: BoxDecoration(
+                        color: AppColors.background.withValues(alpha: 0.6),
+                        borderRadius: BorderRadius.circular(14),
+                        border: Border.all(color: AppColors.border),
+                      ),
+                      child: Row(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          const Icon(Icons.camera_alt_outlined,
+                              size: 20, color: AppColors.primary),
+                          const SizedBox(width: 8),
+                          Text(
+                            _proofImage == null
+                                ? 'Upload Bukti Foto'
+                                : 'Ganti Foto',
+                            style: const TextStyle(
+                                fontSize: 14,
+                                color: AppColors.primary,
+                                fontWeight: FontWeight.w600),
+                          ),
+                        ],
+                      ),
                     ),
                   ),
                   const SizedBox(height: 8),
-                  const Text('Foto nota/kwitansi untuk transparansi ke warga', style: TextStyle(fontSize: 11, color: AppColors.textTertiary)),
+                  const Text(
+                    'Foto nota/kwitansi untuk transparansi ke warga',
+                    style: TextStyle(
+                        fontSize: 11, color: AppColors.textTertiary),
+                  ),
+                  const SizedBox(height: 24),
                 ],
               ),
             ),
           ),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
-            child: SizedBox(
-              width: double.infinity,
-              height: 48,
-              child: FilledButton(
-                onPressed: _isSubmitting ? null : _submit,
-                child: _isSubmitting
-                    ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
-                    : const Text('Simpan Pengeluaran', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600)),
+          Container(
+            decoration: BoxDecoration(
+              color: AppColors.background,
+              border: Border(
+                  top: BorderSide(
+                      color: AppColors.surfaceVariant.withValues(alpha: 0.3))),
+            ),
+            child: SafeArea(
+              top: false,
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(24, 10, 24, 16),
+                child: SizedBox(
+                  width: double.infinity,
+                  height: 52,
+                  child: FilledButton(
+                    onPressed: _isSubmitting ? null : _submit,
+                    style: FilledButton.styleFrom(
+                      backgroundColor: primary,
+                      disabledBackgroundColor:
+                          primary.withValues(alpha: 0.35),
+                      shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(14)),
+                      elevation: 0,
+                    ),
+                    child: _isSubmitting
+                        ? const SizedBox(
+                            width: 22,
+                            height: 22,
+                            child: CircularProgressIndicator(
+                                strokeWidth: 2.5, color: Colors.white),
+                          )
+                        : const Text(
+                            'Simpan Pengeluaran',
+                            style: TextStyle(
+                                fontSize: 16,
+                                fontWeight: FontWeight.w700,
+                                color: Colors.white,
+                                letterSpacing: 0.3),
+                          ),
+                  ),
+                ),
               ),
             ),
           ),
         ],
+      ),
+    );
+  }
+
+  Widget _buildLabel(String text) {
+    return Text(
+      text,
+      style: const TextStyle(
+        fontSize: 13,
+        fontWeight: FontWeight.w600,
+        color: AppColors.textSecondary,
+        letterSpacing: 0.2,
+      ),
+    );
+  }
+
+  Widget _buildInput({
+    required TextEditingController controller,
+    required String hint,
+    required Color primary,
+    Widget? prefixIcon,
+    TextInputType? keyboard,
+  }) {
+    return TextFormField(
+      controller: controller,
+      keyboardType: keyboard,
+      style: const TextStyle(
+        fontSize: 15,
+        color: AppColors.textPrimary,
+        fontWeight: FontWeight.w500,
+        letterSpacing: 0.2,
+      ),
+      decoration: InputDecoration(
+        hintText: hint,
+        hintStyle: const TextStyle(
+          color: AppColors.textTertiary,
+          fontSize: 14,
+        ),
+        prefixIcon: prefixIcon,
+        filled: true,
+        fillColor: AppColors.background.withValues(alpha: 0.6),
+        contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
+        border: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(14),
+          borderSide: const BorderSide(color: AppColors.border),
+        ),
+        enabledBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(14),
+          borderSide: const BorderSide(color: AppColors.border),
+        ),
+        focusedBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(14),
+          borderSide: BorderSide(
+            color: primary.withValues(alpha: 0.8),
+            width: 1.5,
+          ),
+        ),
       ),
     );
   }
