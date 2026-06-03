@@ -7,10 +7,8 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:tetangga_app/core/widgets/image_source_picker.dart';
 import 'package:tetangga_app/shell/theme/app_theme.dart';
 
-/// Page for creating a new post in Papan Warga.
-///
-/// Form-based layout matching marketplace style:
-/// AppBar + labeled fields + tag chips + photo + submit button at bottom.
+/// Facebook-style dark compose page — large text, avatar header,
+/// colour-coded action rows, inline media, bottom pill tags.
 class CreatePostPage extends StatefulWidget {
   final List<String> availableTags;
 
@@ -35,6 +33,33 @@ class _CreatePostPageState extends State<CreatePostPage> {
   bool _isSubmitting = false;
   final List<XFile> _selectedImages = [];
 
+  String? _avatarUrl;
+  String? _displayName;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadProfile();
+  }
+
+  Future<void> _loadProfile() async {
+    try {
+      final user = Supabase.instance.client.auth.currentUser;
+      if (user == null) return;
+      final profile = await Supabase.instance.client
+          .from('profiles')
+          .select('display_name, avatar_url')
+          .eq('id', user.id)
+          .single();
+      if (mounted) {
+        setState(() {
+          _displayName = profile['display_name'] as String?;
+          _avatarUrl = profile['avatar_url'] as String?;
+        });
+      }
+    } catch (_) {}
+  }
+
   @override
   void dispose() {
     _contentController.dispose();
@@ -43,13 +68,7 @@ class _CreatePostPageState extends State<CreatePostPage> {
 
   Future<void> _submitPost() async {
     final content = _contentController.text.trim();
-    if (content.isEmpty && _selectedImages.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
-        content: Text('Tulis sesuatu atau tambahkan gambar'),
-        behavior: SnackBarBehavior.floating,
-      ));
-      return;
-    }
+    if (content.isEmpty && _selectedImages.isEmpty) return;
 
     setState(() => _isSubmitting = true);
 
@@ -63,19 +82,20 @@ class _CreatePostPageState extends State<CreatePostPage> {
           .eq('id', userId)
           .single();
 
-      // Upload images
       List<String> imageUrls = [];
       for (final image in _selectedImages) {
         try {
           final bytes = await image.readAsBytes();
           final ext = image.name.split('.').last;
-          final path = 'posts/$userId/${DateTime.now().millisecondsSinceEpoch}_${imageUrls.length}.$ext';
+          final path =
+              'posts/$userId/${DateTime.now().millisecondsSinceEpoch}_${imageUrls.length}.$ext';
           await client.storage.from('post-images').uploadBinary(
-            path,
-            bytes,
-            fileOptions: const FileOptions(upsert: true),
-          );
-          imageUrls.add(client.storage.from('post-images').getPublicUrl(path));
+                path,
+                bytes,
+                fileOptions: const FileOptions(upsert: true),
+              );
+          imageUrls
+              .add(client.storage.from('post-images').getPublicUrl(path));
         } catch (_) {}
       }
 
@@ -87,168 +107,521 @@ class _CreatePostPageState extends State<CreatePostPage> {
         'tag': _selectedTag,
       });
 
-      if (mounted) {
-        Navigator.of(context).pop(true);
-      }
+      if (mounted) Navigator.of(context).pop(true);
     } catch (e) {
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-          content: Text('Gagal mengirim: ${e.toString()}'),
-          backgroundColor: AppColors.error,
-          behavior: SnackBarBehavior.floating,
-        ));
-      }
+      _showSnack('Gagal mengirim: ${e.toString()}', isError: true);
     } finally {
       if (mounted) setState(() => _isSubmitting = false);
     }
   }
 
+  void _showSnack(String message, {bool isError = false}) {
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+      content: Text(message),
+      backgroundColor: isError ? AppColors.error : null,
+      behavior: SnackBarBehavior.floating,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+    ));
+  }
+
+  Future<void> _pickImages() async {
+    if (_selectedImages.length >= 3) {
+      _showSnack('Maksimal 3 gambar');
+      return;
+    }
+    final images = await showMultiImageSourcePicker(
+      context,
+      maxImages: 3 - _selectedImages.length,
+    );
+    if (images.isNotEmpty) {
+      setState(() {
+        final remaining = 3 - _selectedImages.length;
+        _selectedImages.addAll(images.take(remaining));
+      });
+    }
+  }
+
+  bool get _canPost {
+    final text = _contentController.text.trim();
+    return text.isNotEmpty || _selectedImages.isNotEmpty;
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      
-      appBar: AppBar(title: const Text('Buat Postingan')),
-      body: Column(
-        children: [
-          Expanded(
-            child: SingleChildScrollView(
-              padding: const EdgeInsets.all(16),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
+      backgroundColor: AppColors.background,
+      resizeToAvoidBottomInset: true,
+      appBar: AppBar(
+        backgroundColor: AppColors.background,
+        elevation: 0,
+        scrolledUnderElevation: 0,
+        leading: IconButton(
+          onPressed: () => Navigator.of(context).pop(),
+          icon: const Icon(Icons.close, color: AppColors.textPrimary),
+        ),
+        centerTitle: true,
+        title: const Text(
+          'Buat postingan',
+          style: TextStyle(
+            fontSize: 16,
+            fontWeight: FontWeight.w700,
+            color: AppColors.textPrimary,
+          ),
+        ),
+        actions: const [SizedBox.shrink()],
+        bottom: PreferredSize(
+          preferredSize: const Size.fromHeight(1),
+          child: Container(
+            height: 0.5,
+            color: AppColors.surfaceVariant.withValues(alpha: 0.3),
+          ),
+        ),
+      ),
+      bottomNavigationBar: _buildSubmitBar(),
+      body: SingleChildScrollView(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            // ─── Author header ───
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 14, 16, 0),
+              child: Row(
                 children: [
-                  // Content field
-                  TextField(
-                    controller: _contentController,
-                    maxLines: 5,
-                    style: const TextStyle(color: AppColors.textPrimary, fontSize: 15),
-                    decoration: const InputDecoration(
-                      labelText: 'Isi Postingan',
-                      hintText: 'Apa yang ingin Anda bagikan ke tetangga?',
-                      alignLabelWithHint: true,
-                    ),
-                  ),
-                  const SizedBox(height: 16),
-                  // Tag selector
-                  const Text('Kategori', style: TextStyle(fontSize: 13, color: AppColors.textSecondary)),
-                  const SizedBox(height: 8),
-                  Wrap(
-                    spacing: 8,
-                    runSpacing: 8,
-                    children: widget.availableTags.map((tag) {
-                      final isSelected = _selectedTag == tag;
-                      return GestureDetector(
-                        onTap: () => setState(() => _selectedTag = tag),
-                        child: Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-                          decoration: BoxDecoration(
-                            color: isSelected ? AppColors.primary.withValues(alpha: 0.12) : Colors.transparent,
-                            borderRadius: BorderRadius.circular(16),
-                            border: Border.all(color: isSelected ? AppColors.primary : AppColors.border),
-                          ),
-                          child: Text(
-                            tag,
-                            style: TextStyle(
-                              fontSize: 12,
-                              fontWeight: isSelected ? FontWeight.w600 : FontWeight.w400,
-                              color: isSelected ? AppColors.primary : AppColors.textSecondary,
-                            ),
-                          ),
-                        ),
-                      );
-                    }).toList(),
-                  ),
-                  const SizedBox(height: 16),
-                  // Photo button
-                  GestureDetector(
-                    onTap: () async {
-                      if (_selectedImages.length >= 3) {
-                        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Maksimal 3 gambar'), behavior: SnackBarBehavior.floating));
-                        return;
-                      }
-                      final images = await showMultiImageSourcePicker(context, maxImages: 3 - _selectedImages.length);
-                      if (images.isNotEmpty) {
-                        setState(() {
-                          final remaining = 3 - _selectedImages.length;
-                          _selectedImages.addAll(images.take(remaining));
-                        });
-                      }
-                    },
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(vertical: 12),
-                      decoration: BoxDecoration(
-                        border: Border.all(color: AppColors.border),
-                        borderRadius: BorderRadius.circular(8),
-                      ),
-                      child: Row(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          const Icon(Icons.camera_alt_outlined, size: 20, color: AppColors.primary),
-                          const SizedBox(width: 8),
-                          Text(
-                            _selectedImages.isEmpty ? 'Tambah Foto' : '${_selectedImages.length}/3 foto',
-                            style: const TextStyle(fontSize: 14, color: AppColors.primary, fontWeight: FontWeight.w500),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-                  // Image previews
-                  if (_selectedImages.isNotEmpty) ...[
-                    const SizedBox(height: 12),
-                    SizedBox(
-                      height: 80,
-                      child: ListView.separated(
-                        scrollDirection: Axis.horizontal,
-                        itemCount: _selectedImages.length,
-                        separatorBuilder: (_, __) => const SizedBox(width: 8),
-                        itemBuilder: (_, i) => Stack(
-                          children: [
-                            ClipRRect(
-                              borderRadius: BorderRadius.circular(8),
-                              child: FutureBuilder<Uint8List>(
-                                future: _selectedImages[i].readAsBytes(),
-                                builder: (_, snap) => snap.hasData
-                                    ? Image.memory(snap.data!, width: 80, height: 80, fit: BoxFit.cover)
-                                    : Container(width: 80, height: 80, color: AppColors.surfaceVariant),
-                              ),
-                            ),
-                            Positioned(
-                              top: 2,
-                              right: 2,
-                              child: GestureDetector(
-                                onTap: () => setState(() => _selectedImages.removeAt(i)),
-                                child: Container(
-                                  width: 20,
-                                  height: 20,
-                                  decoration: const BoxDecoration(color: Colors.black54, shape: BoxShape.circle),
-                                  child: const Icon(Icons.close, size: 12, color: Colors.white),
-                                ),
-                              ),
-                            ),
-                          ],
+                  _buildAvatar(),
+                  const SizedBox(width: 12),
+                  Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        _displayName ?? 'Anda',
+                        style: const TextStyle(
+                          fontSize: 15,
+                          fontWeight: FontWeight.w700,
+                          color: AppColors.textPrimary,
                         ),
                       ),
-                    ),
-                  ],
+                      const SizedBox(height: 4),
+                      _PrivacyPill(),
+                    ],
+                  ),
                 ],
               ),
             ),
-          ),
-          // Submit button at bottom
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
-            child: SizedBox(
-              width: double.infinity,
-              height: 48,
-              child: FilledButton(
-                onPressed: _isSubmitting ? null : _submitPost,
-                child: _isSubmitting
-                    ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
-                    : const Text('Kirim Postingan', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600)),
+
+            // ─── Big text field ───
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
+              child: Container(
+                padding: const EdgeInsets.all(16),
+                decoration: BoxDecoration(
+                  color: AppColors.surface.withValues(alpha: 0.3),
+                  borderRadius: BorderRadius.circular(16),
+                ),
+                child: TextField(
+                  controller: _contentController,
+                  onChanged: (_) => setState(() {}),
+                  maxLines: null,
+                  minLines: 5,
+                  textCapitalization: TextCapitalization.sentences,
+                  style: const TextStyle(
+                    fontSize: 16,
+                    color: AppColors.textPrimary,
+                    height: 1.5,
+                  ),
+                  cursorColor: AppColors.primary,
+                  decoration: InputDecoration(
+                    hintText: 'Apa yang sedang Anda pikirkan?',
+                    hintStyle: TextStyle(
+                      fontSize: 16,
+                      color: AppColors.textTertiary.withValues(alpha: 0.6),
+                      height: 1.5,
+                    ),
+                    border: InputBorder.none,
+                    isDense: true,
+                    contentPadding: EdgeInsets.zero,
+                  ),
+                ),
               ),
+            ),
+
+            // ─── Inline media previews ───
+            _buildMediaRow(),
+            const SizedBox(height: 8),
+
+            // ─── Action rows (FB style) ───
+            _ActionTile(
+              icon: Icons.image,
+              label: 'Foto/Video',
+              color: const Color(0xFF45BD62), // Facebook green
+              onTap: _pickImages,
+              trailing: _selectedImages.isNotEmpty
+                  ? Text('${_selectedImages.length}/3',
+                      style: TextStyle(
+                        fontSize: 13,
+                        color: AppColors.textTertiary.withValues(alpha: 0.8),
+                      ))
+                  : null,
+            ),
+            Divider(
+              height: 1,
+              indent: 56,
+              color: AppColors.surfaceVariant.withValues(alpha: 0.25),
+            ),
+            _ActionTile(
+              icon: Icons.label,
+              label: 'Kategori',
+              color: const Color(0xFFF5A623), // orange
+              onTap: () {},
+              trailing: Container(
+                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
+                decoration: BoxDecoration(
+                  color: AppColors.primary.withValues(alpha: 0.12),
+                  borderRadius: BorderRadius.circular(20),
+                  border: Border.all(
+                    color: AppColors.primary.withValues(alpha: 0.35),
+                  ),
+                ),
+                child: Text(
+                  _selectedTag,
+                  style: const TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w700,
+                    color: AppColors.primary,
+                  ),
+                ),
+              ),
+            ),
+            Divider(
+              height: 1,
+              indent: 56,
+              color: AppColors.surfaceVariant.withValues(alpha: 0.25),
+            ),
+
+            // ─── Tag chips (inline, compact) ───
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 12, 16, 20),
+              child: Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: widget.availableTags.map((tag) {
+                  final isSelected = _selectedTag == tag;
+                  return GestureDetector(
+                    onTap: () => setState(() => _selectedTag = tag),
+                    child: AnimatedContainer(
+                      duration: const Duration(milliseconds: 200),
+                      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
+                      decoration: BoxDecoration(
+                        color: isSelected
+                            ? AppColors.primary.withValues(alpha: 0.12)
+                            : AppColors.surface.withValues(alpha: 0.5),
+                        borderRadius: BorderRadius.circular(20),
+                        border: Border.all(
+                          color: isSelected
+                              ? AppColors.primary.withValues(alpha: 0.4)
+                              : Colors.white.withValues(alpha: 0.08),
+                        ),
+                      ),
+                      child: Text(
+                        tag,
+                        style: TextStyle(
+                          fontSize: 13,
+                          fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
+                          color: isSelected ? AppColors.primary : AppColors.textSecondary,
+                        ),
+                      ),
+                    ),
+                  );
+                }).toList(),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  // ─── helpers ───
+
+  Widget _buildAvatar() {
+    return Container(
+      width: 42,
+      height: 42,
+      decoration: BoxDecoration(
+        shape: BoxShape.circle,
+        color: AppColors.surfaceVariant,
+        border: Border.all(
+          color: AppColors.primary.withValues(alpha: 0.3),
+          width: 2,
+        ),
+        image: _avatarUrl != null && _avatarUrl!.isNotEmpty
+            ? DecorationImage(
+                image: NetworkImage(_avatarUrl!), fit: BoxFit.cover)
+            : null,
+      ),
+      child: _avatarUrl == null || _avatarUrl!.isEmpty
+          ? const Icon(Icons.person,
+              size: 22, color: AppColors.textTertiary)
+          : null,
+    );
+  }
+
+  Widget _buildMediaRow() {
+    if (_selectedImages.isEmpty) return const SizedBox.shrink();
+
+    return SizedBox(
+      height: 116,
+      child: ListView.separated(
+        scrollDirection: Axis.horizontal,
+        padding: const EdgeInsets.symmetric(horizontal: 16),
+        itemCount: _selectedImages.length + (_selectedImages.length < 3 ? 1 : 0),
+        separatorBuilder: (_, __) => const SizedBox(width: 10),
+        itemBuilder: (_, i) {
+          if (i == _selectedImages.length) {
+            return _AddPhotoThumb(onTap: _pickImages);
+          }
+          return _PhotoThumb(
+            image: _selectedImages[i],
+            onRemove: () => setState(() => _selectedImages.removeAt(i)),
+          );
+        },
+      ),
+    );
+  }
+
+  Widget _buildSubmitBar() {
+    return Container(
+      decoration: BoxDecoration(
+        color: AppColors.background,
+        border: Border(
+          top: BorderSide(
+            color: AppColors.surfaceVariant.withValues(alpha: 0.3),
+          ),
+        ),
+      ),
+      child: SafeArea(
+        top: false,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(16, 10, 16, 16),
+          child: SizedBox(
+            width: double.infinity,
+            height: 48,
+            child: FilledButton(
+              onPressed: _canPost && !_isSubmitting ? _submitPost : null,
+              style: FilledButton.styleFrom(
+                backgroundColor: AppColors.primary,
+                disabledBackgroundColor:
+                    AppColors.primary.withValues(alpha: 0.25),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                elevation: 0,
+              ),
+              child: _isSubmitting
+                  ? const SizedBox(
+                      width: 20,
+                      height: 20,
+                      child: CircularProgressIndicator(
+                        strokeWidth: 2,
+                        color: Colors.white,
+                      ),
+                    )
+                  : const Text(
+                      'Kirim Postingan',
+                      style: TextStyle(
+                        fontSize: 15,
+                        fontWeight: FontWeight.w700,
+                        color: Colors.white,
+                      ),
+                    ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _PrivacyPill extends StatelessWidget {
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+      decoration: BoxDecoration(
+        color: AppColors.surface.withValues(alpha: 0.6),
+        borderRadius: BorderRadius.circular(6),
+        border: Border.all(
+          color: Colors.white.withValues(alpha: 0.1),
+        ),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(Icons.public,
+              size: 12, color: AppColors.textTertiary.withValues(alpha: 0.8)),
+          const SizedBox(width: 4),
+          Text(
+            'Publik',
+            style: TextStyle(
+              fontSize: 12,
+              fontWeight: FontWeight.w600,
+              color: AppColors.textTertiary.withValues(alpha: 0.9),
             ),
           ),
         ],
+      ),
+    );
+  }
+}
+
+class _ActionTile extends StatelessWidget {
+  final IconData icon;
+  final String label;
+  final Color color;
+  final VoidCallback onTap;
+  final Widget? trailing;
+
+  const _ActionTile({
+    required this.icon,
+    required this.label,
+    required this.color,
+    required this.onTap,
+    this.trailing,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
+        onTap: onTap,
+        splashColor: AppColors.surface.withValues(alpha: 0.5),
+        highlightColor: AppColors.surface.withValues(alpha: 0.3),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+          child: Row(
+            children: [
+              Icon(icon, size: 24, color: color),
+              const SizedBox(width: 14),
+              Expanded(
+                child: Text(
+                  label,
+                  style: const TextStyle(
+                    fontSize: 14,
+                    fontWeight: FontWeight.w600,
+                    color: AppColors.textPrimary,
+                  ),
+                ),
+              ),
+              if (trailing != null) trailing!,
+              if (trailing == null)
+                Icon(
+                  Icons.chevron_right,
+                  size: 20,
+                  color: AppColors.textTertiary.withValues(alpha: 0.6),
+                ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _PhotoThumb extends StatelessWidget {
+  final XFile image;
+  final VoidCallback onRemove;
+
+  const _PhotoThumb({required this.image, required this.onRemove});
+
+  @override
+  Widget build(BuildContext context) {
+    return Stack(
+      children: [
+        ClipRRect(
+          borderRadius: BorderRadius.circular(14),
+          child: FutureBuilder<Uint8List>(
+            future: image.readAsBytes(),
+            builder: (_, snap) {
+              if (snap.hasData) {
+                return Image.memory(
+                  snap.data!,
+                  width: 116,
+                  height: 116,
+                  fit: BoxFit.cover,
+                );
+              }
+              return Container(
+                width: 116,
+                height: 116,
+                color: AppColors.surfaceVariant,
+              );
+            },
+          ),
+        ),
+        Positioned(
+          top: 6,
+          right: 6,
+          child: GestureDetector(
+            onTap: onRemove,
+            child: Container(
+              width: 24,
+              height: 24,
+              decoration: BoxDecoration(
+                color: Colors.black.withValues(alpha: 0.65),
+                shape: BoxShape.circle,
+              ),
+              child: const Icon(
+                Icons.close,
+                size: 14,
+                color: Colors.white,
+              ),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _AddPhotoThumb extends StatelessWidget {
+  final VoidCallback onTap;
+
+  const _AddPhotoThumb({required this.onTap});
+
+  @override
+  Widget build(BuildContext context) {
+    return GestureDetector(
+      onTap: onTap,
+      child: Container(
+        width: 116,
+        height: 116,
+        decoration: BoxDecoration(
+          color: AppColors.surface.withValues(alpha: 0.4),
+          borderRadius: BorderRadius.circular(14),
+          border: Border.all(
+            color: AppColors.surfaceVariant.withValues(alpha: 0.6),
+            width: 1.5,
+          ),
+        ),
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Icon(
+              Icons.add_photo_alternate_outlined,
+              size: 28,
+              color: AppColors.textTertiary.withValues(alpha: 0.7),
+            ),
+            const SizedBox(height: 4),
+            Text(
+              'Tambah',
+              style: TextStyle(
+                fontSize: 11,
+                fontWeight: FontWeight.w500,
+                color: AppColors.textTertiary.withValues(alpha: 0.7),
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
