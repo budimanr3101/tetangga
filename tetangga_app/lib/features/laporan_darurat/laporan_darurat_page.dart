@@ -87,7 +87,7 @@ class _LaporanDaruratPageState extends State<LaporanDaruratPage> {
     final newStatus = currentStatus == 'dilaporkan' ? 'diproses' : 'selesai';
 
     Navigator.of(context).push(
-      MaterialPageRoute(
+      _buildRoute(
         builder: (_) => _ResponseFormPage(
           reportId: reportId,
           newStatus: newStatus,
@@ -99,46 +99,104 @@ class _LaporanDaruratPageState extends State<LaporanDaruratPage> {
     );
   }
 
+  Route<T> _buildRoute<T>({required WidgetBuilder builder}) {
+    return PageRouteBuilder<T>(
+      pageBuilder: (context, animation, secondaryAnimation) => builder(context),
+      transitionsBuilder: (context, animation, secondaryAnimation, child) {
+        const begin = Offset(1.0, 0.0);
+        const end = Offset.zero;
+        const curve = Curves.easeInOutCubic;
+        final tween = Tween(begin: begin, end: end).chain(CurveTween(curve: curve));
+        final offsetAnimation = animation.drive(tween);
+        return SlideTransition(position: offsetAnimation, child: child);
+      },
+    );
+  }
+
+  Widget _stagger(int index, Widget child) {
+    return TweenAnimationBuilder<double>(
+      tween: Tween(begin: 0.0, end: 1.0),
+      duration: Duration(milliseconds: 350 + (index * 60)),
+      curve: Curves.easeOutCubic,
+      builder: (context, value, childWidget) {
+        return Transform.translate(
+          offset: Offset(0, 12 * (1 - value)),
+          child: Opacity(opacity: value, child: childWidget),
+        );
+      },
+      child: child,
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      
-      appBar: AppBar(title: const Text('Laporan Darurat')),
+      backgroundColor: AppColors.background,
+      appBar: AppBar(
+        backgroundColor: Colors.transparent,
+        elevation: 0,
+        centerTitle: true,
+        title: const Text(
+          'Laporan Darurat',
+          style: TextStyle(fontWeight: FontWeight.w700, fontSize: 17),
+        ),
+        leading: IconButton(
+          icon: Container(
+            padding: const EdgeInsets.all(6),
+            decoration: BoxDecoration(
+              color: AppColors.surface,
+              borderRadius: BorderRadius.circular(10),
+              border: Border.all(color: AppColors.border),
+            ),
+            child: const Icon(Icons.arrow_back_ios_new, size: 16),
+          ),
+          onPressed: () => Navigator.of(context).pop(),
+        ),
+      ),
       body: _isLoading
           ? const Center(child: CircularProgressIndicator(strokeWidth: 2, color: AppColors.primary))
           : _reports.isEmpty
-              ? const Center(
-                  child: Column(
+              ? Center(
+                  child: _stagger(0, Column(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      Icon(Icons.shield_outlined, size: 48, color: AppColors.textTertiary),
-                      SizedBox(height: 8),
-                      Text('Tidak ada laporan', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600, color: AppColors.textPrimary)),
-                      SizedBox(height: 4),
-                      Text('Lingkungan aman!', style: TextStyle(fontSize: 14, color: AppColors.textSecondary)),
+                      Container(
+                        width: 80,
+                        height: 80,
+                        decoration: BoxDecoration(
+                          color: AppColors.success.withValues(alpha: 0.12),
+                          borderRadius: BorderRadius.circular(20),
+                        ),
+                        child: const Icon(Icons.shield_outlined, size: 36, color: AppColors.success),
+                      ),
+                      const SizedBox(height: 16),
+                      const Text('Tidak ada laporan', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700, color: AppColors.textPrimary)),
+                      const SizedBox(height: 4),
+                      const Text('Lingkungan aman!', style: TextStyle(fontSize: 14, color: AppColors.textSecondary)),
                     ],
-                  ),
+                  )),
                 )
               : RefreshIndicator(
                   onRefresh: _loadReports,
                   color: AppColors.primary,
                   child: ListView.separated(
-                    padding: const EdgeInsets.all(16),
+                    padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
                     itemCount: _reports.length,
                     separatorBuilder: (_, __) => const SizedBox(height: 10),
-                    itemBuilder: (_, i) => _buildReportCard(_reports[i]),
+                    itemBuilder: (_, i) => _stagger(i, _buildReportCard(_reports[i])),
                   ),
                 ),
       floatingActionButton: FloatingActionButton.extended(
         onPressed: () async {
           final result = await Navigator.of(context).push<bool>(
-            MaterialPageRoute(builder: (_) => const _CreateReportPage()),
+            _buildRoute(builder: (_) => const _CreateReportPage()),
           );
           if (result == true) _loadReports();
         },
         backgroundColor: AppColors.error,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
         icon: const Icon(Icons.warning_amber, color: Colors.white),
-        label: const Text('Lapor!', style: TextStyle(color: Colors.white, fontWeight: FontWeight.w600)),
+        label: const Text('Lapor!', style: TextStyle(color: Colors.white, fontWeight: FontWeight.w700, fontSize: 15)),
       ),
     );
   }
@@ -183,139 +241,150 @@ class _LaporanDaruratPageState extends State<LaporanDaruratPage> {
     return GestureDetector(
       onTap: () async {
         await Navigator.of(context).push(
-          MaterialPageRoute(builder: (_) => LaporanDetailPage(
-            report: report,
-            isAdmin: widget.isAdmin,
-            onRespond: widget.isAdmin ? (r) => _showResponseForm(r) : null,
-          )),
+          _buildRoute(
+            builder: (_) => LaporanDetailPage(
+              report: report,
+              isAdmin: widget.isAdmin,
+              onRespond: widget.isAdmin ? (r) => _showResponseForm(r) : null,
+            ),
+          ),
         );
         _loadReports();
       },
       child: Container(
-      padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(
-        color: status == 'selesai' ? AppColors.success.withValues(alpha: 0.04) : AppColors.surface,
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(
-          color: status == 'selesai'
-              ? AppColors.success.withValues(alpha: 0.4)
-              : status == 'dilaporkan'
-                  ? AppColors.error.withValues(alpha: 0.5)
-                  : AppColors.border,
+        padding: const EdgeInsets.all(16),
+        decoration: BoxDecoration(
+          color: status == 'selesai' ? AppColors.success.withValues(alpha: 0.04) : AppColors.surface,
+          borderRadius: BorderRadius.circular(20),
+          border: Border.all(
+            color: status == 'selesai'
+                ? AppColors.success.withValues(alpha: 0.3)
+                : status == 'dilaporkan'
+                    ? AppColors.error.withValues(alpha: 0.4)
+                    : AppColors.border,
+          ),
         ),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              Icon(categoryIcons[category] ?? Icons.report, size: 20, color: AppColors.error),
-              const SizedBox(width: 8),
-              Expanded(
-                child: Text(
-                  category.toUpperCase(),
-                  style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: AppColors.error, letterSpacing: 0.5),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Container(
+                  width: 36,
+                  height: 36,
+                  decoration: BoxDecoration(
+                    color: AppColors.error.withValues(alpha: 0.12),
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                  child: Icon(categoryIcons[category] ?? Icons.report, size: 18, color: AppColors.error),
                 ),
-              ),
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                decoration: BoxDecoration(
-                  color: statusColor.withValues(alpha: 0.12),
-                  borderRadius: BorderRadius.circular(10),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Text(
+                    category.toUpperCase(),
+                    style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: AppColors.error, letterSpacing: 0.5),
+                  ),
                 ),
-                child: Text(statusLabel, style: TextStyle(fontSize: 10, fontWeight: FontWeight.w600, color: statusColor)),
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                  decoration: BoxDecoration(
+                    color: statusColor.withValues(alpha: 0.12),
+                    borderRadius: BorderRadius.circular(10),
+                    border: Border.all(color: statusColor.withValues(alpha: 0.2)),
+                  ),
+                  child: Text(statusLabel, style: TextStyle(fontSize: 10, fontWeight: FontWeight.w700, color: statusColor, letterSpacing: 0.3)),
+                ),
+              ],
+            ),
+            const SizedBox(height: 12),
+            Text(description, style: const TextStyle(fontSize: 15, color: AppColors.textPrimary, height: 1.4, fontWeight: FontWeight.w500), maxLines: 3, overflow: TextOverflow.ellipsis),
+            // Report images
+            if (images.isNotEmpty) ...[
+              const SizedBox(height: 12),
+              SizedBox(
+                height: 80,
+                child: ListView.separated(
+                  scrollDirection: Axis.horizontal,
+                  itemCount: images.length,
+                  separatorBuilder: (_, __) => const SizedBox(width: 8),
+                  itemBuilder: (_, i) => GestureDetector(
+                    onTap: () => openImageViewer(
+                      context,
+                      images: images,
+                      initialIndex: i,
+                      heroPrefix: 'list-${report['id']}',
+                    ),
+                    child: ClipRRect(
+                      borderRadius: BorderRadius.circular(10),
+                      child: Image.network(images[i], width: 80, height: 80, fit: BoxFit.cover,
+                        errorBuilder: (_, __, ___) => Container(width: 80, height: 80, color: AppColors.surfaceVariant, child: const Icon(Icons.image_outlined, color: AppColors.textTertiary, size: 20))),
+                    ),
+                  ),
+                ),
               ),
             ],
-          ),
-          const SizedBox(height: 8),
-          Text(description, style: const TextStyle(fontSize: 14, color: AppColors.textPrimary, height: 1.4), maxLines: 3, overflow: TextOverflow.ellipsis),
-          // Report images
-          if (images.isNotEmpty) ...[
-            const SizedBox(height: 8),
-            SizedBox(
-              height: 80,
-              child: ListView.separated(
-                scrollDirection: Axis.horizontal,
-                itemCount: images.length,
-                separatorBuilder: (_, __) => const SizedBox(width: 6),
-                itemBuilder: (_, i) => GestureDetector(
-                  onTap: () => openImageViewer(
-                    context,
-                    images: images,
-                    initialIndex: i,
-                    heroPrefix: 'list-${report['id']}',
-                  ),
-                  child: ClipRRect(
-                    borderRadius: BorderRadius.circular(8),
-                    child: Image.network(images[i], width: 80, height: 80, fit: BoxFit.cover,
-                      errorBuilder: (_, __, ___) => Container(width: 80, height: 80, color: AppColors.surfaceVariant, child: const Icon(Icons.image_outlined, color: AppColors.textTertiary, size: 20))),
-                  ),
+            // Response from security/admin
+            if (responseNote != null && responseNote.isNotEmpty) ...[
+              const SizedBox(height: 12),
+              Container(
+                padding: const EdgeInsets.all(12),
+                decoration: BoxDecoration(
+                  color: AppColors.primary.withValues(alpha: 0.05),
+                  borderRadius: BorderRadius.circular(12),
+                  border: Border.all(color: AppColors.primary.withValues(alpha: 0.15)),
                 ),
-              ),
-            ),
-          ],
-          // Response from security/admin
-          if (responseNote != null && responseNote.isNotEmpty) ...[
-            const SizedBox(height: 8),
-            Container(
-              padding: const EdgeInsets.all(10),
-              decoration: BoxDecoration(
-                color: AppColors.primary.withValues(alpha: 0.05),
-                borderRadius: BorderRadius.circular(8),
-                border: Border.all(color: AppColors.primary.withValues(alpha: 0.2)),
-              ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  const Text('Tanggapan:', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: AppColors.primary)),
-                  const SizedBox(height: 4),
-                  Text(responseNote, style: const TextStyle(fontSize: 12, color: AppColors.textPrimary)),
-                  if (responseImages.isNotEmpty) ...[
-                    const SizedBox(height: 6),
-                    SizedBox(
-                      height: 60,
-                      child: ListView.separated(
-                        scrollDirection: Axis.horizontal,
-                        itemCount: responseImages.length,
-                        separatorBuilder: (_, __) => const SizedBox(width: 4),
-                        itemBuilder: (_, i) => GestureDetector(
-                          onTap: () => openImageViewer(
-                            context,
-                            images: responseImages,
-                            initialIndex: i,
-                            heroPrefix: 'list-response-${report['id']}',
-                          ),
-                          child: ClipRRect(
-                            borderRadius: BorderRadius.circular(6),
-                            child: Image.network(responseImages[i], width: 60, height: 60, fit: BoxFit.cover,
-                              errorBuilder: (_, __, ___) => Container(width: 60, height: 60, color: AppColors.surfaceVariant)),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Text('Tanggapan:', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: AppColors.primary)),
+                    const SizedBox(height: 4),
+                    Text(responseNote, style: const TextStyle(fontSize: 13, color: AppColors.textPrimary)),
+                    if (responseImages.isNotEmpty) ...[
+                      const SizedBox(height: 8),
+                      SizedBox(
+                        height: 60,
+                        child: ListView.separated(
+                          scrollDirection: Axis.horizontal,
+                          itemCount: responseImages.length,
+                          separatorBuilder: (_, __) => const SizedBox(width: 6),
+                          itemBuilder: (_, i) => GestureDetector(
+                            onTap: () => openImageViewer(
+                              context,
+                              images: responseImages,
+                              initialIndex: i,
+                              heroPrefix: 'list-response-${report['id']}',
+                            ),
+                            child: ClipRRect(
+                              borderRadius: BorderRadius.circular(8),
+                              child: Image.network(responseImages[i], width: 60, height: 60, fit: BoxFit.cover,
+                                errorBuilder: (_, __, ___) => Container(width: 60, height: 60, color: AppColors.surfaceVariant)),
+                            ),
                           ),
                         ),
                       ),
-                    ),
+                    ],
                   ],
+                ),
+              ),
+            ],
+            if (location.isNotEmpty) ...[
+              const SizedBox(height: 8),
+              Row(
+                children: [
+                  const Icon(Icons.location_on_outlined, size: 14, color: AppColors.textTertiary),
+                  const SizedBox(width: 4),
+                  Text(location, style: const TextStyle(fontSize: 12, color: AppColors.textSecondary)),
                 ],
               ),
-            ),
-          ],
-          if (location.isNotEmpty) ...[
-            const SizedBox(height: 6),
+            ],
+            const SizedBox(height: 10),
             Row(
               children: [
-                const Icon(Icons.location_on_outlined, size: 14, color: AppColors.textTertiary),
-                const SizedBox(width: 4),
-                Text(location, style: const TextStyle(fontSize: 12, color: AppColors.textSecondary)),
+                Text('$reporterName · ${_formatTime(createdAt)}', style: const TextStyle(fontSize: 11, color: AppColors.textTertiary, fontWeight: FontWeight.w500)),
               ],
             ),
           ],
-          const SizedBox(height: 8),
-          Row(
-            children: [
-              Text('$reporterName · ${_formatTime(createdAt)}', style: const TextStyle(fontSize: 11, color: AppColors.textTertiary)),
-            ],
-          ),
-        ],
-      ),
+        ),
       ),
     );
   }
@@ -345,12 +414,12 @@ class _CreateReportPageState extends State<_CreateReportPage> {
   bool _isSubmitting = false;
 
   final _categories = [
-    ('kebakaran', Icons.local_fire_department, 'Kebakaran'),
-    ('pencurian', Icons.security, 'Pencurian'),
-    ('banjir', Icons.water, 'Banjir'),
-    ('kecelakaan', Icons.car_crash, 'Kecelakaan'),
-    ('mencurigakan', Icons.visibility, 'Mencurigakan'),
-    ('lainnya', Icons.report, 'Lainnya'),
+    ('kebakaran', Icons.local_fire_department, 'Kebakaran', AppColors.error),
+    ('pencurian', Icons.security, 'Pencurian', AppColors.warning),
+    ('banjir', Icons.water, 'Banjir', AppColors.info),
+    ('kecelakaan', Icons.car_crash, 'Kecelakaan', AppColors.secondary),
+    ('mencurigakan', Icons.visibility, 'Mencurigakan', AppColors.primary),
+    ('lainnya', Icons.report, 'Lainnya', AppColors.textSecondary),
   ];
 
   @override
@@ -433,21 +502,75 @@ class _CreateReportPageState extends State<_CreateReportPage> {
     }
   }
 
+  Widget _field({
+    required TextEditingController controller,
+    required String label,
+    required String hint,
+    required IconData icon,
+    required Color iconColor,
+    int maxLines = 1,
+  }) {
+    return TextField(
+      controller: controller,
+      maxLines: maxLines,
+      style: const TextStyle(color: AppColors.textPrimary, fontSize: 15, fontWeight: FontWeight.w600),
+      decoration: InputDecoration(
+        filled: true,
+        fillColor: AppColors.background,
+        contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
+        labelText: label,
+        labelStyle: const TextStyle(color: AppColors.textSecondary, fontSize: 13),
+        hintText: hint,
+        hintStyle: TextStyle(color: AppColors.textTertiary.withValues(alpha: 0.5)),
+        prefixIcon: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 16),
+          child: Icon(icon, size: 22, color: iconColor),
+        ),
+        prefixIconConstraints: const BoxConstraints(minWidth: 48, minHeight: 48),
+        enabledBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(14),
+          borderSide: const BorderSide(color: AppColors.border),
+        ),
+        focusedBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(14),
+          borderSide: const BorderSide(color: AppColors.primary, width: 1.5),
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      
-      appBar: AppBar(title: const Text('Buat Laporan')),
+      backgroundColor: AppColors.background,
+      appBar: AppBar(
+        backgroundColor: Colors.transparent,
+        elevation: 0,
+        centerTitle: true,
+        title: const Text('Buat Laporan', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 17)),
+        leading: IconButton(
+          icon: Container(
+            padding: const EdgeInsets.all(6),
+            decoration: BoxDecoration(
+              color: AppColors.surface,
+              borderRadius: BorderRadius.circular(10),
+              border: Border.all(color: AppColors.border),
+            ),
+            child: const Icon(Icons.arrow_back_ios_new, size: 16),
+          ),
+          onPressed: () => Navigator.of(context).pop(),
+        ),
+      ),
       body: Column(
         children: [
           Expanded(
             child: SingleChildScrollView(
-              padding: const EdgeInsets.all(16),
+              padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const Text('Jenis Kejadian', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: AppColors.textSecondary)),
-                  const SizedBox(height: 8),
+                  const Text('Jenis Kejadian', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: AppColors.textSecondary)),
+                  const SizedBox(height: 10),
                   Wrap(
                     spacing: 8,
                     runSpacing: 8,
@@ -456,38 +579,42 @@ class _CreateReportPageState extends State<_CreateReportPage> {
                       return GestureDetector(
                         onTap: () => setState(() => _category = c.$1),
                         child: Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
                           decoration: BoxDecoration(
-                            color: isSelected ? AppColors.error.withValues(alpha: 0.12) : AppColors.surface,
-                            borderRadius: BorderRadius.circular(8),
-                            border: Border.all(color: isSelected ? AppColors.error : AppColors.border),
+                            color: isSelected ? c.$4.withValues(alpha: 0.12) : AppColors.surface,
+                            borderRadius: BorderRadius.circular(12),
+                            border: Border.all(color: isSelected ? c.$4 : AppColors.border),
                           ),
                           child: Row(
                             mainAxisSize: MainAxisSize.min,
                             children: [
-                              Icon(c.$2, size: 16, color: isSelected ? AppColors.error : AppColors.textSecondary),
+                              Icon(c.$2, size: 16, color: isSelected ? c.$4 : AppColors.textSecondary),
                               const SizedBox(width: 6),
-                              Text(c.$3, style: TextStyle(fontSize: 13, fontWeight: isSelected ? FontWeight.w600 : FontWeight.w400, color: isSelected ? AppColors.error : AppColors.textPrimary)),
+                              Text(c.$3, style: TextStyle(fontSize: 13, fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500, color: isSelected ? c.$4 : AppColors.textPrimary)),
                             ],
                           ),
                         ),
                       );
                     }).toList(),
                   ),
-                  const SizedBox(height: 20),
-                  TextField(
+                  const SizedBox(height: 24),
+                  _field(
                     controller: _descController,
+                    label: 'Jelaskan Kejadian',
+                    hint: 'Apa yang terjadi?',
+                    icon: Icons.description_outlined,
+                    iconColor: AppColors.warning,
                     maxLines: 4,
-                    style: const TextStyle(color: AppColors.textPrimary, fontSize: 15),
-                    decoration: const InputDecoration(labelText: 'Jelaskan kejadian', hintText: 'Apa yang terjadi?', alignLabelWithHint: true),
                   ),
-                  const SizedBox(height: 12),
-                  TextField(
+                  const SizedBox(height: 14),
+                  _field(
                     controller: _locationController,
-                    style: const TextStyle(color: AppColors.textPrimary, fontSize: 15),
-                    decoration: const InputDecoration(labelText: 'Lokasi', hintText: 'Depan rumah Blok A No. 5', prefixIcon: Icon(Icons.location_on_outlined, size: 20)),
+                    label: 'Lokasi',
+                    hint: 'Depan rumah Blok A No. 5',
+                    icon: Icons.location_on_outlined,
+                    iconColor: AppColors.info,
                   ),
-                  const SizedBox(height: 16),
+                  const SizedBox(height: 20),
                   GestureDetector(
                     onTap: () async {
                       if (_images.length >= 3) return;
@@ -495,20 +622,27 @@ class _CreateReportPageState extends State<_CreateReportPage> {
                       setState(() => _images.addAll(imgs.take(3 - _images.length)));
                     },
                     child: Container(
-                      padding: const EdgeInsets.symmetric(vertical: 12),
-                      decoration: BoxDecoration(border: Border.all(color: AppColors.border), borderRadius: BorderRadius.circular(8)),
+                      padding: const EdgeInsets.symmetric(vertical: 16),
+                      decoration: BoxDecoration(
+                        color: AppColors.surface,
+                        border: Border.all(color: AppColors.border),
+                        borderRadius: BorderRadius.circular(16),
+                      ),
                       child: Row(
                         mainAxisAlignment: MainAxisAlignment.center,
                         children: [
-                          const Icon(Icons.camera_alt_outlined, size: 20, color: AppColors.primary),
+                          Icon(Icons.camera_alt_outlined, size: 20, color: _images.isEmpty ? AppColors.primary : AppColors.textSecondary),
                           const SizedBox(width: 8),
-                          Text(_images.isEmpty ? 'Tambah Foto Bukti' : '${_images.length}/3 foto', style: const TextStyle(fontSize: 14, color: AppColors.primary, fontWeight: FontWeight.w500)),
+                          Text(
+                            _images.isEmpty ? 'Tambah Foto Bukti' : '${_images.length}/3 foto',
+                            style: TextStyle(fontSize: 14, color: _images.isEmpty ? AppColors.primary : AppColors.textSecondary, fontWeight: FontWeight.w600),
+                          ),
                         ],
                       ),
                     ),
                   ),
                   if (_images.isNotEmpty) ...[
-                    const SizedBox(height: 12),
+                    const SizedBox(height: 14),
                     SizedBox(
                       height: 80,
                       child: ListView.separated(
@@ -518,7 +652,7 @@ class _CreateReportPageState extends State<_CreateReportPage> {
                         itemBuilder: (_, i) => Stack(
                           children: [
                             ClipRRect(
-                              borderRadius: BorderRadius.circular(8),
+                              borderRadius: BorderRadius.circular(10),
                               child: FutureBuilder<Uint8List>(
                                 future: _images[i].readAsBytes(),
                                 builder: (_, snap) => snap.hasData
@@ -526,30 +660,42 @@ class _CreateReportPageState extends State<_CreateReportPage> {
                                     : Container(width: 80, height: 80, color: AppColors.surfaceVariant),
                               ),
                             ),
-                            Positioned(top: 2, right: 2, child: GestureDetector(
+                            Positioned(top: 4, right: 4, child: GestureDetector(
                               onTap: () => setState(() => _images.removeAt(i)),
-                              child: Container(width: 20, height: 20, decoration: const BoxDecoration(color: Colors.black54, shape: BoxShape.circle), child: const Icon(Icons.close, size: 12, color: Colors.white)),
+                              child: Container(
+                                width: 22,
+                                height: 22,
+                                decoration: BoxDecoration(color: Colors.black54, borderRadius: BorderRadius.circular(6)),
+                                child: const Icon(Icons.close, size: 12, color: Colors.white),
+                              ),
                             )),
                           ],
                         ),
                       ),
                     ),
                   ],
+                  const SizedBox(height: 24),
                 ],
               ),
             ),
           ),
           Padding(
-            padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
+            padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
             child: SizedBox(
               width: double.infinity,
-              height: 48,
-              child: FilledButton(
-                onPressed: _isSubmitting ? null : _submit,
-                style: FilledButton.styleFrom(backgroundColor: AppColors.error),
-                child: _isSubmitting
-                    ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
-                    : const Text('Kirim Laporan', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600)),
+              height: 52,
+              child: GestureDetector(
+                onTap: _isSubmitting ? null : _submit,
+                child: Container(
+                  decoration: BoxDecoration(
+                    color: _isSubmitting ? AppColors.error.withValues(alpha: 0.5) : AppColors.error,
+                    borderRadius: BorderRadius.circular(16),
+                  ),
+                  alignment: Alignment.center,
+                  child: _isSubmitting
+                      ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
+                      : const Text('Kirim Laporan', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: Colors.white)),
+                ),
               ),
             ),
           ),
@@ -558,7 +704,6 @@ class _CreateReportPageState extends State<_CreateReportPage> {
     );
   }
 }
-
 
 /// Response form for security/admin to respond to a report.
 class _ResponseFormPage extends StatefulWidget {
@@ -621,57 +766,143 @@ class _ResponseFormPageState extends State<_ResponseFormPage> {
     }
   }
 
+  Widget _field({
+    required TextEditingController controller,
+    required String label,
+    required String hint,
+    required IconData icon,
+    required Color iconColor,
+    int maxLines = 1,
+  }) {
+    return TextField(
+      controller: controller,
+      maxLines: maxLines,
+      style: const TextStyle(color: AppColors.textPrimary, fontSize: 15, fontWeight: FontWeight.w600),
+      decoration: InputDecoration(
+        filled: true,
+        fillColor: AppColors.background,
+        contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
+        labelText: label,
+        labelStyle: const TextStyle(color: AppColors.textSecondary, fontSize: 13),
+        hintText: hint,
+        hintStyle: TextStyle(color: AppColors.textTertiary.withValues(alpha: 0.5)),
+        prefixIcon: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 16),
+          child: Icon(icon, size: 22, color: iconColor),
+        ),
+        prefixIconConstraints: const BoxConstraints(minWidth: 48, minHeight: 48),
+        enabledBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(14),
+          borderSide: const BorderSide(color: AppColors.border),
+        ),
+        focusedBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(14),
+          borderSide: const BorderSide(color: AppColors.primary, width: 1.5),
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final isResolving = widget.newStatus == 'selesai';
+    final accentColor = isResolving ? AppColors.success : AppColors.primary;
 
     return Scaffold(
+      backgroundColor: AppColors.background,
       appBar: AppBar(
-        title: Text(isResolving ? 'Selesaikan Laporan' : 'Tanggapi Laporan'),
+        backgroundColor: Colors.transparent,
+        elevation: 0,
+        centerTitle: true,
+        title: Text(
+          isResolving ? 'Selesaikan Laporan' : 'Tanggapi Laporan',
+          style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 17),
+        ),
+        leading: IconButton(
+          icon: Container(
+            padding: const EdgeInsets.all(6),
+            decoration: BoxDecoration(
+              color: AppColors.surface,
+              borderRadius: BorderRadius.circular(10),
+              border: Border.all(color: AppColors.border),
+            ),
+            child: const Icon(Icons.arrow_back_ios_new, size: 16),
+          ),
+          onPressed: () => Navigator.of(context).pop(),
+        ),
       ),
       body: Column(
         children: [
           Expanded(
             child: SingleChildScrollView(
-              padding: const EdgeInsets.all(16),
+              padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   // Status info
                   Container(
-                    padding: const EdgeInsets.all(12),
+                    padding: const EdgeInsets.all(16),
                     decoration: BoxDecoration(
-                      color: (isResolving ? AppColors.success : AppColors.secondary).withValues(alpha: 0.08),
-                      borderRadius: BorderRadius.circular(8),
-                      border: Border.all(color: (isResolving ? AppColors.success : AppColors.secondary).withValues(alpha: 0.3)),
+                      gradient: LinearGradient(
+                        colors: [
+                          accentColor.withValues(alpha: 0.12),
+                          accentColor.withValues(alpha: 0.04),
+                        ],
+                        begin: Alignment.topLeft,
+                        end: Alignment.bottomRight,
+                      ),
+                      borderRadius: BorderRadius.circular(16),
+                      border: Border.all(color: accentColor.withValues(alpha: 0.2)),
                     ),
                     child: Row(
                       children: [
-                        Icon(isResolving ? Icons.check_circle_outline : Icons.timelapse, size: 20, color: isResolving ? AppColors.success : AppColors.secondary),
-                        const SizedBox(width: 8),
-                        Text(
-                          isResolving ? 'Status akan diubah ke "Selesai"' : 'Status akan diubah ke "Diproses"',
-                          style: TextStyle(fontSize: 13, color: isResolving ? AppColors.success : AppColors.secondary, fontWeight: FontWeight.w500),
+                        Container(
+                          width: 40,
+                          height: 40,
+                          decoration: BoxDecoration(
+                            color: accentColor.withValues(alpha: 0.12),
+                            borderRadius: BorderRadius.circular(10),
+                          ),
+                          child: Icon(
+                            isResolving ? Icons.check_circle_outline : Icons.timelapse,
+                            size: 20,
+                            color: accentColor,
+                          ),
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Text(
+                            isResolving ? 'Status akan diubah ke "Selesai"' : 'Status akan diubah ke "Diproses"',
+                            style: TextStyle(fontSize: 14, color: accentColor, fontWeight: FontWeight.w700),
+                          ),
                         ),
                       ],
                     ),
                   ),
-                  const SizedBox(height: 16),
+                  const SizedBox(height: 20),
                   // Note
-                  TextField(
+                  _field(
                     controller: _noteController,
+                    label: isResolving ? 'Catatan Penyelesaian' : 'Catatan Tindakan',
+                    hint: isResolving ? 'Jelaskan apa yang sudah dilakukan...' : 'Jelaskan tindakan yang diambil...',
+                    icon: Icons.edit_note,
+                    iconColor: accentColor,
                     maxLines: 4,
-                    style: const TextStyle(color: AppColors.textPrimary),
-                    decoration: InputDecoration(
-                      labelText: isResolving ? 'Catatan Penyelesaian' : 'Catatan Tindakan',
-                      hintText: isResolving ? 'Jelaskan apa yang sudah dilakukan...' : 'Jelaskan tindakan yang diambil...',
-                      alignLabelWithHint: true,
-                    ),
                   ),
-                  const SizedBox(height: 16),
+                  const SizedBox(height: 20),
                   // Photo proof
-                  const Text('Foto Bukti Tindakan', style: TextStyle(fontSize: 13, color: AppColors.textSecondary)),
-                  const SizedBox(height: 8),
+                  Row(
+                    children: [
+                      Container(
+                        width: 3,
+                        height: 14,
+                        decoration: BoxDecoration(color: AppColors.primary, borderRadius: BorderRadius.circular(2)),
+                      ),
+                      const SizedBox(width: 8),
+                      const Text('Foto Bukti Tindakan', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: AppColors.textSecondary)),
+                    ],
+                  ),
+                  const SizedBox(height: 10),
                   GestureDetector(
                     onTap: () async {
                       if (_images.length >= 3) return;
@@ -679,17 +910,27 @@ class _ResponseFormPageState extends State<_ResponseFormPage> {
                       if (imgs.isNotEmpty) setState(() => _images.addAll(imgs.take(3 - _images.length)));
                     },
                     child: Container(
-                      padding: const EdgeInsets.symmetric(vertical: 12),
-                      decoration: BoxDecoration(border: Border.all(color: AppColors.border), borderRadius: BorderRadius.circular(8)),
-                      child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-                        const Icon(Icons.camera_alt_outlined, size: 20, color: AppColors.primary),
-                        const SizedBox(width: 8),
-                        Text(_images.isEmpty ? 'Upload Foto Bukti' : '${_images.length}/3 foto', style: const TextStyle(fontSize: 14, color: AppColors.primary, fontWeight: FontWeight.w500)),
-                      ]),
+                      padding: const EdgeInsets.symmetric(vertical: 16),
+                      decoration: BoxDecoration(
+                        color: AppColors.surface,
+                        border: Border.all(color: AppColors.border),
+                        borderRadius: BorderRadius.circular(16),
+                      ),
+                      child: Row(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          Icon(Icons.camera_alt_outlined, size: 20, color: _images.isEmpty ? AppColors.primary : AppColors.textSecondary),
+                          const SizedBox(width: 8),
+                          Text(
+                            _images.isEmpty ? 'Upload Foto Bukti' : '${_images.length}/3 foto',
+                            style: TextStyle(fontSize: 14, color: _images.isEmpty ? AppColors.primary : AppColors.textSecondary, fontWeight: FontWeight.w600),
+                          ),
+                        ],
+                      ),
                     ),
                   ),
                   if (_images.isNotEmpty) ...[
-                    const SizedBox(height: 12),
+                    const SizedBox(height: 14),
                     SizedBox(
                       height: 80,
                       child: ListView.separated(
@@ -699,7 +940,7 @@ class _ResponseFormPageState extends State<_ResponseFormPage> {
                         itemBuilder: (_, i) => Stack(
                           children: [
                             ClipRRect(
-                              borderRadius: BorderRadius.circular(8),
+                              borderRadius: BorderRadius.circular(10),
                               child: FutureBuilder<Uint8List>(
                                 future: _images[i].readAsBytes(),
                                 builder: (_, snap) => snap.hasData
@@ -707,9 +948,14 @@ class _ResponseFormPageState extends State<_ResponseFormPage> {
                                     : Container(width: 80, height: 80, color: AppColors.surfaceVariant),
                               ),
                             ),
-                            Positioned(top: 2, right: 2, child: GestureDetector(
+                            Positioned(top: 4, right: 4, child: GestureDetector(
                               onTap: () => setState(() => _images.removeAt(i)),
-                              child: Container(width: 20, height: 20, decoration: const BoxDecoration(color: Colors.black54, shape: BoxShape.circle), child: const Icon(Icons.close, size: 12, color: Colors.white)),
+                              child: Container(
+                                width: 22,
+                                height: 22,
+                                decoration: BoxDecoration(color: Colors.black54, borderRadius: BorderRadius.circular(6)),
+                                child: const Icon(Icons.close, size: 12, color: Colors.white),
+                              ),
                             )),
                           ],
                         ),
@@ -717,24 +963,32 @@ class _ResponseFormPageState extends State<_ResponseFormPage> {
                     ),
                   ],
                   const SizedBox(height: 8),
-                  const Text('Foto hasil tindakan untuk update ke pelapor', style: TextStyle(fontSize: 11, color: AppColors.textTertiary)),
+                  const Text('Foto hasil tindakan untuk update ke pelapor', style: TextStyle(fontSize: 12, color: AppColors.textTertiary)),
+                  const SizedBox(height: 24),
                 ],
               ),
             ),
           ),
           Padding(
-            padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
+            padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
             child: SizedBox(
               width: double.infinity,
-              height: 48,
-              child: FilledButton(
-                onPressed: _isSubmitting ? null : _submit,
-                style: FilledButton.styleFrom(
-                  backgroundColor: isResolving ? AppColors.success : AppColors.primary,
+              height: 52,
+              child: GestureDetector(
+                onTap: _isSubmitting ? null : _submit,
+                child: Container(
+                  decoration: BoxDecoration(
+                    color: _isSubmitting ? accentColor.withValues(alpha: 0.5) : accentColor,
+                    borderRadius: BorderRadius.circular(16),
+                  ),
+                  alignment: Alignment.center,
+                  child: _isSubmitting
+                      ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
+                      : Text(
+                          isResolving ? 'Selesaikan Laporan' : 'Kirim Tanggapan',
+                          style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: Colors.white),
+                        ),
                 ),
-                child: _isSubmitting
-                    ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
-                    : Text(isResolving ? 'Selesaikan Laporan' : 'Kirim Tanggapan', style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600)),
               ),
             ),
           ),
