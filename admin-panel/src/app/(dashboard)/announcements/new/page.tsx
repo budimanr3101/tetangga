@@ -1,10 +1,40 @@
 'use client';
 
-import { useState, useRef } from 'react';
+import { useState, useRef, useCallback } from 'react';
 import { useRouter } from 'next/navigation';
 import { createClient } from '@/lib/supabase/client';
 import { useTenantId } from '@/lib/use-tenant';
-import { PhotoIcon, XMarkIcon, ArrowUpTrayIcon } from '@heroicons/react/24/outline';
+import {
+  PhotoIcon,
+  XMarkIcon,
+  ArrowPathIcon,
+  MegaphoneIcon,
+  ExclamationTriangleIcon,
+  InformationCircleIcon,
+  BellAlertIcon,
+  ArrowRightIcon,
+  ArrowLeftIcon,
+  CheckIcon,
+} from '@heroicons/react/24/outline';
+import {
+  Bold,
+  Italic,
+  Underline,
+  Strikethrough,
+  Link,
+  List,
+  ListOrdered,
+  Quote,
+  Undo2,
+  Redo2,
+  Eraser,
+  Heading1,
+  Heading2,
+  Pilcrow,
+  AlignLeft,
+  AlignCenter,
+  AlignRight,
+} from 'lucide-react';
 
 interface Attachment {
   url: string;
@@ -12,194 +42,310 @@ interface Attachment {
   type: string;
 }
 
-// Use the same bucket as the mobile app (`post-images`) with an `announcements/` prefix
-// so attachments uploaded from either client are interchangeable.
 const STORAGE_BUCKET = 'post-images';
 const STORAGE_PATH_PREFIX = 'announcements';
+
+function exec(cmd: string, val?: string) {
+  if (typeof document !== 'undefined') {
+    document.execCommand(cmd, false, val);
+  }
+}
+
+const TOOLBAR_GROUPS = [
+  [
+    { cmd: 'undo', icon: Undo2, title: 'Undo' },
+    { cmd: 'redo', icon: Redo2, title: 'Redo' },
+    { cmd: 'removeFormat', icon: Eraser, title: 'Hapus format' },
+  ],
+  [
+    { cmd: 'formatBlock', val: 'H1', icon: Heading1, title: 'Heading 1' },
+    { cmd: 'formatBlock', val: 'H2', icon: Heading2, title: 'Heading 2' },
+    { cmd: 'formatBlock', val: 'P', icon: Pilcrow, title: 'Paragraf' },
+  ],
+  [
+    { cmd: 'bold', icon: Bold, title: 'Bold' },
+    { cmd: 'italic', icon: Italic, title: 'Italic' },
+    { cmd: 'underline', icon: Underline, title: 'Underline' },
+    { cmd: 'strikeThrough', icon: Strikethrough, title: 'Strikethrough' },
+  ],
+  [
+    { cmd: 'insertUnorderedList', icon: List, title: 'Bullet list' },
+    { cmd: 'insertOrderedList', icon: ListOrdered, title: 'Numbered list' },
+    { cmd: 'formatBlock', val: 'BLOCKQUOTE', icon: Quote, title: 'Quote' },
+  ],
+  [
+    { cmd: 'justifyLeft', icon: AlignLeft, title: 'Rata kiri' },
+    { cmd: 'justifyCenter', icon: AlignCenter, title: 'Rata tengah' },
+    { cmd: 'justifyRight', icon: AlignRight, title: 'Rata kanan' },
+  ],
+];
+
+function LinkButton({ editorRef }: { editorRef: React.RefObject<HTMLDivElement | null> }) {
+  const handleLink = () => {
+    const url = window.prompt('Masukkan URL:', 'https://');
+    if (url && url !== 'https://') exec('createLink', url);
+  };
+  return (
+    <button
+      type="button"
+      onClick={handleLink}
+      className="p-1.5 rounded-lg text-text-tertiary hover:text-text-primary hover:bg-surface-variant active:scale-95 transition-all duration-150 cursor-pointer"
+      title="Tambah link"
+    >
+      <Link className="w-4 h-4" />
+    </button>
+  );
+}
 
 export default function NewAnnouncementPage() {
   const router = useRouter();
   const tenantId = useTenantId();
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const editorRef = useRef<HTMLDivElement>(null);
 
   const [title, setTitle] = useState('');
-  const [body, setBody] = useState('');
+  const [bodyHtml, setBodyHtml] = useState('');
   const [priority, setPriority] = useState<'normal' | 'important' | 'urgent'>('normal');
   const [attachments, setAttachments] = useState<Attachment[]>([]);
   const [uploading, setUploading] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
+  const [activeTools, setActiveTools] = useState<Set<string>>(new Set());
+
+  const priorityMeta = {
+    normal: { label: 'Normal', icon: InformationCircleIcon, pill: 'bg-primary/90 text-white border-primary-300', color: 'text-primary' },
+    important: { label: 'Penting', icon: BellAlertIcon, pill: 'bg-amber-500/90 text-white border-amber-400', color: 'text-amber-500' },
+    urgent: { label: 'Darurat', icon: ExclamationTriangleIcon, pill: 'bg-red-500/90 text-white border-red-400', color: 'text-red-500' },
+  };
+
+  const checkActive = useCallback(() => {
+    if (!editorRef.current) return;
+    const s = new Set<string>();
+    ['bold', 'italic', 'underline', 'strikeThrough', 'insertUnorderedList', 'insertOrderedList', 'justifyLeft', 'justifyCenter', 'justifyRight'].forEach((cmd) => {
+      try {
+        if (document.queryCommandState?.(cmd)) s.add(cmd);
+      } catch {}
+    });
+    setActiveTools(s);
+  }, []);
 
   async function handleFileSelect(e: React.ChangeEvent<HTMLInputElement>) {
     const files = Array.from(e.target.files ?? []);
     if (files.length === 0) return;
-    if (!tenantId) {
-      setError('Tenant belum dipilih');
-      return;
-    }
+    if (!tenantId) { setError('Tenant belum dipilih'); return; }
 
-    setUploading(true);
-    setError('');
-
+    setUploading(true); setError('');
     const supabase = createClient();
     const newAttachments: Attachment[] = [];
 
     for (const file of files) {
-      // Validate: max 5MB, image only
-      if (file.size > 5 * 1024 * 1024) {
-        setError(`${file.name}: ukuran maksimal 5MB`);
-        continue;
-      }
-      if (!file.type.startsWith('image/')) {
-        setError(`${file.name}: hanya file gambar yang didukung`);
-        continue;
-      }
+      if (file.size > 5 * 1024 * 1024) { setError(`${file.name}: maksimal 5MB`); continue; }
+      if (!file.type.startsWith('image/')) { setError(`${file.name}: hanya gambar`); continue; }
 
       const ext = file.name.split('.').pop() ?? 'jpg';
       const filename = `${STORAGE_PATH_PREFIX}/${tenantId}/${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${ext}`;
 
-      const { error: uploadError } = await supabase.storage
-        .from(STORAGE_BUCKET)
-        .upload(filename, file, {
-          cacheControl: '3600',
-          upsert: false,
-          contentType: file.type,
-        });
-
-      if (uploadError) {
-        setError(`Gagal upload ${file.name}: ${uploadError.message}`);
-        continue;
-      }
-
-      const { data: { publicUrl } } = supabase.storage
-        .from(STORAGE_BUCKET)
-        .getPublicUrl(filename);
-
-      newAttachments.push({
-        url: publicUrl,
-        filename: file.name,
-        // Match the mobile app convention: store the generic kind ('image') so list views
-        // can filter attachments uniformly with `att.type === 'image'`.
-        type: 'image',
+      const { error: uploadError } = await supabase.storage.from(STORAGE_BUCKET).upload(filename, file, {
+        cacheControl: '3600', upsert: false, contentType: file.type,
       });
+      if (uploadError) { setError(`Gagal upload ${file.name}`); continue; }
+
+      const { data: { publicUrl } } = supabase.storage.from(STORAGE_BUCKET).getPublicUrl(filename);
+      newAttachments.push({ url: publicUrl, filename: file.name, type: 'image' });
     }
 
-    setAttachments(prev => [...prev, ...newAttachments]);
+    setAttachments((prev) => [...prev, ...newAttachments]);
     setUploading(false);
     if (fileInputRef.current) fileInputRef.current.value = '';
   }
 
   function removeAttachment(index: number) {
-    setAttachments(prev => prev.filter((_, i) => i !== index));
+    setAttachments((prev) => prev.filter((_, i) => i !== index));
+  }
+
+  function insertImageIntoEditor(url: string) {
+    exec('insertImage', url);
+    if (editorRef.current) {
+      setBodyHtml(editorRef.current.innerHTML);
+    }
   }
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
-    if (!title.trim() || !body.trim()) {
-      setError('Judul dan isi wajib diisi');
-      return;
-    }
-    if (!tenantId) {
-      setError('Tenant belum dipilih');
-      return;
-    }
+    const bodyText = bodyHtml.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
+    if (!title.trim() || !bodyText) { setError('Judul dan isi wajib diisi'); return; }
+    if (!tenantId) { setError('Tenant belum dipilih'); return; }
 
-    setLoading(true);
-    setError('');
-
+    setLoading(true); setError('');
     const supabase = createClient();
     const { data: { user } } = await supabase.auth.getUser();
+    if (!user) { setError('Sesi tidak valid'); setLoading(false); return; }
 
-    if (!user) {
-      setError('Sesi tidak valid');
-      setLoading(false);
-      return;
-    }
-
-    // Count total recipients (active residents in tenant)
-    const { count } = await supabase
-      .from('profiles')
+    const { count } = await supabase.from('profiles')
       .select('*', { count: 'exact', head: true })
-      .eq('tenant_id', tenantId)
-      .eq('status', 'active');
+      .eq('tenant_id', tenantId).eq('status', 'active');
 
-    const { error: insertError } = await supabase
-      .from('pengumuman_announcements')
-      .insert({
-        tenant_id: tenantId,
-        author_id: user.id,
-        title: title.trim(),
-        body: body.trim(),
-        attachments,
-        priority,
-        total_recipients: count ?? 0,
-      });
+    const { error: insertError } = await supabase.from('pengumuman_announcements').insert({
+      tenant_id: tenantId, author_id: user.id,
+      title: title.trim(), body: bodyHtml.trim(),
+      attachments, priority, total_recipients: count ?? 0,
+    });
 
-    if (insertError) {
-      setError(`Gagal membuat pengumuman: ${insertError.message}`);
-      setLoading(false);
-      return;
-    }
+    if (insertError) { setError(`Gagal: ${insertError.message}`); setLoading(false); return; }
 
     router.push('/announcements');
     router.refresh();
   }
 
   return (
-    <div>
-      <h1 className="text-2xl font-bold text-text-primary">Buat Pengumuman</h1>
-      <p className="text-sm text-text-secondary mt-1">Tulis pengumuman resmi untuk warga</p>
-
-      <form onSubmit={handleSubmit} className="mt-6 space-y-5 max-w-3xl">
+    <div className="max-w-3xl mx-auto pb-12 animate-fade-in">
+      {/* Header */}
+      <div className="flex items-center gap-3 mb-6">
+        <button
+          type="button"
+          onClick={() => router.back()}
+          className="p-2 text-text-tertiary hover:text-text-primary rounded-xl hover:bg-slate-100 active:scale-95 transition-all duration-150 cursor-pointer"
+        >
+          <ArrowLeftIcon className="w-5 h-5" />
+        </button>
         <div>
-          <label className="block text-sm font-medium text-[#374151] mb-1.5">Judul</label>
+          <h1 className="text-2xl font-bold text-text-primary tracking-tight">Buat Pengumuman</h1>
+          <p className="text-sm text-text-secondary mt-0.5">Tulis pengumuman resmi untuk warga</p>
+        </div>
+      </div>
+
+      <form onSubmit={handleSubmit} className="space-y-5">
+        {/* Title */}
+        <div>
+          <label className="block text-sm font-semibold text-text-primary mb-2">Judul</label>
           <input
             type="text"
             value={title}
             onChange={(e) => setTitle(e.target.value)}
-            placeholder="Judul pengumuman"
-            className="w-full px-3 py-2.5 border border-border rounded-btn text-sm focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary placeholder:text-text-tertiary"
+            placeholder="Contoh: Rapat Koordinasi Warga Bulan Juni"
+            className="w-full rounded-xl border border-slate-200/90 bg-slate-50/60 py-2.5 px-4 text-sm text-text-primary
+              placeholder:text-text-tertiary/70 shadow-[inset_0_1px_2px_rgba(0,0,0,0.04)]
+              focus:bg-white focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20
+              focus:shadow-[0_0_0_4px_rgba(13,148,136,0.08),inset_0_1px_2px_rgba(0,0,0,0.04)]
+              transition-all duration-200"
           />
         </div>
 
+        {/* WYSIWYG Editor */}
         <div>
-          <label className="block text-sm font-medium text-[#374151] mb-1.5">Isi</label>
-          <textarea
-            value={body}
-            onChange={(e) => setBody(e.target.value)}
-            placeholder="Tulis isi pengumuman..."
-            rows={8}
-            className="w-full px-3 py-2.5 border border-border rounded-btn text-sm focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary placeholder:text-text-tertiary resize-y"
-          />
+          <label className="block text-sm font-semibold text-text-primary mb-2">Isi Pengumuman</label>
+          <div className="rounded-xl border border-slate-200/90 bg-white shadow-card overflow-hidden focus-within:border-primary focus-within:ring-2 focus-within:ring-primary/20 focus-within:shadow-[0_0_0_4px_rgba(13,148,136,0.08)] transition-all duration-200">
+            {/* Toolbar */}
+            <div className="flex flex-wrap items-center gap-0.5 px-3 py-2 border-b border-slate-100 bg-slate-50/60">
+              {TOOLBAR_GROUPS.map((group, gi) => (
+                <div key={gi} className="flex items-center">
+                  {group.map((tool) => {
+                    const Icon = tool.icon;
+                    const isActive = activeTools.has(tool.cmd);
+                    return (
+                      <button
+                        key={tool.cmd + (tool.val ?? '')}
+                        type="button"
+                        onClick={() => {
+                          editorRef.current?.focus();
+                          exec(tool.cmd, tool.val);
+                          checkActive();
+                        }}
+                        className={`p-1.5 rounded-lg transition-all duration-150 cursor-pointer ${
+                          isActive
+                            ? 'bg-primary/10 text-primary'
+                            : 'text-text-tertiary hover:text-text-primary hover:bg-surface-variant'
+                        } active:scale-95`}
+                        title={tool.title}
+                      >
+                        <Icon className="w-4 h-4" />
+                      </button>
+                    );
+                  })}
+                  {gi < TOOLBAR_GROUPS.length - 1 && (
+                    <div className="w-px h-5 bg-border mx-1" />
+                  )}
+                </div>
+              ))}
+              <LinkButton editorRef={editorRef} />
+            </div>
+
+            {/* Editor area */}
+            <div
+              ref={editorRef}
+              contentEditable
+              onInput={() => {
+                if (editorRef.current) setBodyHtml(editorRef.current.innerHTML);
+                checkActive();
+              }}
+              onKeyUp={checkActive}
+              onMouseUp={checkActive}
+              onClick={checkActive}
+              className="min-h-[220px] px-4 py-3 text-[15px] text-text-secondary leading-[1.7] outline-none break-words overflow-wrap-anywhere empty:before:content-[attr(data-placeholder)] empty:before:text-text-tertiary/50"
+              data-placeholder="Tulis isi pengumuman di sini... (Bold, list, heading, dll.)"
+              suppressContentEditableWarning
+            />
+          </div>
         </div>
 
-        {/* Image Upload Section */}
+        {/* Priority */}
         <div>
-          <label className="block text-sm font-medium text-[#374151] mb-1.5">
-            Foto (opsional)
-          </label>
+          <label className="block text-sm font-semibold text-text-primary mb-2">Prioritas</label>
+          <div className="flex flex-wrap gap-2.5">
+            {(['normal', 'important', 'urgent'] as const).map((p) => {
+              const meta = priorityMeta[p];
+              const Icon = meta.icon;
+              const isSelected = priority === p;
+              return (
+                <button
+                  key={p}
+                  type="button"
+                  onClick={() => setPriority(p)}
+                  className={`inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-semibold border transition-all duration-150 cursor-pointer active:scale-[0.98] ${
+                    isSelected
+                      ? meta.pill + ' shadow-sm'
+                      : 'bg-white text-text-secondary border-border hover:border-primary hover:text-primary'
+                  }`}
+                >
+                  <Icon className={`w-4 h-4 ${isSelected ? '' : meta.color}`} />
+                  {meta.label}
+                  {isSelected && <CheckIcon className="w-3.5 h-3.5" />}
+                </button>
+              );
+            })}
+          </div>
+        </div>
 
-          {/* Attachment thumbnails */}
+        {/* Image Upload */}
+        <div>
+          <label className="block text-sm font-semibold text-text-primary mb-2">Lampiran Foto</label>
+
           {attachments.length > 0 && (
-            <div className="grid grid-cols-3 sm:grid-cols-4 gap-2 mb-3">
+            <div className="grid grid-cols-4 sm:grid-cols-5 gap-2.5 mb-3">
               {attachments.map((att, i) => (
-                <div key={i} className="relative aspect-square rounded-card overflow-hidden border border-border group">
+                <div key={i} className="relative aspect-square rounded-xl overflow-hidden border border-border group bg-surface-sunken">
                   {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img src={att.url} alt={att.filename} className="w-full h-full object-cover" />
+                  <img src={att.url} alt={att.filename} className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" />
                   <button
                     type="button"
                     onClick={() => removeAttachment(i)}
-                    className="absolute top-1 right-1 w-6 h-6 rounded-full bg-black/60 text-white flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity cursor-pointer"
+                    className="absolute top-1.5 right-1.5 w-6 h-6 rounded-full bg-black/60 text-white flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity cursor-pointer hover:bg-black/80 active:scale-95"
                     aria-label="Hapus foto"
                   >
                     <XMarkIcon className="w-3.5 h-3.5" />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => insertImageIntoEditor(att.url)}
+                    className="absolute bottom-1.5 left-1.5 px-2 py-1 rounded-md bg-black/60 text-white text-[10px] font-medium opacity-0 group-hover:opacity-100 transition-opacity cursor-pointer hover:bg-black/80 active:scale-95"
+                  >
+                    Sisip
                   </button>
                 </div>
               ))}
             </div>
           )}
 
-          {/* Upload button */}
           <input
             ref={fileInputRef}
             type="file"
@@ -213,14 +359,13 @@ export default function NewAnnouncementPage() {
             type="button"
             onClick={() => fileInputRef.current?.click()}
             disabled={uploading}
-            className="inline-flex items-center gap-2 px-4 py-2 border border-dashed border-border rounded-btn text-sm text-text-secondary hover:bg-surface-variant hover:border-primary hover:text-primary transition-colors duration-150 cursor-pointer disabled:opacity-50"
+            className="inline-flex items-center gap-2 px-4 py-2.5 border-2 border-dashed border-primary/40 bg-white rounded-xl text-sm font-semibold text-text-primary
+              shadow-sm hover:bg-primary-50 hover:border-primary hover:text-primary
+              transition-all duration-150 cursor-pointer disabled:opacity-50 active:scale-[0.98]"
           >
             {uploading ? (
               <>
-                <svg className="w-4 h-4 animate-spin" fill="none" viewBox="0 0 24 24">
-                  <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
-                  <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z" />
-                </svg>
+                <ArrowPathIcon className="w-4 h-4 animate-spin" />
                 Mengupload...
               </>
             ) : (
@@ -231,51 +376,47 @@ export default function NewAnnouncementPage() {
             )}
           </button>
           <p className="text-xs text-text-tertiary mt-1.5">
-            Maksimal 5MB per foto. Format: JPG, PNG, WEBP.
+            Maksimal 5MB per foto. Klik "Tambah foto" untuk menambahkan ke dalam isi.
           </p>
         </div>
 
-        <div>
-          <label className="block text-sm font-medium text-[#374151] mb-1.5">Prioritas</label>
-          <div className="flex gap-3">
-            {(['normal', 'important', 'urgent'] as const).map((p) => (
-              <button
-                key={p}
-                type="button"
-                onClick={() => setPriority(p)}
-                className={`px-4 py-2 text-sm font-medium rounded-btn border transition-colors cursor-pointer ${
-                  priority === p
-                    ? p === 'urgent' ? 'bg-error text-white border-error'
-                    : p === 'important' ? 'bg-warning text-white border-warning'
-                    : 'bg-primary text-white border-primary'
-                    : 'border-border text-text-secondary hover:bg-surface-variant'
-                }`}
-              >
-                {p === 'normal' ? 'Normal' : p === 'important' ? 'Penting' : 'Darurat'}
-              </button>
-            ))}
-          </div>
-        </div>
-
         {error && (
-          <div className="p-3 bg-red-50 border border-red-100 rounded-btn">
+          <div className="flex items-start gap-2.5 p-3 bg-red-50 border border-red-100 rounded-xl">
+            <ExclamationTriangleIcon className="w-4 h-4 text-error mt-0.5 flex-shrink-0" />
             <p className="text-sm text-error">{error}</p>
           </div>
         )}
 
-        <div className="flex gap-3 pt-2">
+        {/* Actions */}
+        <div className="flex items-center gap-3 pt-2">
           <button
             type="submit"
             disabled={loading || uploading}
-            className="px-6 py-2.5 bg-primary text-white text-sm font-medium rounded-btn hover:bg-primary-dark disabled:opacity-50 cursor-pointer transition-colors duration-150"
+            className="inline-flex items-center gap-2 px-6 py-2.5 bg-primary text-white text-sm font-semibold rounded-xl
+              shadow-[0_4px_14px_rgba(13,148,136,0.35)] hover:shadow-[0_6px_20px_rgba(13,148,136,0.45)]
+              hover:-translate-y-[1px] active:scale-[0.98] active:translate-y-0
+              disabled:opacity-60 disabled:cursor-not-allowed
+              transition-all duration-200 cursor-pointer"
           >
-            {loading ? 'Menyimpan...' : 'Publikasikan'}
+            {loading ? (
+              <>
+                <ArrowPathIcon className="w-4 h-4 animate-spin" />
+                Menyimpan...
+              </>
+            ) : (
+              <>
+                Publikasikan
+                <ArrowRightIcon className="w-4 h-4" />
+              </>
+            )}
           </button>
           <button
             type="button"
             onClick={() => router.back()}
             disabled={loading || uploading}
-            className="px-6 py-2.5 border border-border text-sm font-medium text-[#374151] rounded-btn hover:bg-surface-variant cursor-pointer disabled:opacity-50"
+            className="px-6 py-2.5 border border-border text-sm font-semibold text-text-secondary rounded-xl
+              hover:bg-slate-50 hover:border-border-strong
+              transition-all duration-150 cursor-pointer disabled:opacity-50 active:scale-[0.98]"
           >
             Batal
           </button>
