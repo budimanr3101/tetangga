@@ -4,6 +4,15 @@ import { useEffect, useState } from 'react';
 import { createClient } from '@/lib/supabase/client';
 import { useTenantId } from '@/lib/use-tenant';
 import { NoTenantSelected } from '@/components/no-tenant-selected';
+import {
+  PuzzlePieceIcon,
+  CheckIcon,
+  XMarkIcon,
+  ArrowPathIcon,
+  ExclamationTriangleIcon,
+  ShieldCheckIcon,
+  ShieldExclamationIcon,
+} from '@heroicons/react/24/outline';
 
 interface ModuleInfo {
   module_id: string;
@@ -12,6 +21,20 @@ interface ModuleInfo {
   version: string;
   dependencies: string[];
   isActive: boolean;
+}
+
+function avatarColor(id: string) {
+  const colors = [
+    { bg: 'bg-primary-50', text: 'text-primary', ring: 'ring-primary-200' },
+    { bg: 'bg-blue-50', text: 'text-blue-600', ring: 'ring-blue-200' },
+    { bg: 'bg-emerald-50', text: 'text-emerald-600', ring: 'ring-emerald-200' },
+    { bg: 'bg-amber-50', text: 'text-amber-600', ring: 'ring-amber-200' },
+    { bg: 'bg-rose-50', text: 'text-rose-600', ring: 'ring-rose-200' },
+    { bg: 'bg-indigo-50', text: 'text-indigo-600', ring: 'ring-indigo-200' },
+  ];
+  let h = 0;
+  for (const c of id) h = (h * 31 + c.charCodeAt(0)) % colors.length;
+  return colors[h];
 }
 
 export default function ModulesPage() {
@@ -24,7 +47,9 @@ export default function ModulesPage() {
   const [activeModuleIds, setActiveModuleIds] = useState<string[]>([]);
   const [message, setMessage] = useState('');
 
-  // Track if there are unsaved changes
+  const totalActive = activeModuleIds.length;
+  const totalModules = modules.length;
+
   const hasChanges = JSON.stringify([...activeModuleIds].sort()) !== JSON.stringify([...originalActiveIds].sort());
 
   useEffect(() => { if (activeTenantId) loadModules(); }, [activeTenantId]);
@@ -32,31 +57,15 @@ export default function ModulesPage() {
   async function loadModules() {
     if (!activeTenantId) return;
     const supabase = createClient();
-
     setTenantId(activeTenantId);
 
-    const { data: tenant } = await supabase
-      .from('tenants')
-      .select('active_module_ids')
-      .eq('id', activeTenantId)
-      .single();
-
+    const { data: tenant } = await supabase.from('tenants').select('active_module_ids').eq('id', activeTenantId).single();
     const activeIds: string[] = tenant?.active_module_ids ?? [];
     setActiveModuleIds(activeIds);
     setOriginalActiveIds(activeIds);
 
-    const { data: catalog } = await supabase
-      .from('module_catalog')
-      .select('*')
-      .order('display_name');
-
-    const moduleList: ModuleInfo[] = (catalog ?? []).map((m) => ({
-      ...m,
-      dependencies: m.dependencies ?? [],
-      isActive: activeIds.includes(m.module_id),
-    }));
-
-    setModules(moduleList);
+    const { data: catalog } = await supabase.from('module_catalog').select('*').order('display_name');
+    setModules((catalog ?? []).map((m) => ({ ...m, dependencies: m.dependencies ?? [], isActive: activeIds.includes(m.module_id) })));
     setLoading(false);
   }
 
@@ -64,12 +73,11 @@ export default function ModulesPage() {
     if (currentlyActive) {
       setActiveModuleIds(prev => prev.filter(id => id !== moduleId));
     } else {
-      // Check dependencies
       const mod = modules.find(m => m.module_id === moduleId);
       if (mod && mod.dependencies.length > 0) {
-        const missingDeps = mod.dependencies.filter(dep => !activeModuleIds.includes(dep));
-        if (missingDeps.length > 0) {
-          setMessage(`Modul ini membutuhkan: ${missingDeps.join(', ')}. Aktifkan modul tersebut terlebih dahulu.`);
+        const missing = mod.dependencies.filter(dep => !activeModuleIds.includes(dep));
+        if (missing.length > 0) {
+          setMessage(`Modul ini membutuhkan: ${missing.join(', ')}. Aktifkan terlebih dahulu.`);
           return;
         }
       }
@@ -85,126 +93,237 @@ export default function ModulesPage() {
 
   async function saveChanges() {
     if (!tenantId) return;
-    setSaving(true);
-    setMessage('');
-
+    setSaving(true); setMessage('');
     const supabase = createClient();
-    const { error } = await supabase
-      .from('tenants')
-      .update({ active_module_ids: activeModuleIds })
-      .eq('id', tenantId);
-
-    if (error) {
-      setMessage(`Gagal menyimpan: ${error.message}`);
-    } else {
-      setOriginalActiveIds(activeModuleIds);
-      setMessage('Perubahan modul berhasil disimpan');
-    }
+    const { error } = await supabase.from('tenants').update({ active_module_ids: activeModuleIds }).eq('id', tenantId);
+    if (error) setMessage(`Gagal menyimpan: ${error.message}`);
+    else { setOriginalActiveIds(activeModuleIds); setMessage('Perubahan modul berhasil disimpan'); }
     setSaving(false);
   }
 
-  if (!activeTenantId && !loading) {
-    return <NoTenantSelected />;
-  }
+  if (!activeTenantId && !loading) return <NoTenantSelected />;
 
   if (loading) {
     return (
-      <div>
-        <h1 className="text-2xl font-bold text-[#111827]">Kelola Modul</h1>
-        <p className="text-sm text-[#6B7280] mt-1">Memuat...</p>
+      <div className="space-y-5 animate-fade-in">
+        <div>
+          <div className="h-3 w-20 bg-surface-variant rounded mb-2" />
+          <div className="h-7 w-48 bg-surface-variant rounded" />
+          <div className="h-3 w-64 bg-surface-variant rounded mt-2" />
+        </div>
+        <div className="grid grid-cols-3 gap-3">
+          {[1, 2, 3].map(i => (
+            <div key={i} className="bg-white rounded-xl border border-border p-5 animate-pulse-soft overflow-hidden">
+              <div className="h-1 w-full bg-surface-variant rounded mb-4" />
+              <div className="flex items-start justify-between">
+                <div className="space-y-2">
+                  <div className="h-4 bg-surface-variant rounded w-32" />
+                  <div className="h-3 bg-surface-variant rounded w-48" />
+                </div>
+                <div className="w-10 h-10 bg-surface-variant rounded-lg" />
+              </div>
+            </div>
+          ))}
+        </div>
       </div>
     );
   }
 
   return (
-    <div className="space-y-4">
-      <div className="flex items-center justify-between">
-        <div>
-          <h1 className="text-2xl font-bold text-[#111827]">Kelola Modul</h1>
-          <p className="text-sm text-[#6B7280] mt-1">Aktifkan atau nonaktifkan fitur untuk komunitas</p>
+    <div className="space-y-5 animate-fade-in">
+      {/* Header */}
+      <div>
+        <p className="eyebrow">Konfigurasi</p>
+        <h1 className="text-2xl font-bold text-text-primary tracking-tight mt-1">Kelola Modul</h1>
+        <p className="text-sm text-text-secondary mt-0.5">Aktifkan atau nonaktifkan fitur untuk komunitas Anda</p>
+      </div>
+
+      {/* Stats */}
+      <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
+        <div className="bg-white rounded-xl border border-border shadow-card p-4 flex items-center gap-3 overflow-hidden">
+          <div className="w-10 h-10 rounded-xl bg-primary-50 flex items-center justify-center ring-1 ring-primary-200">
+            <PuzzlePieceIcon className="w-5 h-5 text-primary" />
+          </div>
+          <div>
+            <p className="text-lg font-bold text-text-primary">{totalModules}</p>
+            <p className="text-[11px] text-text-tertiary font-medium">Total Modul</p>
+          </div>
+        </div>
+        <div className="bg-white rounded-xl border border-border shadow-card p-4 flex items-center gap-3 overflow-hidden">
+          <div className="w-10 h-10 rounded-xl bg-emerald-50 flex items-center justify-center ring-1 ring-emerald-200">
+            <ShieldCheckIcon className="w-5 h-5 text-emerald-600" />
+          </div>
+          <div>
+            <p className="text-lg font-bold text-text-primary">{totalActive}</p>
+            <p className="text-[11px] text-text-tertiary font-medium">Aktif</p>
+          </div>
+        </div>
+        <div className="bg-white rounded-xl border border-border shadow-card p-4 flex items-center gap-3 overflow-hidden">
+          <div className="w-10 h-10 rounded-xl bg-surface-sunken flex items-center justify-center ring-1 ring-border">
+            <ShieldExclamationIcon className="w-5 h-5 text-text-tertiary" />
+          </div>
+          <div>
+            <p className="text-lg font-bold text-text-primary">{totalModules - totalActive}</p>
+            <p className="text-[11px] text-text-tertiary font-medium">Nonaktif</p>
+          </div>
         </div>
       </div>
 
+      {/* Alert Message */}
+      {message && (
+        <div className={`flex items-start gap-2.5 p-3 rounded-xl border text-sm transition-all duration-200 ${
+          message.startsWith('Gagal')
+            ? 'bg-red-50 border-red-100 text-red-700'
+            : message.includes('berhasil')
+            ? 'bg-emerald-50 border-emerald-100 text-emerald-700'
+            : 'bg-amber-50 border-amber-100 text-amber-700'
+        }`}>
+          <ExclamationTriangleIcon className="w-4 h-4 mt-0.5 flex-shrink-0" />
+          <p className="leading-relaxed">{message}</p>
+        </div>
+      )}
+
+      {/* Module Cards */}
       <div className="space-y-3">
         {modules.length === 0 ? (
-          <div className="bg-white rounded-card border border-[#E5E7EB] shadow-sm p-8 text-center">
-            <p className="text-sm text-[#6B7280]">Belum ada modul terdaftar</p>
+          <div className="bg-white rounded-xl border border-border shadow-card p-10 text-center">
+            <div className="w-14 h-14 rounded-full bg-surface-variant mx-auto mb-4 flex items-center justify-center">
+              <PuzzlePieceIcon className="w-7 h-7 text-text-tertiary" />
+            </div>
+            <p className="text-sm font-medium text-text-secondary">Belum ada modul terdaftar</p>
+            <p className="text-xs text-text-tertiary mt-1">Hubungi platform admin untuk menambahkan modul</p>
           </div>
         ) : (
           modules.map((mod) => {
             const isActive = activeModuleIds.includes(mod.module_id);
             const wasChanged = isActive !== originalActiveIds.includes(mod.module_id);
+            const av = avatarColor(mod.module_id);
+            const initial = mod.display_name.charAt(0).toUpperCase();
+
             return (
               <div
                 key={mod.module_id}
-                className={`bg-white rounded-card border p-4 flex items-center justify-between transition-colors shadow-sm ${
-                  wasChanged ? 'border-primary bg-primary/5' : 'border-[#E5E7EB]'
+                className={`relative bg-white rounded-xl border p-5 flex items-center gap-4 transition-all duration-200 ${
+                  wasChanged
+                    ? 'border-primary shadow-[0_0_0_3px_rgba(13,148,136,0.08)]'
+                    : 'border-border shadow-card hover:shadow-card-hover hover:border-border-strong'
                 }`}
               >
-                <div className="flex-1">
-                  <div className="flex items-center gap-2">
-                    <h3 className="text-sm font-semibold text-[#111827]">{mod.display_name}</h3>
-                    <span className="text-xs text-[#9CA3AF]">v{mod.version}</span>
+                {/* Left accent strip when active */}
+                <div className={`absolute left-0 top-4 bottom-4 w-1 rounded-full transition-colors duration-200 ${isActive ? 'bg-primary' : 'bg-slate-200'}`} />
+
+                {/* Avatar */}
+                <div className={`w-11 h-11 rounded-xl ${av.bg} flex items-center justify-center shrink-0 ring-1 ${av.ring}`}>
+                  <span className={`text-sm font-bold ${av.text}`}>{initial}</span>
+                </div>
+
+                {/* Info */}
+                <div className="flex-1 min-w-0">
+                  <div className="flex items-center gap-2 flex-wrap">
+                    <h3 className="text-sm font-bold text-text-primary tracking-tight">{mod.display_name}</h3>
+                    <span className="text-[10px] font-semibold text-text-tertiary bg-surface-variant px-1.5 py-0.5 rounded-md border border-border">
+                      v{mod.version}
+                    </span>
                     {wasChanged && (
-                      <span className="text-xs bg-primary/10 text-primary px-1.5 py-0.5 rounded font-medium">
+                      <span className={`inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-md ${
+                        isActive ? 'bg-primary-50 text-primary border border-primary-200' : 'bg-amber-50 text-amber-600 border border-amber-200'
+                      }`}>
+                        {isActive ? <CheckIcon className="w-2.5 h-2.5" /> : <XMarkIcon className="w-2.5 h-2.5" />}
                         {isActive ? 'Akan diaktifkan' : 'Akan dinonaktifkan'}
+                      </span>
+                    )}
+                    {isActive && !wasChanged && (
+                      <span className="inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-md bg-emerald-50 text-emerald-600 border border-emerald-200">
+                        <ShieldCheckIcon className="w-2.5 h-2.5" />
+                        Aktif
                       </span>
                     )}
                   </div>
                   {mod.description && (
-                    <p className="text-sm text-[#6B7280] mt-0.5">{mod.description}</p>
+                    <p className="text-xs text-text-secondary mt-1 leading-relaxed">{mod.description}</p>
                   )}
                   {mod.dependencies.length > 0 && (
-                    <p className="text-xs text-[#9CA3AF] mt-1">
-                      Dependensi: {mod.dependencies.join(', ')}
-                    </p>
+                    <div className="flex items-center gap-1.5 mt-1.5 flex-wrap">
+                      <span className="text-[10px] text-text-tertiary font-medium">Dependensi:</span>
+                      {mod.dependencies.map(dep => (
+                        <span
+                          key={dep}
+                          className={`text-[10px] font-semibold px-1.5 py-0.5 rounded-md border ${
+                            activeModuleIds.includes(dep)
+                              ? 'bg-emerald-50 text-emerald-600 border-emerald-200'
+                              : 'bg-red-50 text-red-600 border-red-200'
+                          }`}
+                        >
+                          {dep}
+                        </span>
+                      ))}
+                    </div>
                   )}
                 </div>
-                <button
-                  onClick={() => toggleModule(mod.module_id, isActive)}
-                  className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors ${
-                    isActive ? 'bg-primary' : 'bg-[#E5E7EB]'
-                  }`}
-                >
-                  <span
-                    className={`inline-block h-4 w-4 transform rounded-full bg-white transition-transform ${
-                      isActive ? 'translate-x-6' : 'translate-x-1'
-                    }`}
+
+                {/* Toggle */}
+                <label className="relative inline-flex items-center cursor-pointer shrink-0 ml-2">
+                  <input
+                    type="checkbox"
+                    className="sr-only peer"
+                    checked={isActive}
+                    onChange={() => toggleModule(mod.module_id, isActive)}
                   />
-                </button>
+                  <div className="w-12 h-7 bg-slate-300 peer-focus:outline-none peer-focus:ring-2 peer-focus:ring-primary/20 rounded-full peer
+                    border border-slate-400 shadow-inner
+                    peer-checked:border-primary peer-checked:bg-primary peer-checked:shadow-[0_0_8px_rgba(13,148,136,0.3)]
+                    peer-checked:after:translate-x-full peer-checked:after:border-white peer-checked:after:shadow-md
+                    after:content-[''] after:absolute after:top-[2px] after:left-[2px]
+                    after:bg-white after:border after:border-slate-300 after:rounded-full after:h-6 after:w-6
+                    after:shadow-sm after:transition-all after:duration-200" />
+                </label>
               </div>
             );
           })
         )}
       </div>
 
-      {/* Message */}
-      {message && (
-        <p className={`text-sm ${message.startsWith('Gagal') ? 'text-error' : message.includes('berhasil') ? 'text-success' : 'text-amber-600'}`}>
-          {message}
-        </p>
-      )}
-
-      {/* Save bar — only show when there are changes */}
+      {/* Save Bar */}
       {hasChanges && (
-        <div className="sticky bottom-4 bg-white rounded-card border border-primary shadow-card-elevated p-4 flex items-center justify-between">
-          <p className="text-sm text-[#374151]">
-            Ada perubahan yang belum disimpan
-          </p>
-          <div className="flex gap-2">
-            <button
-              onClick={resetChanges}
-              className="px-4 py-2 text-sm font-medium text-[#374151] border border-[#E5E7EB] rounded-btn hover:bg-[#F3F4F6]"
-            >
-              Batalkan
-            </button>
-            <button
-              onClick={saveChanges}
-              disabled={saving}
-              className="px-4 py-2 text-sm font-medium text-white bg-primary rounded-btn hover:bg-primary-dark disabled:opacity-50"
-            >
-              {saving ? 'Menyimpan...' : 'Simpan Perubahan'}
-            </button>
+        <div className="sticky bottom-5 z-30">
+          <div className="bg-white/90 backdrop-blur-xl border border-primary/30 rounded-2xl shadow-[0_8px_40px_rgba(13,148,136,0.15)] p-4 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
+            <div className="flex items-center gap-2.5">
+              <div className="w-8 h-8 rounded-full bg-primary/10 flex items-center justify-center">
+                <ArrowPathIcon className="w-4 h-4 text-primary" />
+              </div>
+              <p className="text-sm font-semibold text-text-primary">
+                Ada perubahan yang belum disimpan
+              </p>
+            </div>
+            <div className="flex items-center gap-2 w-full sm:w-auto">
+              <button
+                onClick={resetChanges}
+                className="px-5 py-2.5 text-sm font-semibold text-text-secondary border border-border rounded-xl
+                  hover:bg-slate-50 hover:border-border-strong transition-all duration-150 cursor-pointer active:scale-[0.98]"
+              >
+                Batalkan
+              </button>
+              <button
+                onClick={saveChanges}
+                disabled={saving}
+                className="flex-1 sm:flex-none inline-flex items-center justify-center gap-2 px-5 py-2.5 text-sm font-semibold text-white bg-primary rounded-xl
+                  shadow-[0_4px_14px_rgba(13,148,136,0.35)] hover:shadow-[0_6px_20px_rgba(13,148,136,0.45)]
+                  hover:-translate-y-[1px] active:scale-[0.98] active:translate-y-0
+                  disabled:opacity-60 disabled:hover:translate-y-0 transition-all duration-200 cursor-pointer"
+              >
+                {saving ? (
+                  <>
+                    <ArrowPathIcon className="w-4 h-4 animate-spin" />
+                    Menyimpan...
+                  </>
+                ) : (
+                  <>
+                    <CheckIcon className="w-4 h-4" />
+                    Simpan Perubahan
+                  </>
+                )}
+              </button>
+            </div>
           </div>
         </div>
       )}
