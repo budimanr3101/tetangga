@@ -1,9 +1,11 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useRef } from 'react';
 import { useRouter } from 'next/navigation';
 import { useTenantId } from '@/lib/use-tenant';
 import { addResident, bulkAddResidents } from './actions';
+import Link from 'next/link';
+import { swalSuccess, swalError, swalToast, Swal } from '@/lib/swal';
 import {
   ArrowLeftIcon,
   UserPlusIcon,
@@ -13,40 +15,61 @@ import {
   PhoneIcon,
   HomeIcon,
   ShieldCheckIcon,
+  ArrowPathIcon,
+  CheckIcon,
+  TableCellsIcon,
+  PlusIcon,
+  XMarkIcon,
+  ExclamationTriangleIcon,
 } from '@heroicons/react/24/outline';
-import Link from 'next/link';
-import { swalSuccess, swalError, swalToast, Swal } from '@/lib/swal';
 
 type Tab = 'manual' | 'bulk';
+type RoleKey = 'resident' | 'admin' | 'security';
+
+const roleOptions: { key: RoleKey; label: string; desc: string; badge: string }[] = [
+  { key: 'resident', label: 'Warga', desc: 'Akses aplikasi mobile normal', badge: 'primary' },
+  { key: 'admin', label: 'Pengurus', desc: 'Akses admin panel + mobile', badge: 'blue' },
+  { key: 'security', label: 'Security', desc: 'Akses security features', badge: 'amber' },
+];
+
+function SkeletonInput() {
+  return (
+    <div className="animate-pulse-soft space-y-1.5">
+      <div className="h-4 w-28 bg-surface-variant rounded" />
+      <div className="h-10 w-full bg-surface-variant rounded-xl" />
+    </div>
+  );
+}
 
 export default function AddResidentPage() {
+  const router = useRouter();
   const [tab, setTab] = useState<Tab>('manual');
 
   return (
-    <div className="animate-fade-in mx-auto w-full max-w-2xl">
+    <div className="animate-fade-in max-w-2xl mx-auto pb-12">
       {/* Header */}
-      <div className="flex items-center gap-3">
-        <Link
-          href="/residents"
-          className="p-2 rounded-btn border border-border bg-white hover:bg-surface-variant hover:border-border-strong transition-colors cursor-pointer"
-          aria-label="Kembali"
+      <div className="flex items-center gap-3 mb-6">
+        <button
+          type="button"
+          onClick={() => router.back()}
+          className="p-2 text-text-tertiary hover:text-text-primary rounded-xl hover:bg-slate-100 active:scale-95 transition-all duration-150 cursor-pointer"
         >
-          <ArrowLeftIcon className="w-5 h-5 text-text-secondary" />
-        </Link>
+          <ArrowLeftIcon className="w-5 h-5" />
+        </button>
         <div>
-          <p className="eyebrow">Komunitas</p>
-          <h1 className="text-2xl font-semibold text-text-primary tracking-tight">Tambah Warga</h1>
+          <h1 className="text-2xl font-bold text-text-primary tracking-tight">Tambah Warga</h1>
+          <p className="text-sm text-text-secondary mt-0.5">Daftarkan warga baru dengan input manual atau import CSV</p>
         </div>
       </div>
 
-      {/* Tabs */}
-      <div className="mt-5 inline-flex p-1 bg-surface-variant rounded-btn">
+      {/* Premium Tab Switcher */}
+      <div className="flex items-center gap-1 p-1 bg-slate-50 rounded-xl border border-border mb-5">
         <button
           onClick={() => setTab('manual')}
-          className={`flex items-center gap-2 px-4 py-2 text-sm font-medium rounded-[6px] transition-all duration-150 cursor-pointer ${
+          className={`flex-1 flex items-center justify-center gap-2 px-4 py-2.5 rounded-lg text-sm font-semibold transition-all duration-150 cursor-pointer active:scale-[0.98] ${
             tab === 'manual'
-              ? 'bg-white text-primary shadow-sm'
-              : 'text-text-secondary hover:text-text-primary'
+              ? 'bg-white text-text-primary shadow-sm border border-border'
+              : 'text-text-tertiary hover:text-text-primary hover:bg-white/60'
           }`}
         >
           <UserPlusIcon className="w-4 h-4" />
@@ -54,10 +77,10 @@ export default function AddResidentPage() {
         </button>
         <button
           onClick={() => setTab('bulk')}
-          className={`flex items-center gap-2 px-4 py-2 text-sm font-medium rounded-[6px] transition-all duration-150 cursor-pointer ${
+          className={`flex-1 flex items-center justify-center gap-2 px-4 py-2.5 rounded-lg text-sm font-semibold transition-all duration-150 cursor-pointer active:scale-[0.98] ${
             tab === 'bulk'
-              ? 'bg-white text-primary shadow-sm'
-              : 'text-text-secondary hover:text-text-primary'
+              ? 'bg-white text-text-primary shadow-sm border border-border'
+              : 'text-text-tertiary hover:text-text-primary hover:bg-white/60'
           }`}
         >
           <ArrowUpTrayIcon className="w-4 h-4" />
@@ -65,9 +88,15 @@ export default function AddResidentPage() {
         </button>
       </div>
 
-      <div className="mt-5">
-        {tab === 'manual' ? <ManualForm /> : <BulkImport />}
+      {/* Tab indicator line */}
+      <div className="relative h-0.5 bg-surface-variant rounded-full overflow-hidden mb-5">
+        <div
+          className="absolute top-0 h-full bg-primary rounded-full transition-all duration-300 ease-out"
+          style={{ width: '50%', left: tab === 'manual' ? '0%' : '50%' }}
+        />
       </div>
+
+      {tab === 'manual' ? <ManualForm /> : <BulkImport />}
     </div>
   );
 }
@@ -81,82 +110,81 @@ function ManualForm() {
     display_name: '',
     phone: '',
     unit_label: '',
-    role_name: 'resident',
+    role_name: 'resident' as RoleKey,
   });
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     if (!tenantId) return;
-
     setLoading(true);
-
     try {
-      await addResident({
-        tenant_id: tenantId,
-        ...form,
-      });
+      await addResident({ tenant_id: tenantId, ...form });
       setForm({ display_name: '', phone: '', unit_label: '', role_name: 'resident' });
       await swalSuccess('Warga berhasil ditambahkan', `${form.display_name} sudah terdaftar di komunitas.`);
       router.push('/residents');
     } catch (err) {
-      await swalError('Gagal menambahkan warga', err instanceof Error ? err.message : 'Terjadi kesalahan. Coba lagi.');
+      await swalError('Gagal menambahkan warga', err instanceof Error ? err.message : 'Terjadi kesalahan.');
     } finally {
       setLoading(false);
     }
   }
 
   return (
-    <div className="bg-white rounded-card border border-border shadow-card overflow-hidden">
-      {/* Card header with icon badge */}
-      <div className="flex items-center gap-3 px-6 py-5 border-b border-border-light bg-surface-sunken">
-        <div className="flex h-10 w-10 items-center justify-center rounded-btn bg-primary-50 text-primary-600 ring-1 ring-inset ring-primary-100">
-          <UserPlusIcon className="w-5 h-5" />
+    <div className="bg-white rounded-2xl border border-border shadow-card overflow-hidden">
+      {/* Header */}
+      <div className="flex items-center gap-3.5 px-6 py-5 border-b border-border-light bg-slate-50/60">
+        <div className="w-11 h-11 rounded-xl bg-primary-50 flex items-center justify-center ring-1 ring-primary-200">
+          <UserPlusIcon className="w-5 h-5 text-primary" />
         </div>
         <div>
-          <h2 className="text-sm font-semibold text-text-primary">Data Warga Baru</h2>
-          <p className="text-xs text-text-tertiary mt-0.5">Lengkapi informasi di bawah untuk mendaftarkan warga</p>
+          <h2 className="text-base font-bold text-text-primary tracking-tight">Data Warga Baru</h2>
+          <p className="text-xs text-text-tertiary mt-0.5">Lengkapi informasi untuk mendaftarkan warga</p>
         </div>
       </div>
 
       <form onSubmit={handleSubmit} className="p-6 space-y-5">
         {/* Nama */}
         <div>
-          <label htmlFor="display_name" className="block text-sm font-medium text-text-primary mb-1.5">
+          <label htmlFor="display_name" className="block text-sm font-semibold text-text-primary mb-2">
             Nama Lengkap <span className="text-error">*</span>
           </label>
-          <div className="relative">
-            <UserIcon className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-text-tertiary" />
+          <div className="relative group">
+            <UserIcon className="absolute left-3.5 top-1/2 -translate-y-1/2 w-[18px] h-[18px] text-text-tertiary group-focus-within:text-primary transition-colors duration-200" />
             <input
               id="display_name"
               type="text"
               required
               value={form.display_name}
-              onChange={(e) => setForm(f => ({ ...f, display_name: e.target.value }))}
+              onChange={(e) => setForm((f) => ({ ...f, display_name: e.target.value }))}
               placeholder="Contoh: Budi Santoso"
-              className="w-full pl-9 pr-3 py-2.5 border border-border rounded-btn text-sm text-text-primary
-                focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary
-                placeholder:text-text-tertiary transition-colors"
+              className="w-full rounded-xl border border-slate-200/90 bg-slate-50/60 py-2.5 pl-10 pr-4 text-sm text-text-primary
+                placeholder:text-text-tertiary/70 shadow-[inset_0_1px_2px_rgba(0,0,0,0.04)]
+                focus:bg-white focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20
+                focus:shadow-[0_0_0_4px_rgba(13,148,136,0.08),inset_0_1px_2px_rgba(0,0,0,0.04)]
+                transition-all duration-200"
             />
           </div>
         </div>
 
         {/* No HP */}
         <div>
-          <label htmlFor="phone" className="block text-sm font-medium text-text-primary mb-1.5">
+          <label htmlFor="phone" className="block text-sm font-semibold text-text-primary mb-2">
             No HP <span className="text-error">*</span>
           </label>
-          <div className="relative">
-            <PhoneIcon className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-text-tertiary" />
+          <div className="relative group">
+            <PhoneIcon className="absolute left-3.5 top-1/2 -translate-y-1/2 w-[18px] h-[18px] text-text-tertiary group-focus-within:text-primary transition-colors duration-200" />
             <input
               id="phone"
               type="tel"
               required
               value={form.phone}
-              onChange={(e) => setForm(f => ({ ...f, phone: e.target.value }))}
+              onChange={(e) => setForm((f) => ({ ...f, phone: e.target.value }))}
               placeholder="08123456789"
-              className="w-full pl-9 pr-3 py-2.5 border border-border rounded-btn text-sm text-text-primary tabular-nums
-                focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary
-                placeholder:text-text-tertiary transition-colors"
+              className="w-full rounded-xl border border-slate-200/90 bg-slate-50/60 py-2.5 pl-10 pr-4 text-sm text-text-primary tabular-nums
+                placeholder:text-text-tertiary/70 shadow-[inset_0_1px_2px_rgba(0,0,0,0.04)]
+                focus:bg-white focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20
+                focus:shadow-[0_0_0_4px_rgba(13,148,136,0.08),inset_0_1px_2px_rgba(0,0,0,0.04)]
+                transition-all duration-200"
             />
           </div>
           <p className="text-xs text-text-tertiary mt-1.5">
@@ -166,83 +194,100 @@ function ManualForm() {
 
         {/* No Rumah */}
         <div>
-          <label htmlFor="unit_label" className="block text-sm font-medium text-text-primary mb-1.5">
+          <label htmlFor="unit_label" className="block text-sm font-semibold text-text-primary mb-2">
             No Rumah / Unit <span className="text-error">*</span>
           </label>
-          <div className="relative">
-            <HomeIcon className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-text-tertiary" />
+          <div className="relative group">
+            <HomeIcon className="absolute left-3.5 top-1/2 -translate-y-1/2 w-[18px] h-[18px] text-text-tertiary group-focus-within:text-primary transition-colors duration-200" />
             <input
               id="unit_label"
               type="text"
               required
               value={form.unit_label}
-              onChange={(e) => setForm(f => ({ ...f, unit_label: e.target.value }))}
+              onChange={(e) => setForm((f) => ({ ...f, unit_label: e.target.value }))}
               placeholder="Contoh: Blok A No. 12"
-              className="w-full pl-9 pr-3 py-2.5 border border-border rounded-btn text-sm text-text-primary
-                focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary
-                placeholder:text-text-tertiary transition-colors"
+              className="w-full rounded-xl border border-slate-200/90 bg-slate-50/60 py-2.5 pl-10 pr-4 text-sm text-text-primary
+                placeholder:text-text-tertiary/70 shadow-[inset_0_1px_2px_rgba(0,0,0,0.04)]
+                focus:bg-white focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20
+                focus:shadow-[0_0_0_4px_rgba(13,148,136,0.08),inset_0_1px_2px_rgba(0,0,0,0.04)]
+                transition-all duration-200"
             />
           </div>
-          <p className="text-xs text-text-tertiary mt-1.5">
-            Bisa sama untuk anggota keluarga di rumah yang sama
-          </p>
+          <p className="text-xs text-text-tertiary mt-1.5">Bisa sama untuk anggota keluarga di rumah yang sama</p>
         </div>
 
-        {/* Role */}
+        {/* Role Selector — Cards */}
         <div>
-          <label htmlFor="role_name" className="block text-sm font-medium text-text-primary mb-1.5">
-            Role
-          </label>
-          <div className="relative">
-            <ShieldCheckIcon className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-text-tertiary" />
-            <select
-              id="role_name"
-              value={form.role_name}
-              onChange={(e) => setForm(f => ({ ...f, role_name: e.target.value }))}
-              className="w-full pl-9 pr-9 py-2.5 border border-border rounded-btn text-sm text-text-primary appearance-none
-                focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary
-                transition-colors cursor-pointer"
-            >
-              <option value="resident">Warga</option>
-              <option value="admin">Pengurus</option>
-              <option value="security">Security</option>
-            </select>
-            <svg className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 text-text-tertiary" fill="none" viewBox="0 0 24 24" strokeWidth={2} stroke="currentColor">
-              <path strokeLinecap="round" strokeLinejoin="round" d="M19.5 8.25l-7.5 7.5-7.5-7.5" />
-            </svg>
+          <label className="block text-sm font-semibold text-text-primary mb-2">Role</label>
+          <div className="grid grid-cols-3 gap-2.5">
+            {roleOptions.map((role) => {
+              const isSelected = form.role_name === role.key;
+              const colorMap: Record<string, { ring: string; bg: string; text: string; iconBg: string }> = {
+                primary: { ring: 'ring-primary', bg: 'bg-primary-50', text: 'text-primary', iconBg: 'bg-primary-50' },
+                blue: { ring: 'ring-blue-400', bg: 'bg-blue-50', text: 'text-blue-600', iconBg: 'bg-blue-50' },
+                amber: { ring: 'ring-amber-400', bg: 'bg-amber-50', text: 'text-amber-600', iconBg: 'bg-amber-50' },
+              };
+              const c = colorMap[role.badge];
+              return (
+                <button
+                  key={role.key}
+                  type="button"
+                  onClick={() => setForm((f) => ({ ...f, role_name: role.key }))}
+                  className={`relative flex flex-col items-center gap-2 p-3.5 rounded-xl border text-center transition-all duration-150 cursor-pointer active:scale-[0.98] ${
+                    isSelected
+                      ? `${c.bg} ${c.ring} border-transparent ring-1 shadow-sm`
+                      : 'bg-white border-border hover:border-border-strong hover:bg-slate-50'
+                  }`}
+                >
+                  <div className={`w-8 h-8 rounded-lg ${isSelected ? c.iconBg : 'bg-slate-100'} flex items-center justify-center transition-colors`}>
+                    <ShieldCheckIcon className={`w-4 h-4 ${isSelected ? c.text : 'text-text-tertiary'}`} />
+                  </div>
+                  <div>
+                    <p className={`text-xs font-semibold ${isSelected ? 'text-text-primary' : 'text-text-secondary'}`}>{role.label}</p>
+                    <p className="text-[10px] text-text-tertiary mt-0.5 leading-tight">{role.desc}</p>
+                  </div>
+                  {isSelected && (
+                    <div className={`absolute top-2 right-2 w-4 h-4 rounded-full ${c.bg} ${c.ring} ring-1 flex items-center justify-center`}>
+                      <CheckIcon className={`w-2.5 h-2.5 ${c.text}`} />
+                    </div>
+                  )}
+                </button>
+              );
+            })}
           </div>
         </div>
 
         {/* Submit */}
-        <div className="flex gap-3 pt-2 border-t border-border-light mt-1">
+        <div className="flex items-center gap-3 pt-3 border-t border-border-light">
           <button
             type="submit"
             disabled={loading || !tenantId}
-            className="inline-flex items-center justify-center gap-2 px-5 py-2.5 bg-primary text-white text-sm font-medium rounded-btn
-              hover:bg-primary-dark active:scale-[0.98] disabled:opacity-50 disabled:cursor-not-allowed transition-all duration-150 cursor-pointer mt-5"
+            className="inline-flex items-center justify-center gap-2 flex-1 px-5 py-2.5 bg-primary text-white text-sm font-semibold rounded-xl
+              shadow-[0_4px_14px_rgba(13,148,136,0.35)] hover:shadow-[0_6px_20px_rgba(13,148,136,0.45)]
+              hover:-translate-y-[1px] active:scale-[0.98] active:translate-y-0
+              disabled:opacity-60 disabled:cursor-not-allowed disabled:hover:translate-y-0
+              transition-all duration-200 cursor-pointer"
           >
             {loading ? (
               <>
-                <svg className="w-4 h-4 animate-spin" fill="none" viewBox="0 0 24 24">
-                  <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
-                  <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z" />
-                </svg>
+                <ArrowPathIcon className="w-4 h-4 animate-spin" />
                 Menyimpan...
               </>
             ) : (
               <>
-                <UserPlusIcon className="w-4 h-4" />
-                Simpan
+                <PlusIcon className="w-4 h-4" />
+                Simpan Warga
               </>
             )}
           </button>
-          <Link
-            href="/residents"
-            className="inline-flex items-center px-5 py-2.5 border border-border text-sm font-medium text-text-secondary rounded-btn
-              hover:bg-surface-variant transition-colors cursor-pointer mt-5"
+          <button
+            type="button"
+            onClick={() => router.back()}
+            className="px-6 py-2.5 border border-border text-sm font-semibold text-text-secondary rounded-xl
+              hover:bg-slate-50 hover:border-border-strong transition-all duration-150 cursor-pointer active:scale-[0.98]"
           >
             Batal
-          </Link>
+          </button>
         </div>
       </form>
     </div>
@@ -255,6 +300,7 @@ function BulkImport() {
   const [loading, setLoading] = useState(false);
   const [preview, setPreview] = useState<{ display_name: string; phone: string; unit_label: string; role_name: string }[]>([]);
   const [fileName, setFileName] = useState('');
+  const fileInputRef = useRef<HTMLInputElement>(null);
 
   function downloadTemplate() {
     const csv = 'nama,no_rumah,no_hp,role\nBudi Santoso,Blok A No. 12,08123456789,warga\nSiti Rahayu,Blok A No. 12,08198765432,warga\nPak Joko,Blok B No. 5,08111222333,pengurus\n';
@@ -271,38 +317,21 @@ function BulkImport() {
   function handleFileUpload(e: React.ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0];
     if (!file) return;
-
     setFileName(file.name);
-
     const reader = new FileReader();
     reader.onload = (event) => {
       const text = event.target?.result as string;
-      const lines = text.split('\n').filter(line => line.trim());
-
+      const lines = text.split('\n').filter((line) => line.trim());
       if (lines.length < 2) {
         swalError('File tidak valid', 'File kosong atau hanya berisi header.');
         setFileName('');
         return;
       }
-
-      // Parse CSV (skip header)
-      const rows = lines.slice(1).map(line => {
-        const cols = line.split(',').map(c => c.trim().replace(/^"|"$/g, ''));
-        const roleMap: Record<string, string> = {
-          'warga': 'resident',
-          'pengurus': 'admin',
-          'security': 'security',
-          'admin': 'admin',
-          'resident': 'resident',
-        };
-        return {
-          display_name: cols[0] || '',
-          unit_label: cols[1] || '',
-          phone: cols[2] || '',
-          role_name: roleMap[cols[3]?.toLowerCase()] || 'resident',
-        };
-      });
-
+      const rows = lines.slice(1).map((line) => {
+        const cols = line.split(',').map((c) => c.trim().replace(/^["']|["']$/g, ''));
+        const roleMap: Record<string, string> = { warga: 'resident', pengurus: 'admin', security: 'security', admin: 'admin', resident: 'resident' };
+        return { display_name: cols[0] ?? '', unit_label: cols[1] ?? '', phone: cols[2] ?? '', role_name: roleMap[cols[3]?.toLowerCase()] ?? 'resident' };
+      }).filter((r) => r.display_name);
       setPreview(rows);
     };
     reader.readAsText(file);
@@ -310,20 +339,14 @@ function BulkImport() {
 
   async function handleImport() {
     if (!tenantId || preview.length === 0) return;
-
     setLoading(true);
-
     try {
       const res = await bulkAddResidents(tenantId, preview);
-
       if (res.errors.length === 0) {
         await swalSuccess(`${res.success} warga berhasil ditambahkan`, 'Semua data diimport tanpa kendala.');
         router.push('/residents');
       } else {
-        const errorList = res.errors
-          .map((er) => `Baris ${er.row} (${er.phone}): ${er.error}`)
-          .join('<br>');
-        // Single dialog with a detailed, scrollable breakdown of failed rows.
+        const errorList = res.errors.map((er) => `Baris ${er.row} (${er.phone}): ${er.error}`).join('<br>');
         await Swal.fire({
           icon: res.success > 0 ? 'warning' : 'error',
           iconColor: res.success > 0 ? '#F59E0B' : '#EF4444',
@@ -332,16 +355,16 @@ function BulkImport() {
           confirmButtonText: 'Mengerti',
           buttonsStyling: false,
           customClass: {
-            popup: 'rounded-card !shadow-card-elevated',
-            title: '!text-lg !font-semibold',
+            popup: 'rounded-2xl !shadow-[0_20px_60px_rgba(0,0,0,0.12)]',
+            title: '!text-lg !font-bold',
             confirmButton:
-              'inline-flex items-center justify-center px-5 py-2.5 rounded-btn text-sm font-medium text-white bg-primary hover:bg-primary-dark transition-colors cursor-pointer',
+              'inline-flex items-center justify-center px-5 py-2.5 rounded-xl text-sm font-medium text-white bg-primary hover:bg-primary-dark transition-colors cursor-pointer',
           },
         });
         if (res.success > 0) router.push('/residents');
       }
     } catch (err) {
-      await swalError('Gagal import data', err instanceof Error ? err.message : 'Terjadi kesalahan. Coba lagi.');
+      await swalError('Gagal import data', err instanceof Error ? err.message : 'Terjadi kesalahan.');
     } finally {
       setLoading(false);
     }
@@ -349,94 +372,128 @@ function BulkImport() {
 
   return (
     <div className="space-y-5">
-      {/* Template download */}
-      <div className="bg-primary-50 border border-primary-100 rounded-card p-4">
-        <div className="flex items-start gap-3">
-          <DocumentArrowDownIcon className="w-5 h-5 text-primary-600 mt-0.5 flex-shrink-0" />
-          <div>
-            <p className="text-sm font-medium text-primary-800">Download Template CSV</p>
-            <p className="text-xs text-primary-700/80 mt-1">
-              Format: nama, no_rumah, no_hp, role (warga/pengurus/security)
-            </p>
-            <button
-              onClick={downloadTemplate}
-              className="mt-2 text-xs font-semibold text-primary-700 underline hover:text-primary-800 cursor-pointer"
-            >
-              Download template_warga.csv
-            </button>
-          </div>
+      {/* Template Card */}
+      <div className="bg-blue-50 border border-blue-100 rounded-xl p-4 flex items-start gap-3">
+        <div className="w-9 h-9 rounded-lg bg-white/80 flex items-center justify-center shrink-0">
+          <DocumentArrowDownIcon className="w-5 h-5 text-blue-600" />
+        </div>
+        <div className="flex-1 min-w-0">
+          <p className="text-sm font-bold text-blue-800">Download Template CSV</p>
+          <p className="text-xs text-blue-700 mt-0.5 leading-relaxed">
+            Format: nama, no_rumah, no_hp, role (warga / pengurus / security)
+          </p>
+          <button
+            onClick={downloadTemplate}
+            className="mt-2.5 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-white text-blue-700 border border-blue-200
+              hover:border-blue-300 hover:bg-blue-50 transition-all duration-150 cursor-pointer active:scale-[0.98]"
+          >
+            <DocumentArrowDownIcon className="w-3.5 h-3.5" />
+            template_warga.csv
+          </button>
         </div>
       </div>
 
-      {/* Upload area */}
-      <div className="bg-white rounded-card border border-border shadow-card p-6">
-        <label
-          htmlFor="csv-upload"
-          className="flex flex-col items-center justify-center w-full h-36 border-2 border-dashed border-border rounded-card
-            hover:border-primary/50 hover:bg-surface-sunken transition-colors cursor-pointer"
-        >
-          <div className="flex h-12 w-12 items-center justify-center rounded-full bg-primary-50 text-primary-600 mb-3">
-            <ArrowUpTrayIcon className="w-6 h-6" />
+      {/* Upload Area */}
+      <div className="bg-white rounded-2xl border border-border shadow-card overflow-hidden">
+        <div className="px-6 py-5 border-b border-border-light bg-slate-50/60 flex items-center gap-3">
+          <div className="w-10 h-10 rounded-xl bg-primary-50 flex items-center justify-center ring-1 ring-primary-200">
+            <ArrowUpTrayIcon className="w-5 h-5 text-primary" />
           </div>
-          <p className="text-sm font-medium text-text-secondary">
-            {fileName || 'Klik untuk upload file CSV'}
-          </p>
-          <p className="text-xs text-text-tertiary mt-1">Format: .csv</p>
+          <div>
+            <h2 className="text-base font-bold text-text-primary tracking-tight">Upload CSV</h2>
+            <p className="text-xs text-text-tertiary mt-0.5">Pilih file CSV dan preview sebelum import</p>
+          </div>
+        </div>
+
+        <div className="p-6">
           <input
-            id="csv-upload"
+            ref={fileInputRef}
             type="file"
             accept=".csv"
             onChange={handleFileUpload}
             className="hidden"
           />
-        </label>
+          <button
+            type="button"
+            onClick={() => fileInputRef.current?.click()}
+            className="w-full flex flex-col items-center justify-center gap-2.5 py-8 border-2 border-dashed border-primary/40 bg-white rounded-xl
+              hover:bg-primary-50 hover:border-primary transition-all duration-200 cursor-pointer active:scale-[0.98]"
+          >
+            <div className="w-12 h-12 rounded-full bg-primary-50 flex items-center justify-center ring-1 ring-primary-200">
+              <ArrowUpTrayIcon className="w-5 h-5 text-primary" />
+            </div>
+            <div className="text-center">
+              <p className="text-sm font-semibold text-text-primary">{fileName || 'Klik untuk upload file CSV'}</p>
+              <p className="text-xs text-text-tertiary mt-0.5">Format: .csv (maksimal 1000 baris)</p>
+            </div>
+          </button>
+        </div>
       </div>
 
       {/* Preview */}
       {preview.length > 0 && (
-        <div className="bg-white rounded-card border border-border shadow-card overflow-hidden">
-          <div className="px-5 py-3 border-b border-border bg-surface-sunken">
-            <p className="text-sm font-medium text-text-primary">
-              Preview: {preview.length} warga akan ditambahkan
+        <div className="bg-white rounded-2xl border border-border shadow-card overflow-hidden animate-slide-up">
+          <div className="px-6 py-3.5 border-b border-border-light bg-slate-50/60 flex items-center justify-between">
+            <p className="text-sm font-bold text-text-primary">
+              Preview: {preview.length} warga
             </p>
+            <span className="text-[11px] font-semibold text-text-tertiary bg-slate-100 px-2 py-0.5 rounded-md">
+              {preview.length} rows
+            </span>
           </div>
-          <div className="overflow-x-auto max-h-64 overflow-y-auto">
+          <div className="overflow-x-auto max-h-72 overflow-y-auto">
             <table className="w-full text-sm">
-              <thead className="sticky top-0 bg-surface-sunken">
+              <thead className="sticky top-0 bg-slate-50/90 backdrop-blur-sm">
                 <tr className="border-b border-border">
-                  <th className="table-head-cell !px-4 !py-2">#</th>
-                  <th className="table-head-cell !px-4 !py-2">Nama</th>
-                  <th className="table-head-cell !px-4 !py-2">No Rumah</th>
-                  <th className="table-head-cell !px-4 !py-2">No HP</th>
-                  <th className="table-head-cell !px-4 !py-2">Role</th>
+                  <th className="px-4 py-2.5 text-left text-[10px] font-bold text-text-tertiary uppercase tracking-wider">#</th>
+                  <th className="px-4 py-2.5 text-left text-[10px] font-bold text-text-tertiary uppercase tracking-wider">Nama</th>
+                  <th className="px-4 py-2.5 text-left text-[10px] font-bold text-text-tertiary uppercase tracking-wider">No Rumah</th>
+                  <th className="px-4 py-2.5 text-left text-[10px] font-bold text-text-tertiary uppercase tracking-wider">No HP</th>
+                  <th className="px-4 py-2.5 text-left text-[10px] font-bold text-text-tertiary uppercase tracking-wider">Role</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-divider">
+              <tbody className="divide-y divide-border-light">
                 {preview.map((row, i) => (
-                  <tr key={i} className="hover:bg-surface-sunken transition-colors">
-                    <td className="px-4 py-2 text-text-tertiary tabular-nums">{i + 1}</td>
-                    <td className="px-4 py-2 text-text-primary font-medium">{row.display_name}</td>
-                    <td className="px-4 py-2 text-text-secondary">{row.unit_label}</td>
-                    <td className="px-4 py-2 text-text-secondary tabular-nums">{row.phone}</td>
-                    <td className="px-4 py-2 text-text-secondary">{row.role_name}</td>
+                  <tr key={i} className="hover:bg-slate-50/50 transition-colors">
+                    <td className="px-4 py-2 text-text-tertiary text-xs tabular-nums">{i + 1}</td>
+                    <td className="px-4 py-2 text-text-primary text-xs font-medium">{row.display_name}</td>
+                    <td className="px-4 py-2 text-text-secondary text-xs">{row.unit_label}</td>
+                    <td className="px-4 py-2 text-text-secondary text-xs tabular-nums">{row.phone}</td>
+                    <td className="px-4 py-2">
+                      <span className="inline-flex items-center text-[10px] font-medium bg-surface-variant text-text-secondary px-1.5 py-0.5 rounded-md border border-border">
+                        {row.role_name}
+                      </span>
+                    </td>
                   </tr>
                 ))}
               </tbody>
             </table>
           </div>
-          <div className="px-5 py-3 border-t border-border flex gap-3">
+          <div className="px-6 py-4 border-t border-border-light bg-slate-50/60 flex items-center gap-3">
             <button
               onClick={handleImport}
               disabled={loading || !tenantId}
-              className="inline-flex items-center gap-2 px-5 py-2.5 bg-primary text-white text-sm font-medium rounded-btn
-                hover:bg-primary-dark active:scale-[0.98] disabled:opacity-50 transition-all duration-150 cursor-pointer"
+              className="inline-flex items-center gap-2 px-5 py-2.5 bg-primary text-white text-sm font-semibold rounded-xl
+                shadow-[0_4px_14px_rgba(13,148,136,0.35)] hover:shadow-[0_6px_20px_rgba(13,148,136,0.45)]
+                hover:-translate-y-[1px] active:scale-[0.98] disabled:opacity-60 disabled:hover:translate-y-0
+                transition-all duration-200 cursor-pointer"
             >
-              {loading ? 'Mengimport...' : `Import ${preview.length} Warga`}
+              {loading ? (
+                <>
+                  <ArrowPathIcon className="w-4 h-4 animate-spin" />
+                  Mengimport...
+                </>
+              ) : (
+                <>
+                  <TableCellsIcon className="w-4 h-4" />
+                  Import {preview.length} Warga
+                </>
+              )}
             </button>
             <button
-              onClick={() => { setPreview([]); setFileName(''); }}
-              className="px-5 py-2.5 border border-border text-sm font-medium text-text-secondary rounded-btn
-                hover:bg-surface-variant transition-colors cursor-pointer"
+              onClick={() => { setPreview([]); setFileName(''); if (fileInputRef.current) fileInputRef.current.value = ''; }}
+              className="px-5 py-2.5 border border-border text-sm font-semibold text-text-secondary rounded-xl
+                hover:bg-slate-50 hover:border-border-strong transition-all duration-150 cursor-pointer active:scale-[0.98]"
             >
               Batal
             </button>
