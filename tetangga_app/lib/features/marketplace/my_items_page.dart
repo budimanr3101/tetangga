@@ -10,13 +10,19 @@ import 'package:tetangga_app/features/marketplace/marketplace_page.dart'
     show ThousandsSeparatorFormatter;
 import 'package:tetangga_app/shell/theme/app_theme.dart';
 
-/// Page for managing the current user's marketplace items.
-///
-/// Shows all items posted by the user with options to:
-/// - Mark as sold (terjual)
-/// - Mark as reserved (dipesan)
-/// - Reactivate (tersedia)
-/// - Delete item
+// ---------------------------------------------------------------------------
+// Helpers
+// ---------------------------------------------------------------------------
+
+String _formatPrice(dynamic price) {
+  final amount = (price is int) ? price : int.tryParse(price.toString()) ?? 0;
+  return 'Rp ${amount.toString().replaceAllMapped(RegExp(r'(\d)(?=(\d{3})+(?!\d))'), (m) => '${m[1]}.')}';
+}
+
+// ---------------------------------------------------------------------------
+// My Items Page
+// ---------------------------------------------------------------------------
+
 class MyItemsPage extends StatefulWidget {
   const MyItemsPage({super.key});
 
@@ -70,19 +76,24 @@ class _MyItemsPageState extends State<MyItemsPage> {
       context: context,
       builder: (ctx) => AlertDialog(
         backgroundColor: AppColors.surface,
-        title: const Text('Hapus Dagangan', style: TextStyle(color: AppColors.textPrimary)),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+        title: const Text('Hapus Dagangan', style: TextStyle(color: AppColors.textPrimary, fontWeight: FontWeight.w700)),
         content: const Text(
           'Yakin ingin menghapus dagangan ini? Tindakan ini tidak bisa dibatalkan.',
-          style: TextStyle(color: AppColors.textSecondary),
+          style: TextStyle(color: AppColors.textSecondary, fontSize: 14),
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(ctx).pop(false),
-            child: const Text('Batal'),
+            child: const Text('Batal', style: TextStyle(color: AppColors.textSecondary)),
           ),
           FilledButton(
             onPressed: () => Navigator.of(ctx).pop(true),
-            style: FilledButton.styleFrom(backgroundColor: AppColors.error),
+            style: FilledButton.styleFrom(
+              backgroundColor: AppColors.error,
+              foregroundColor: Colors.white,
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+            ),
             child: const Text('Hapus'),
           ),
         ],
@@ -96,11 +107,6 @@ class _MyItemsPageState extends State<MyItemsPage> {
           .eq('id', itemId);
       _loadMyItems();
     }
-  }
-
-  String _formatPrice(dynamic price) {
-    final amount = (price is int) ? price : int.tryParse(price.toString()) ?? 0;
-    return 'Rp ${amount.toString().replaceAllMapped(RegExp(r'(\d)(?=(\d{3})+(?!\d))'), (m) => '${m[1]}.')}';
   }
 
   Widget _statusBadge(String status) {
@@ -117,14 +123,14 @@ class _MyItemsPageState extends State<MyItemsPage> {
     final color = colors[status] ?? AppColors.textSecondary;
 
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
       decoration: BoxDecoration(
         color: color.withValues(alpha: 0.12),
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(20),
       ),
       child: Text(
         labels[status] ?? status,
-        style: TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: color),
+        style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: color, letterSpacing: 0.2),
       ),
     );
   }
@@ -132,29 +138,40 @@ class _MyItemsPageState extends State<MyItemsPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Dagangan Saya')),
+      backgroundColor: AppColors.background,
+      appBar: AppBar(
+        backgroundColor: AppColors.background,
+        elevation: 0,
+        surfaceTintColor: Colors.transparent,
+        title: const Text(
+          'Dagangan Saya',
+          style: TextStyle(
+            fontSize: 18,
+            fontWeight: FontWeight.w700,
+            color: AppColors.textPrimary,
+            letterSpacing: 0.2,
+          ),
+        ),
+        iconTheme: const IconThemeData(color: AppColors.textPrimary),
+      ),
       body: _isLoading
-          ? const Center(child: CircularProgressIndicator(strokeWidth: 2, color: AppColors.primary))
+          ? const Center(
+              child: SizedBox(
+                width: 24,
+                height: 24,
+                child: CircularProgressIndicator(strokeWidth: 2.5, color: AppColors.primary),
+              ),
+            )
           : _items.isEmpty
-              ? Center(
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Icon(Icons.storefront_outlined, size: 48, color: AppColors.textTertiary.withValues(alpha: 0.5)),
-                      const SizedBox(height: 12),
-                      const Text('Belum ada dagangan', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: AppColors.textPrimary)),
-                      const SizedBox(height: 4),
-                      const Text('Mulai jual barang di Marketplace', style: TextStyle(fontSize: 13, color: AppColors.textSecondary)),
-                    ],
-                  ),
-                )
+              ? _buildEmptyState()
               : RefreshIndicator(
                   onRefresh: _loadMyItems,
                   color: AppColors.primary,
+                  backgroundColor: AppColors.surface,
                   child: ListView.separated(
-                    padding: const EdgeInsets.all(16),
+                    padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
                     itemCount: _items.length,
-                    separatorBuilder: (_, __) => const SizedBox(height: 12),
+                    separatorBuilder: (_, __) => const SizedBox(height: 14),
                     itemBuilder: (context, index) {
                       final item = _items[index];
                       final images = List<String>.from(item['images'] ?? []);
@@ -163,67 +180,76 @@ class _MyItemsPageState extends State<MyItemsPage> {
                       return Container(
                         decoration: BoxDecoration(
                           color: AppColors.surface,
-                          borderRadius: BorderRadius.circular(12),
+                          borderRadius: BorderRadius.circular(14),
                           border: Border.all(color: AppColors.border),
                         ),
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            // Image + info
+                            // Content
                             Padding(
-                              padding: const EdgeInsets.all(12),
+                              padding: const EdgeInsets.all(14),
                               child: Row(
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
                                   // Thumbnail
                                   ClipRRect(
-                                    borderRadius: BorderRadius.circular(8),
+                                    borderRadius: BorderRadius.circular(10),
                                     child: images.isNotEmpty
                                         ? Image.network(
                                             images.first,
-                                            width: 72,
-                                            height: 72,
+                                            width: 80,
+                                            height: 80,
                                             fit: BoxFit.cover,
-                                            errorBuilder: (_, __, ___) => Container(
-                                              width: 72, height: 72,
-                                              color: AppColors.surfaceVariant,
-                                              child: const Icon(Icons.image_outlined, color: AppColors.textTertiary),
-                                            ),
+                                            errorBuilder: (_, __, ___) => _imagePlaceholder(),
                                           )
-                                        : Container(
-                                            width: 72, height: 72,
-                                            color: AppColors.surfaceVariant,
-                                            child: const Icon(Icons.image_outlined, color: AppColors.textTertiary),
-                                          ),
+                                        : _imagePlaceholder(),
                                   ),
-                                  const SizedBox(width: 12),
+                                  const SizedBox(width: 14),
                                   // Info
                                   Expanded(
                                     child: Column(
                                       crossAxisAlignment: CrossAxisAlignment.start,
                                       children: [
                                         Row(
+                                          crossAxisAlignment: CrossAxisAlignment.start,
                                           children: [
                                             Expanded(
                                               child: Text(
                                                 item['title'] ?? '',
-                                                style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: AppColors.textPrimary),
-                                                maxLines: 1,
+                                                style: const TextStyle(
+                                                  fontSize: 15,
+                                                  fontWeight: FontWeight.w700,
+                                                  color: AppColors.textPrimary,
+                                                  height: 1.3,
+                                                ),
+                                                maxLines: 2,
                                                 overflow: TextOverflow.ellipsis,
                                               ),
                                             ),
+                                            const SizedBox(width: 8),
                                             _statusBadge(status),
                                           ],
                                         ),
-                                        const SizedBox(height: 4),
+                                        const SizedBox(height: 6),
                                         Text(
                                           _formatPrice(item['price']),
-                                          style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: AppColors.primary),
+                                          style: const TextStyle(
+                                            fontSize: 16,
+                                            fontWeight: FontWeight.w800,
+                                            color: AppColors.primary,
+                                          ),
                                         ),
-                                        const SizedBox(height: 2),
-                                        Text(
-                                          item['category'] ?? '',
-                                          style: const TextStyle(fontSize: 12, color: AppColors.textSecondary),
+                                        const SizedBox(height: 4),
+                                        Row(
+                                          children: [
+                                            Icon(Icons.category_outlined, size: 12, color: AppColors.textTertiary),
+                                            const SizedBox(width: 4),
+                                            Text(
+                                              item['category'] ?? '',
+                                              style: const TextStyle(fontSize: 12, color: AppColors.textSecondary),
+                                            ),
+                                          ],
                                         ),
                                       ],
                                     ),
@@ -231,12 +257,11 @@ class _MyItemsPageState extends State<MyItemsPage> {
                                 ],
                               ),
                             ),
+                            // Divider
+                            Divider(height: 1, color: AppColors.border.withValues(alpha: 0.6)),
                             // Actions
-                            Container(
-                              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-                              decoration: const BoxDecoration(
-                                border: Border(top: BorderSide(color: AppColors.divider)),
-                              ),
+                            Padding(
+                              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
                               child: Row(
                                 children: [
                                   _actionButton('Edit', Icons.edit_outlined, () => _editItem(item)),
@@ -266,6 +291,52 @@ class _MyItemsPageState extends State<MyItemsPage> {
     );
   }
 
+  Widget _imagePlaceholder() {
+    return Container(
+      width: 80,
+      height: 80,
+      decoration: BoxDecoration(
+        color: AppColors.surfaceVariant,
+        borderRadius: BorderRadius.circular(10),
+      ),
+      child: const Icon(Icons.image_outlined, color: AppColors.textTertiary, size: 28),
+    );
+  }
+
+  Widget _buildEmptyState() {
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.all(24),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Container(
+              width: 80,
+              height: 80,
+              decoration: BoxDecoration(
+                color: AppColors.surface,
+                shape: BoxShape.circle,
+                border: Border.all(color: AppColors.border),
+              ),
+              child: Icon(Icons.storefront_outlined, size: 36, color: AppColors.textTertiary.withValues(alpha: 0.6)),
+            ),
+            const SizedBox(height: 16),
+            const Text(
+              'Belum ada dagangan',
+              style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: AppColors.textPrimary),
+            ),
+            const SizedBox(height: 6),
+            const Text(
+              'Mulai jual barang di Marketplace',
+              style: TextStyle(fontSize: 14, color: AppColors.textSecondary),
+              textAlign: TextAlign.center,
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
   Future<void> _editItem(Map<String, dynamic> item) async {
     final result = await Navigator.of(context).push<bool>(
       MaterialPageRoute(builder: (_) => _EditItemPage(item: item)),
@@ -282,14 +353,18 @@ class _MyItemsPageState extends State<MyItemsPage> {
         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
         decoration: BoxDecoration(
           color: color.withValues(alpha: 0.08),
-          borderRadius: BorderRadius.circular(6),
+          borderRadius: BorderRadius.circular(8),
+          border: Border.all(color: color.withValues(alpha: 0.2)),
         ),
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
             Icon(icon, size: 14, color: color),
             const SizedBox(width: 4),
-            Text(label, style: TextStyle(fontSize: 12, fontWeight: FontWeight.w500, color: color)),
+            Text(
+              label,
+              style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: color, letterSpacing: 0.2),
+            ),
           ],
         ),
       ),
@@ -297,7 +372,10 @@ class _MyItemsPageState extends State<MyItemsPage> {
   }
 }
 
-/// Page for editing an existing marketplace item.
+// ---------------------------------------------------------------------------
+// Edit Item Page
+// ---------------------------------------------------------------------------
+
 class _EditItemPage extends StatefulWidget {
   final Map<String, dynamic> item;
 
@@ -316,9 +394,8 @@ class _EditItemPageState extends State<_EditItemPage> {
   late String _category;
   bool _isSubmitting = false;
 
-  // Photo management
-  late List<String> _existingImages; // URLs from database
-  final List<XFile> _newImages = []; // Newly picked images
+  late List<String> _existingImages;
+  final List<XFile> _newImages = [];
 
   int get _totalImageCount => _existingImages.length + _newImages.length;
 
@@ -355,33 +432,6 @@ class _EditItemPageState extends State<_EditItemPage> {
         );
   }
 
-  /// Returns a magnitude label like "Rp 1,5 juta" so the user can quickly
-  /// confirm whether they typed thousands, ten-thousands, etc.
-  String? _priceHelperText(String text) {
-    final digits = text.replaceAll(RegExp(r'[^\d]'), '');
-    if (digits.isEmpty) return null;
-    final value = int.tryParse(digits);
-    if (value == null || value == 0) return null;
-    if (value >= 1000000000) {
-      return 'Rp ${_trimZeros(value / 1000000000)} miliar';
-    }
-    if (value >= 1000000) {
-      return 'Rp ${_trimZeros(value / 1000000)} juta';
-    }
-    if (value >= 1000) {
-      return 'Rp ${_trimZeros(value / 1000)} ribu';
-    }
-    return 'Rp $value';
-  }
-
-  String _trimZeros(double value) {
-    final fixed = value.toStringAsFixed(2);
-    final trimmed = fixed
-        .replaceFirst(RegExp(r'0+$'), '')
-        .replaceFirst(RegExp(r'\.$'), '');
-    return trimmed.replaceAll('.', ',');
-  }
-
   @override
   void dispose() {
     _titleController.dispose();
@@ -396,15 +446,11 @@ class _EditItemPageState extends State<_EditItemPage> {
     final priceText = _priceController.text.replaceAll(RegExp(r'[^\d]'), '');
 
     if (title.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Nama barang wajib diisi'), behavior: SnackBarBehavior.floating),
-      );
+      _showSnack('Nama barang wajib diisi');
       return;
     }
     if (priceText.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Harga wajib diisi'), behavior: SnackBarBehavior.floating),
-      );
+      _showSnack('Harga wajib diisi');
       return;
     }
 
@@ -416,7 +462,6 @@ class _EditItemPageState extends State<_EditItemPage> {
       final price = int.tryParse(priceText) ?? 0;
       final description = _descController.text.trim();
 
-      // Upload new images
       List<String> allImageUrls = List.from(_existingImages);
       for (final img in _newImages) {
         final bytes = await img.readAsBytes();
@@ -439,205 +484,194 @@ class _EditItemPageState extends State<_EditItemPage> {
 
       if (mounted) Navigator.of(context).pop(true);
     } catch (e) {
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Gagal menyimpan: $e'), behavior: SnackBarBehavior.floating),
-        );
-      }
+      if (mounted) _showSnack('Gagal menyimpan: $e');
     } finally {
       if (mounted) setState(() => _isSubmitting = false);
     }
   }
 
+  void _showSnack(String msg) {
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(msg, style: const TextStyle(fontSize: 13)),
+        behavior: SnackBarBehavior.floating,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+        backgroundColor: AppColors.surface,
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
+    final primary = AppColors.primary;
+
     return Scaffold(
-      appBar: AppBar(title: const Text('Edit Dagangan')),
+      backgroundColor: AppColors.background,
+      appBar: AppBar(
+        backgroundColor: AppColors.background,
+        elevation: 0,
+        scrolledUnderElevation: 0,
+        leading: IconButton(
+          onPressed: () => Navigator.of(context).pop(),
+          icon: const Icon(Icons.close, color: AppColors.textPrimary),
+        ),
+        centerTitle: true,
+        title: const Text(
+          'Edit Dagangan',
+          style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: AppColors.textPrimary),
+        ),
+        bottom: PreferredSize(
+          preferredSize: const Size.fromHeight(1),
+          child: Container(
+            height: 0.5,
+            color: AppColors.surfaceVariant.withValues(alpha: 0.3),
+          ),
+        ),
+      ),
       body: Column(
         children: [
           Expanded(
             child: SingleChildScrollView(
-              padding: const EdgeInsets.all(16),
+              padding: const EdgeInsets.all(24),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  // Nama Barang
-                  TextField(
+                  _buildLabel('Nama Barang'),
+                  const SizedBox(height: 8),
+                  _buildInput(
                     controller: _titleController,
-                    style: const TextStyle(color: AppColors.textPrimary),
-                    decoration: const InputDecoration(
-                      labelText: 'Nama Barang',
-                      hintText: 'Sofa L bekas',
-                    ),
+                    hint: 'Sofa L bekas ...',
+                    primary: primary,
+                    prefixIcon: const Icon(Icons.inventory_2_outlined, size: 20, color: AppColors.textTertiary),
                   ),
-                  const SizedBox(height: 14),
-                  // Harga
-                  TextField(
+                  const SizedBox(height: 20),
+
+                  _buildLabel('Harga'),
+                  const SizedBox(height: 8),
+                  _buildInput(
                     controller: _priceController,
-                    keyboardType: TextInputType.number,
-                    inputFormatters: [
-                      FilteringTextInputFormatter.digitsOnly,
-                      ThousandsSeparatorFormatter(),
-                    ],
-                    style: const TextStyle(color: AppColors.textPrimary),
-                    decoration: InputDecoration(
-                      labelText: 'Harga (Rp)',
-                      hintText: '1.500.000',
-                      prefixText: 'Rp ',
-                      helperText: _priceHelperText(_priceController.text),
-                    ),
-                    onChanged: (_) => setState(() {}),
+                    hint: 'Rp 1.500.000',
+                    primary: primary,
+                    prefixIcon: const Icon(Icons.payments_outlined, size: 20, color: AppColors.textTertiary),
+                    keyboard: TextInputType.number,
+                    inputFormatters: [ThousandsSeparatorFormatter()],
                   ),
-                  const SizedBox(height: 14),
-                  // Deskripsi
-                  TextField(
+                  const SizedBox(height: 20),
+
+                  _buildLabel('Deskripsi (opsional)'),
+                  const SizedBox(height: 8),
+                  _buildInput(
                     controller: _descController,
-                    maxLines: 3,
-                    style: const TextStyle(color: AppColors.textPrimary),
-                    decoration: const InputDecoration(
-                      labelText: 'Deskripsi (opsional)',
-                      hintText: 'Kondisi 90%, baru pakai 6 bulan',
-                      alignLabelWithHint: true,
-                    ),
+                    hint: 'Ceritakan kondisi barang, ukuran, warna, dll.',
+                    primary: primary,
+                    prefixIcon: const Icon(Icons.notes, size: 20, color: AppColors.textTertiary),
+                    maxLines: 4,
                   ),
-                  const SizedBox(height: 14),
-                  // Nomor WhatsApp
-                  TextField(
+                  const SizedBox(height: 20),
+
+                  _buildLabel('Nomor WhatsApp'),
+                  const SizedBox(height: 8),
+                  _buildInput(
                     controller: _waController,
-                    keyboardType: TextInputType.phone,
-                    style: const TextStyle(color: AppColors.textPrimary),
-                    decoration: const InputDecoration(
-                      labelText: 'Nomor WhatsApp',
-                      hintText: '08123456789',
-                      prefixIcon: Icon(Icons.chat, size: 20),
-                    ),
+                    hint: '08123456789',
+                    primary: primary,
+                    prefixIcon: const Icon(Icons.chat_outlined, size: 20, color: AppColors.textTertiary),
+                    keyboard: TextInputType.phone,
                   ),
-                  const SizedBox(height: 20),
-                  // Photos section
-                  const Text('Foto', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: AppColors.textSecondary)),
-                  const SizedBox(height: 8),
-                  // Existing + new images preview
-                  if (_totalImageCount > 0) ...[
-                    SizedBox(
-                      height: 88,
-                      child: ListView.separated(
-                        scrollDirection: Axis.horizontal,
-                        itemCount: _totalImageCount,
-                        separatorBuilder: (_, _) => const SizedBox(width: 8),
-                        itemBuilder: (_, i) {
-                          if (i < _existingImages.length) {
-                            // Existing image from URL
-                            return _buildExistingImageTile(i);
-                          } else {
-                            // New image from XFile
-                            return _buildNewImageTile(i - _existingImages.length);
-                          }
-                        },
-                      ),
-                    ),
-                    const SizedBox(height: 12),
-                  ],
-                  // Add photo button
-                  if (_totalImageCount < 3)
-                    GestureDetector(
-                      onTap: () async {
-                        final remaining = 3 - _totalImageCount;
-                        if (remaining <= 0) return;
-                        final imgs = await showMultiImageSourcePicker(context, maxImages: remaining);
-                        if (imgs.isNotEmpty) {
-                          setState(() => _newImages.addAll(imgs.take(remaining)));
-                        }
-                      },
-                      child: Container(
-                        padding: const EdgeInsets.symmetric(vertical: 12),
-                        decoration: BoxDecoration(border: Border.all(color: AppColors.border), borderRadius: BorderRadius.circular(8)),
-                        child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-                          const Icon(Icons.camera_alt_outlined, size: 20, color: AppColors.primary),
-                          const SizedBox(width: 8),
-                          Text(
-                            _totalImageCount == 0 ? 'Tambah Foto' : 'Tambah Foto ($_totalImageCount/3)',
-                            style: const TextStyle(fontSize: 14, color: AppColors.primary, fontWeight: FontWeight.w500),
-                          ),
-                        ]),
-                      ),
-                    ),
-                  const SizedBox(height: 20),
-                  // Kondisi
-                  const Text('Kondisi', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: AppColors.textSecondary)),
-                  const SizedBox(height: 8),
+                  const SizedBox(height: 24),
+
+                  // Condition
+                  _buildLabel('Kondisi'),
+                  const SizedBox(height: 10),
                   Wrap(
                     spacing: 8,
                     runSpacing: 8,
                     children: _conditions.map((c) {
-                      final isSelected = _condition == c.$1;
-                      return GestureDetector(
+                      return _OptionChip(
+                        label: c.$2,
+                        isSelected: _condition == c.$1,
                         onTap: () => setState(() => _condition = c.$1),
-                        child: Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-                          constraints: const BoxConstraints(minHeight: 44),
-                          decoration: BoxDecoration(
-                            color: isSelected ? AppColors.primary.withValues(alpha: 0.12) : Colors.transparent,
-                            borderRadius: BorderRadius.circular(8),
-                            border: Border.all(color: isSelected ? AppColors.primary : AppColors.border),
-                          ),
-                          child: Text(
-                            c.$2,
-                            style: TextStyle(
-                              fontSize: 13,
-                              fontWeight: isSelected ? FontWeight.w600 : FontWeight.w400,
-                              color: isSelected ? AppColors.primary : AppColors.textSecondary,
-                            ),
-                          ),
-                        ),
                       );
                     }).toList(),
                   ),
-                  const SizedBox(height: 20),
-                  // Kategori
-                  const Text('Kategori', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: AppColors.textSecondary)),
-                  const SizedBox(height: 8),
+                  const SizedBox(height: 24),
+
+                  // Category
+                  _buildLabel('Kategori'),
+                  const SizedBox(height: 10),
                   Wrap(
                     spacing: 8,
                     runSpacing: 8,
                     children: _categories.map((c) {
-                      final isSelected = _category == c;
-                      return GestureDetector(
+                      return _OptionChip(
+                        label: c,
+                        isSelected: _category == c,
                         onTap: () => setState(() => _category = c),
-                        child: Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-                          constraints: const BoxConstraints(minHeight: 44),
-                          decoration: BoxDecoration(
-                            color: isSelected ? AppColors.primary.withValues(alpha: 0.12) : Colors.transparent,
-                            borderRadius: BorderRadius.circular(8),
-                            border: Border.all(color: isSelected ? AppColors.primary : AppColors.border),
-                          ),
-                          child: Text(
-                            c,
-                            style: TextStyle(
-                              fontSize: 13,
-                              fontWeight: isSelected ? FontWeight.w600 : FontWeight.w400,
-                              color: isSelected ? AppColors.primary : AppColors.textSecondary,
-                            ),
-                          ),
-                        ),
                       );
                     }).toList(),
                   ),
+                  const SizedBox(height: 24),
+
+                  // Photos
+                  _buildLabel('Foto'),
+                  const SizedBox(height: 10),
+                  SizedBox(
+                    height: 88,
+                    child: ListView.separated(
+                      scrollDirection: Axis.horizontal,
+                      itemCount: _totalImageCount + (_totalImageCount < 3 ? 1 : 0),
+                      separatorBuilder: (_, __) => const SizedBox(width: 10),
+                      itemBuilder: (_, i) {
+                        if (i < _existingImages.length) {
+                          return _buildExistingThumb(i);
+                        } else if (i < _existingImages.length + _newImages.length) {
+                          return _buildNewThumb(i - _existingImages.length);
+                        } else {
+                          return _PhotoAddBox(onTap: _pickPhotos);
+                        }
+                      },
+                    ),
+                  ),
+                  const SizedBox(height: 24),
                 ],
               ),
             ),
           ),
-          // Save button
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
-            child: SizedBox(
-              width: double.infinity,
-              height: 48,
-              child: FilledButton(
-                onPressed: _isSubmitting ? null : _submit,
-                child: _isSubmitting
-                    ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
-                    : const Text('Simpan Perubahan', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600)),
+          // Submit button
+          Container(
+            decoration: BoxDecoration(
+              color: AppColors.background,
+              border: Border(
+                top: BorderSide(color: AppColors.surfaceVariant.withValues(alpha: 0.3)),
+              ),
+            ),
+            child: SafeArea(
+              top: false,
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(24, 10, 24, 16),
+                child: SizedBox(
+                  width: double.infinity,
+                  height: 52,
+                  child: FilledButton(
+                    onPressed: _isSubmitting ? null : _submit,
+                    style: FilledButton.styleFrom(
+                      backgroundColor: primary,
+                      disabledBackgroundColor: primary.withValues(alpha: 0.35),
+                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                      elevation: 0,
+                    ),
+                    child: _isSubmitting
+                        ? const SizedBox(
+                            width: 22,
+                            height: 22,
+                            child: CircularProgressIndicator(strokeWidth: 2.5, color: Colors.white),
+                          )
+                        : const Text(
+                            'Simpan Perubahan',
+                            style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: Colors.white, letterSpacing: 0.3),
+                          ),
+                  ),
+                ),
               ),
             ),
           ),
@@ -646,32 +680,106 @@ class _EditItemPageState extends State<_EditItemPage> {
     );
   }
 
-  Widget _buildExistingImageTile(int index) {
+  // ─── helpers ───
+
+  Widget _buildLabel(String text) {
+    return Text(
+      text,
+      style: const TextStyle(
+        fontSize: 13,
+        fontWeight: FontWeight.w600,
+        color: AppColors.textSecondary,
+        letterSpacing: 0.2,
+      ),
+    );
+  }
+
+  Widget _buildInput({
+    required TextEditingController controller,
+    required String hint,
+    required Color primary,
+    Widget? prefixIcon,
+    TextInputType? keyboard,
+    List<TextInputFormatter>? inputFormatters,
+    int maxLines = 1,
+  }) {
+    return TextFormField(
+      controller: controller,
+      keyboardType: keyboard,
+      inputFormatters: inputFormatters,
+      maxLines: maxLines,
+      style: const TextStyle(
+        fontSize: 15,
+        color: AppColors.textPrimary,
+        fontWeight: FontWeight.w500,
+        letterSpacing: 0.2,
+      ),
+      decoration: InputDecoration(
+        hintText: hint,
+        hintStyle: const TextStyle(
+          color: AppColors.textTertiary,
+          fontSize: 14,
+        ),
+        prefixIcon: prefixIcon,
+        filled: true,
+        fillColor: AppColors.background.withValues(alpha: 0.6),
+        contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
+        border: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(14),
+          borderSide: const BorderSide(color: AppColors.border),
+        ),
+        enabledBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(14),
+          borderSide: const BorderSide(color: AppColors.border),
+        ),
+        focusedBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(14),
+          borderSide: BorderSide(
+            color: primary.withValues(alpha: 0.8),
+            width: 1.5,
+          ),
+        ),
+      ),
+    );
+  }
+
+  Future<void> _pickPhotos() async {
+    if (_totalImageCount >= 3) return;
+    final remaining = 3 - _totalImageCount;
+    final imgs = await showMultiImageSourcePicker(context, maxImages: remaining);
+    if (imgs.isNotEmpty) {
+      setState(() => _newImages.addAll(imgs.take(remaining)));
+    }
+  }
+
+  Widget _buildExistingThumb(int index) {
     return Stack(
       children: [
         ClipRRect(
-          borderRadius: BorderRadius.circular(8),
+          borderRadius: BorderRadius.circular(14),
           child: Image.network(
             _existingImages[index],
             width: 88,
             height: 88,
             fit: BoxFit.cover,
             errorBuilder: (_, __, ___) => Container(
-              width: 88, height: 88,
+              width: 88,
+              height: 88,
               color: AppColors.surfaceVariant,
               child: const Icon(Icons.image_outlined, color: AppColors.textTertiary),
             ),
           ),
         ),
         Positioned(
-          top: 4,
-          right: 4,
+          top: 6,
+          right: 6,
           child: GestureDetector(
             onTap: () => setState(() => _existingImages.removeAt(index)),
             child: Container(
-              width: 22, height: 22,
-              decoration: const BoxDecoration(color: Colors.black54, shape: BoxShape.circle),
-              child: const Icon(Icons.close, size: 13, color: Colors.white),
+              width: 22,
+              height: 22,
+              decoration: const BoxDecoration(color: Colors.black87, shape: BoxShape.circle),
+              child: const Icon(Icons.close, size: 12, color: Colors.white),
             ),
           ),
         ),
@@ -679,41 +787,125 @@ class _EditItemPageState extends State<_EditItemPage> {
     );
   }
 
-  Widget _buildNewImageTile(int index) {
+  Widget _buildNewThumb(int index) {
     return Stack(
       children: [
         ClipRRect(
-          borderRadius: BorderRadius.circular(8),
+          borderRadius: BorderRadius.circular(14),
           child: FutureBuilder<Uint8List>(
             future: _newImages[index].readAsBytes(),
             builder: (_, snap) => snap.hasData
                 ? Image.memory(snap.data!, width: 88, height: 88, fit: BoxFit.cover)
-                : Container(width: 88, height: 88, color: AppColors.surfaceVariant),
+                : Container(
+                    width: 88,
+                    height: 88,
+                    color: AppColors.surfaceVariant,
+                    child: const SizedBox(
+                      width: 20,
+                      height: 20,
+                      child: CircularProgressIndicator(strokeWidth: 2, color: AppColors.primary),
+                    ),
+                  ),
           ),
         ),
         Positioned(
-          top: 4,
-          right: 4,
+          top: 6,
+          right: 6,
           child: GestureDetector(
             onTap: () => setState(() => _newImages.removeAt(index)),
             child: Container(
-              width: 22, height: 22,
-              decoration: const BoxDecoration(color: Colors.black54, shape: BoxShape.circle),
-              child: const Icon(Icons.close, size: 13, color: Colors.white),
+              width: 22,
+              height: 22,
+              decoration: const BoxDecoration(color: Colors.black87, shape: BoxShape.circle),
+              child: const Icon(Icons.close, size: 12, color: Colors.white),
             ),
           ),
         ),
-        // "NEW" badge
-        Positioned(
-          bottom: 4,
-          left: 4,
-          child: Container(
-            padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 2),
-            decoration: BoxDecoration(color: AppColors.primary, borderRadius: BorderRadius.circular(4)),
-            child: const Text('BARU', style: TextStyle(fontSize: 8, fontWeight: FontWeight.w700, color: Colors.white)),
+      ],
+    );
+  }
+}
+
+// ─── Shared chip style ───
+
+class _OptionChip extends StatelessWidget {
+  final String label;
+  final bool isSelected;
+  final VoidCallback onTap;
+
+  const _OptionChip({required this.label, required this.isSelected, required this.onTap});
+
+  @override
+  Widget build(BuildContext context) {
+    return GestureDetector(
+      onTap: onTap,
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 200),
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
+        decoration: BoxDecoration(
+          color: isSelected
+              ? AppColors.primary.withValues(alpha: 0.12)
+              : AppColors.surface.withValues(alpha: 0.5),
+          borderRadius: BorderRadius.circular(20),
+          border: Border.all(
+            color: isSelected
+                ? AppColors.primary.withValues(alpha: 0.4)
+                : Colors.white.withValues(alpha: 0.08),
           ),
         ),
-      ],
+        child: Text(
+          label,
+          style: TextStyle(
+            fontSize: 12,
+            fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
+            color: isSelected ? AppColors.primary : AppColors.textSecondary,
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _PhotoAddBox extends StatelessWidget {
+  final VoidCallback onTap;
+
+  const _PhotoAddBox({required this.onTap});
+
+  @override
+  Widget build(BuildContext context) {
+    return GestureDetector(
+      onTap: onTap,
+      child: Container(
+        width: 88,
+        height: 88,
+        decoration: BoxDecoration(
+          color: AppColors.surface.withValues(alpha: 0.4),
+          borderRadius: BorderRadius.circular(14),
+          border: Border.all(
+            color: AppColors.surfaceVariant.withValues(alpha: 0.6),
+            width: 1.5,
+          ),
+        ),
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Icon(
+              Icons.add_photo_alternate_outlined,
+              size: 26,
+              color: AppColors.textTertiary.withValues(alpha: 0.7),
+            ),
+            const SizedBox(height: 4),
+            Text(
+              'Tambah',
+              style: TextStyle(
+                fontSize: 11,
+                fontWeight: FontWeight.w500,
+                color: AppColors.textTertiary.withValues(alpha: 0.7),
+              ),
+            ),
+          ],
+        ),
+      ),
     );
   }
 }
