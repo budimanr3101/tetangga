@@ -21,7 +21,15 @@ interface ModuleInfo {
   version: string;
   dependencies: string[];
   isActive: boolean;
+  isDefault: boolean;
 }
+
+const DEFAULT_MODULE_IDS = new Set([
+  'papan_warga',
+  'pengumuman',
+  'iuran',
+  'marketplace',
+]);
 
 function avatarColor(id: string) {
   const colors = [
@@ -60,16 +68,31 @@ export default function ModulesPage() {
     setTenantId(activeTenantId);
 
     const { data: tenant } = await supabase.from('tenants').select('active_module_ids').eq('id', activeTenantId).single();
-    const activeIds: string[] = tenant?.active_module_ids ?? [];
+    const rawIds: string[] = tenant?.active_module_ids ?? [];
+    // Pastikan default modules selalu aktif di DB juga
+    const combined = [...rawIds, ...Array.from(DEFAULT_MODULE_IDS)];
+    const activeIds = combined.filter((v, i, a) => a.indexOf(v) === i);
+    if (activeIds.length !== rawIds.length && activeTenantId) {
+      await supabase.from('tenants').update({ active_module_ids: activeIds }).eq('id', activeTenantId);
+    }
     setActiveModuleIds(activeIds);
     setOriginalActiveIds(activeIds);
 
     const { data: catalog } = await supabase.from('module_catalog').select('*').order('display_name');
-    setModules((catalog ?? []).map((m) => ({ ...m, dependencies: m.dependencies ?? [], isActive: activeIds.includes(m.module_id) })));
+    setModules((catalog ?? []).map((m) => ({
+      ...m,
+      dependencies: m.dependencies ?? [],
+      isActive: activeIds.includes(m.module_id),
+      isDefault: DEFAULT_MODULE_IDS.has(m.module_id),
+    })));
     setLoading(false);
   }
 
   function toggleModule(moduleId: string, currentlyActive: boolean) {
+    if (DEFAULT_MODULE_IDS.has(moduleId)) {
+      setMessage('Modul default tidak dapat dinonaktifkan karena dibutuhkan untuk manajemen komunitas.');
+      return;
+    }
     if (currentlyActive) {
       setActiveModuleIds(prev => prev.filter(id => id !== moduleId));
     } else {
@@ -183,34 +206,23 @@ export default function ModulesPage() {
         </div>
       )}
 
-      {/* Module Cards */}
-      <div className="space-y-3">
-        {modules.length === 0 ? (
-          <div className="bg-white rounded-xl border border-border shadow-card p-10 text-center">
-            <div className="w-14 h-14 rounded-full bg-surface-variant mx-auto mb-4 flex items-center justify-center">
-              <PuzzlePieceIcon className="w-7 h-7 text-text-tertiary" />
-            </div>
-            <p className="text-sm font-medium text-text-secondary">Belum ada modul terdaftar</p>
-            <p className="text-xs text-text-tertiary mt-1">Hubungi platform admin untuk menambahkan modul</p>
-          </div>
-        ) : (
-          modules.map((mod) => {
-            const isActive = activeModuleIds.includes(mod.module_id);
-            const wasChanged = isActive !== originalActiveIds.includes(mod.module_id);
+      {/* Default Modules */}
+      <div className="space-y-2">
+        <div className="flex items-center gap-2">
+          <div className="h-3.5 w-0.5 rounded-full bg-primary" />
+          <h2 className="text-xs font-bold text-text-secondary tracking-wide uppercase">Modul Default (Wajib Aktif)</h2>
+        </div>
+        <div className="space-y-3">
+          {modules.filter(m => m.isDefault).map((mod) => {
             const av = avatarColor(mod.module_id);
             const initial = mod.display_name.charAt(0).toUpperCase();
-
             return (
               <div
                 key={mod.module_id}
-                className={`relative bg-white rounded-xl border p-5 flex items-center gap-4 transition-all duration-200 ${
-                  wasChanged
-                    ? 'border-primary shadow-[0_0_0_3px_rgba(13,148,136,0.08)]'
-                    : 'border-border shadow-card hover:shadow-card-hover hover:border-border-strong'
-                }`}
+                className="relative bg-white rounded-xl border p-5 flex items-center gap-4 border-border shadow-card"
               >
-                {/* Left accent strip when active */}
-                <div className={`absolute left-0 top-4 bottom-4 w-1 rounded-full transition-colors duration-200 ${isActive ? 'bg-primary' : 'bg-slate-200'}`} />
+                {/* Left accent strip always primary for default */}
+                <div className="absolute left-0 top-4 bottom-4 w-1 rounded-full bg-primary" />
 
                 {/* Avatar */}
                 <div className={`w-11 h-11 rounded-xl ${av.bg} flex items-center justify-center shrink-0 ring-1 ${av.ring}`}>
@@ -224,63 +236,132 @@ export default function ModulesPage() {
                     <span className="text-[10px] font-semibold text-text-tertiary bg-surface-variant px-1.5 py-0.5 rounded-md border border-border">
                       v{mod.version}
                     </span>
-                    {wasChanged && (
-                      <span className={`inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-md ${
-                        isActive ? 'bg-primary-50 text-primary border border-primary-200' : 'bg-amber-50 text-amber-600 border border-amber-200'
-                      }`}>
-                        {isActive ? <CheckIcon className="w-2.5 h-2.5" /> : <XMarkIcon className="w-2.5 h-2.5" />}
-                        {isActive ? 'Akan diaktifkan' : 'Akan dinonaktifkan'}
-                      </span>
-                    )}
-                    {isActive && !wasChanged && (
-                      <span className="inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-md bg-emerald-50 text-emerald-600 border border-emerald-200">
-                        <ShieldCheckIcon className="w-2.5 h-2.5" />
-                        Aktif
-                      </span>
-                    )}
+                    <span className="inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-md bg-primary-50 text-primary border border-primary-200">
+                      <ShieldCheckIcon className="w-2.5 h-2.5" />
+                      Wajib Aktif
+                    </span>
                   </div>
                   {mod.description && (
                     <p className="text-xs text-text-secondary mt-1 leading-relaxed">{mod.description}</p>
                   )}
-                  {mod.dependencies.length > 0 && (
-                    <div className="flex items-center gap-1.5 mt-1.5 flex-wrap">
-                      <span className="text-[10px] text-text-tertiary font-medium">Dependensi:</span>
-                      {mod.dependencies.map(dep => (
-                        <span
-                          key={dep}
-                          className={`text-[10px] font-semibold px-1.5 py-0.5 rounded-md border ${
-                            activeModuleIds.includes(dep)
-                              ? 'bg-emerald-50 text-emerald-600 border-emerald-200'
-                              : 'bg-red-50 text-red-600 border-red-200'
-                          }`}
-                        >
-                          {dep}
-                        </span>
-                      ))}
-                    </div>
-                  )}
                 </div>
 
-                {/* Toggle */}
-                <label className="relative inline-flex items-center cursor-pointer shrink-0 ml-2">
-                  <input
-                    type="checkbox"
-                    className="sr-only peer"
-                    checked={isActive}
-                    onChange={() => toggleModule(mod.module_id, isActive)}
-                  />
-                  <div className="w-12 h-7 bg-slate-300 peer-focus:outline-none peer-focus:ring-2 peer-focus:ring-primary/20 rounded-full peer
-                    border border-slate-400 shadow-inner
-                    peer-checked:border-primary peer-checked:bg-primary peer-checked:shadow-[0_0_8px_rgba(13,148,136,0.3)]
-                    peer-checked:after:translate-x-full peer-checked:after:border-white peer-checked:after:shadow-md
-                    after:content-[''] after:absolute after:top-[2px] after:left-[2px]
-                    after:bg-white after:border after:border-slate-300 after:rounded-full after:h-6 after:w-6
-                    after:shadow-sm after:transition-all after:duration-200" />
-                </label>
+                {/* No toggle — padlock icon for locked */}
+                <div className="shrink-0 ml-2">
+                  <div className="w-12 h-7 bg-primary rounded-full border border-primary flex items-center justify-center shadow-[0_0_8px_rgba(13,148,136,0.3)]">
+                    <ShieldCheckIcon className="w-4 h-4 text-white" />
+                  </div>
+                </div>
               </div>
             );
-          })
-        )}
+          })}
+        </div>
+      </div>
+
+      {/* Optional Modules */}
+      <div className="space-y-2 mt-8">
+        <div className="flex items-center gap-2">
+          <div className="h-3.5 w-0.5 rounded-full bg-amber-500" />
+          <h2 className="text-xs font-bold text-text-secondary tracking-wide uppercase">Modul Opsional (Dapat Diatur)</h2>
+        </div>
+        <div className="space-y-3">
+          {modules.filter(m => !m.isDefault).length === 0 ? (
+            <div className="bg-white rounded-xl border border-border shadow-card p-10 text-center">
+              <div className="w-14 h-14 rounded-full bg-surface-variant mx-auto mb-4 flex items-center justify-center">
+                <PuzzlePieceIcon className="w-7 h-7 text-text-tertiary" />
+              </div>
+              <p className="text-sm font-medium text-text-secondary">Belum ada modul opsional</p>
+              <p className="text-xs text-text-tertiary mt-1">Hubungi platform admin untuk menambahkan modul</p>
+            </div>
+          ) : (
+            modules.filter(m => !m.isDefault).map((mod) => {
+              const isActive = activeModuleIds.includes(mod.module_id);
+              const wasChanged = isActive !== originalActiveIds.includes(mod.module_id);
+              const av = avatarColor(mod.module_id);
+              const initial = mod.display_name.charAt(0).toUpperCase();
+
+              return (
+                <div
+                  key={mod.module_id}
+                  className={`relative bg-white rounded-xl border p-5 flex items-center gap-4 transition-all duration-200 ${
+                    wasChanged
+                      ? 'border-primary shadow-[0_0_0_3px_rgba(13,148,136,0.08)]'
+                      : 'border-border shadow-card hover:shadow-card-hover hover:border-border-strong'
+                  }`}
+                >
+                  {/* Left accent strip when active */}
+                  <div className={`absolute left-0 top-4 bottom-4 w-1 rounded-full transition-colors duration-200 ${isActive ? 'bg-primary' : 'bg-slate-200'}`} />
+
+                  {/* Avatar */}
+                  <div className={`w-11 h-11 rounded-xl ${av.bg} flex items-center justify-center shrink-0 ring-1 ${av.ring}`}>
+                    <span className={`text-sm font-bold ${av.text}`}>{initial}</span>
+                  </div>
+
+                  {/* Info */}
+                  <div className="flex-1 min-w-0">
+                    <div className="flex items-center gap-2 flex-wrap">
+                      <h3 className="text-sm font-bold text-text-primary tracking-tight">{mod.display_name}</h3>
+                      <span className="text-[10px] font-semibold text-text-tertiary bg-surface-variant px-1.5 py-0.5 rounded-md border border-border">
+                        v{mod.version}
+                      </span>
+                      {wasChanged && (
+                        <span className={`inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-md ${
+                          isActive ? 'bg-primary-50 text-primary border border-primary-200' : 'bg-amber-50 text-amber-600 border border-amber-200'
+                        }`}>
+                          {isActive ? <CheckIcon className="w-2.5 h-2.5" /> : <XMarkIcon className="w-2.5 h-2.5" />}
+                          {isActive ? 'Akan diaktifkan' : 'Akan dinonaktifkan'}
+                        </span>
+                      )}
+                      {isActive && !wasChanged && (
+                        <span className="inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-md bg-emerald-50 text-emerald-600 border border-emerald-200">
+                          <ShieldCheckIcon className="w-2.5 h-2.5" />
+                          Aktif
+                        </span>
+                      )}
+                    </div>
+                    {mod.description && (
+                      <p className="text-xs text-text-secondary mt-1 leading-relaxed">{mod.description}</p>
+                    )}
+                    {mod.dependencies.length > 0 && (
+                      <div className="flex items-center gap-1.5 mt-1.5 flex-wrap">
+                        <span className="text-[10px] text-text-tertiary font-medium">Dependensi:</span>
+                        {mod.dependencies.map(dep => (
+                          <span
+                            key={dep}
+                            className={`text-[10px] font-semibold px-1.5 py-0.5 rounded-md border ${
+                              activeModuleIds.includes(dep)
+                                ? 'bg-emerald-50 text-emerald-600 border-emerald-200'
+                                : 'bg-red-50 text-red-600 border-red-200'
+                            }`}
+                          >
+                            {dep}
+                          </span>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+
+                  {/* Toggle */}
+                  <label className="relative inline-flex items-center cursor-pointer shrink-0 ml-2">
+                    <input
+                      type="checkbox"
+                      className="sr-only peer"
+                      checked={isActive}
+                      onChange={() => toggleModule(mod.module_id, isActive)}
+                    />
+                    <div className="w-12 h-7 bg-slate-300 peer-focus:outline-none peer-focus:ring-2 peer-focus:ring-primary/20 rounded-full peer
+                      border border-slate-400 shadow-inner
+                      peer-checked:border-primary peer-checked:bg-primary peer-checked:shadow-[0_0_8px_rgba(13,148,136,0.3)]
+                      peer-checked:after:translate-x-full peer-checked:after:border-white peer-checked:after:shadow-md
+                      after:content-[''] after:absolute after:top-[2px] after:left-[2px]
+                      after:bg-white after:border after:border-slate-300 after:rounded-full after:h-6 after:w-6
+                      after:shadow-sm after:transition-all after:duration-200" />
+                  </label>
+                </div>
+              );
+            })
+          )}
+        </div>
       </div>
 
       {/* Save Bar */}

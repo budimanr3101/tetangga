@@ -13,6 +13,7 @@ import {
   ExclamationCircleIcon,
   MagnifyingGlassIcon,
   ArrowTopRightOnSquareIcon,
+  ArrowLeftIcon,
 } from '@heroicons/react/24/outline';
 
 interface Category {
@@ -279,12 +280,21 @@ export default function PaymentsPage() {
   return (
     <div className="space-y-5 animate-fade-in">
       {/* Header */}
-      <div>
-        <p className="eyebrow">Iuran</p>
-        <h1 className="text-2xl font-semibold text-text-primary tracking-tight mt-1">Catat Pembayaran</h1>
-        <p className="text-sm text-text-secondary mt-0.5">
-          Pilih bulan, lihat iuran yang ditagihkan, lalu catat warga yang membayar
-        </p>
+      <div className="flex items-center gap-2">
+        <Link
+          href="/iuran"
+          className="inline-flex items-center justify-center w-9 h-9 rounded-xl bg-surface-sunken border border-border text-text-tertiary hover:text-text-primary hover:border-primary hover:shadow-sm transition-all"
+          aria-label="Kembali"
+        >
+          <ArrowLeftIcon className="w-4 h-4" />
+        </Link>
+        <div>
+          <p className="eyebrow">Iuran</p>
+          <h1 className="text-2xl font-semibold text-text-primary tracking-tight mt-1">Catat Pembayaran</h1>
+          <p className="text-sm text-text-secondary mt-0.5">
+            Pilih bulan, lihat iuran yang ditagihkan, lalu catat warga yang membayar
+          </p>
+        </div>
       </div>
 
       {/* Step 1 — Pilih bulan */}

@@ -314,6 +314,57 @@ function BulkImport() {
     swalToast('Template diunduh');
   }
 
+  /**
+   * Robust CSV parser that:
+   * - Auto-detects separator (comma or semicolon)
+   * - Handles BOM, CRLF, whitespace, and quotes
+   * - Maps columns by header name case-insensitively
+   */
+  function parseCSV(text: string): { headers: string[]; rows: string[][] } {
+    // Strip BOM
+    let raw = text;
+    if (raw.charCodeAt(0) === 0xFEFF) raw = raw.slice(1);
+    // Normalise line endings
+    raw = raw.replace(/\r\n/g, '\n').replace(/\r/g, '\n');
+    const allLines = raw.split('\n');
+    const lines = allLines.map(l => l.trim()).filter(l => l.length > 0);
+    if (lines.length === 0) return { headers: [], rows: [] };
+
+    // Detect separator: prefer semicolon if present in first line, else comma
+    const first = lines[0];
+    const semis = (first.match(/;/g) || []).length;
+    const commas = (first.match(/,/g) || []).length;
+    const sep = semis > commas ? ';' : ',';
+
+    function splitRow(line: string): string[] {
+      const cols: string[] = [];
+      let current = '';
+      let inQuotes = false;
+      let quoteChar = '';
+      for (let i = 0; i < line.length; i++) {
+        const ch = line[i];
+        if (!inQuotes && (ch === '"' || ch === "'")) {
+          inQuotes = true;
+          quoteChar = ch;
+        } else if (inQuotes && ch === quoteChar) {
+          inQuotes = false;
+          quoteChar = '';
+        } else if (!inQuotes && ch === sep) {
+          cols.push(current.trim());
+          current = '';
+        } else {
+          current += ch;
+        }
+      }
+      cols.push(current.trim());
+      return cols;
+    }
+
+    const headers = splitRow(lines[0]);
+    const rows = lines.slice(1).map(line => splitRow(line)).filter(cols => cols.some(c => c.length > 0));
+    return { headers, rows };
+  }
+
   function handleFileUpload(e: React.ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0];
     if (!file) return;
@@ -321,18 +372,66 @@ function BulkImport() {
     const reader = new FileReader();
     reader.onload = (event) => {
       const text = event.target?.result as string;
-      const lines = text.split('\n').filter((line) => line.trim());
-      if (lines.length < 2) {
-        swalError('File tidak valid', 'File kosong atau hanya berisi header.');
+      const { headers, rows } = parseCSV(text);
+
+      if (headers.length === 0) {
+        swalError('File tidak valid', 'File kosong.');
         setFileName('');
         return;
       }
-      const rows = lines.slice(1).map((line) => {
-        const cols = line.split(',').map((c) => c.trim().replace(/^["']|["']$/g, ''));
-        const roleMap: Record<string, string> = { warga: 'resident', pengurus: 'admin', security: 'security', admin: 'admin', resident: 'resident' };
-        return { display_name: cols[0] ?? '', unit_label: cols[1] ?? '', phone: cols[2] ?? '', role_name: roleMap[cols[3]?.toLowerCase()] ?? 'resident' };
+      if (rows.length === 0) {
+        swalError('File tidak valid', 'File hanya berisi header tanpa data.');
+        setFileName('');
+        return;
+      }
+
+      // Build case-insensitive header index map
+      const headerIdx: Record<string, number> = {};
+      headers.forEach((h, i) => {
+        headerIdx[h.toLowerCase().replace(/\s+/g, '_')] = i;
+      });
+
+      // Known aliases: nama, display_name, name, no_rumah, unit_label, address,
+      // no_hp, phone, phone_number, telepon, role, status, jabatan
+      function getCol(row: string[], ...aliases: string[]): string {
+        for (const alias of aliases) {
+          const idx = headerIdx[alias];
+          if (idx !== undefined && idx < row.length) {
+            let v = row[idx];
+            // Strip surrounding quotes if any remain
+            v = v.replace(/^["']|["']$/g, '');
+            return v;
+          }
+        }
+        return '';
+      }
+
+      const roleMap: Record<string, string> = {
+        warga: 'resident',
+        pengurus: 'admin',
+        security: 'security',
+        admin: 'admin',
+        resident: 'resident',
+        penjaga: 'security',
+      };
+
+      const parsed = rows.map((cols) => {
+        const roleRaw = getCol(cols, 'role', 'status', 'jabatan').toLowerCase();
+        return {
+          display_name: getCol(cols, 'nama', 'display_name', 'name'),
+          unit_label: getCol(cols, 'no_rumah', 'unit_label', 'address', 'alamat'),
+          phone: getCol(cols, 'no_hp', 'phone', 'phone_number', 'telepon', 'nomor_hp', 'no_telp'),
+          role_name: roleMap[roleRaw] ?? 'resident',
+        };
       }).filter((r) => r.display_name);
-      setPreview(rows);
+
+      if (parsed.length === 0) {
+        swalError('Data tidak ditemukan', 'Tidak ada baris yang berhasil diproses. Periksa header kolom CSV Anda.');
+        setFileName('');
+        return;
+      }
+
+      setPreview(parsed);
     };
     reader.readAsText(file);
   }
@@ -380,7 +479,7 @@ function BulkImport() {
         <div className="flex-1 min-w-0">
           <p className="text-sm font-bold text-blue-800">Download Template CSV</p>
           <p className="text-xs text-blue-700 mt-0.5 leading-relaxed">
-            Format: nama, no_rumah, no_hp, role (warga / pengurus / security)
+            Format: nama, no_rumah, no_hp, role (warga / pengurus / security). Juga support pemisah <b>;</b> dan variasi header.
           </p>
           <button
             onClick={downloadTemplate}
@@ -424,7 +523,7 @@ function BulkImport() {
             </div>
             <div className="text-center">
               <p className="text-sm font-semibold text-text-primary">{fileName || 'Klik untuk upload file CSV'}</p>
-              <p className="text-xs text-text-tertiary mt-0.5">Format: .csv (maksimal 1000 baris)</p>
+              <p className="text-xs text-text-tertiary mt-0.5">Format .csv dengan koma (,) atau titik koma (;). Header wajib ada.</p>
             </div>
           </button>
         </div>

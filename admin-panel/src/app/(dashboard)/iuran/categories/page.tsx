@@ -1,9 +1,10 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import Link from 'next/link';
 import { createClient } from '@/lib/supabase/client';
 import { useTenantId } from '@/lib/use-tenant';
-import { PlusIcon } from '@heroicons/react/24/outline';
+import { PlusIcon, ArrowLeftIcon } from '@heroicons/react/24/outline';
 
 interface Category {
   id: string;
@@ -95,9 +96,18 @@ export default function CategoriesPage() {
   return (
     <div className="space-y-4">
       <div className="flex items-center justify-between">
-        <div>
-          <h1 className="text-2xl font-bold text-[#111827]">Kategori Iuran</h1>
-          <p className="text-sm text-[#6B7280] mt-1">Kelola jenis iuran komunitas</p>
+        <div className="flex items-center gap-2">
+          <Link
+            href="/iuran"
+            className="inline-flex items-center justify-center w-9 h-9 rounded-xl bg-[#F9FAFB] border border-[#E5E7EB] text-[#6B7280] hover:text-[#111827] hover:border-primary hover:shadow-sm transition-all"
+            aria-label="Kembali"
+          >
+            <ArrowLeftIcon className="w-4 h-4" />
+          </Link>
+          <div>
+            <h1 className="text-2xl font-bold text-[#111827]">Kategori Iuran</h1>
+            <p className="text-sm text-[#6B7280] mt-1">Kelola jenis iuran komunitas</p>
+          </div>
         </div>
         <button onClick={() => { resetForm(); setShowForm(true); }} className="inline-flex items-center gap-2 px-4 py-2.5 bg-primary text-white text-sm font-medium rounded-btn hover:bg-primary-dark">
           <PlusIcon className="w-4 h-4" /> Tambah Kategori

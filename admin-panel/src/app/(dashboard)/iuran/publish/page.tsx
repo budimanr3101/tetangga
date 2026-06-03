@@ -1,8 +1,10 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import Link from 'next/link';
 import { createClient } from '@/lib/supabase/client';
 import { useTenantId } from '@/lib/use-tenant';
+import { ArrowLeftIcon } from '@heroicons/react/24/outline';
 
 interface Category {
   id: string;
@@ -290,11 +292,20 @@ export default function PublishBillPage() {
 
   return (
     <div>
-      <div className="mb-6">
-        <h1 className="text-xl font-bold text-slate-900">Terbitkan Tagihan</h1>
-        <p className="text-sm text-slate-500 mt-1">
-          Broadcast tagihan iuran ke semua warga aktif. Bisa pilih lebih dari 1 kategori untuk diterbitkan bersamaan.
-        </p>
+      <div className="flex items-center gap-2 mb-6">
+        <Link
+          href="/iuran"
+          className="inline-flex items-center justify-center w-9 h-9 rounded-xl bg-slate-50 border border-slate-200 text-slate-500 hover:text-slate-900 hover:border-primary hover:shadow-sm transition-all"
+          aria-label="Kembali"
+        >
+          <ArrowLeftIcon className="w-4 h-4" />
+        </Link>
+        <div>
+          <h1 className="text-xl font-bold text-slate-900">Terbitkan Tagihan</h1>
+          <p className="text-sm text-slate-500 mt-1">
+            Broadcast tagihan iuran ke semua warga aktif. Bisa pilih lebih dari 1 kategori untuk diterbitkan bersamaan.
+          </p>
+        </div>
       </div>
 
       {/* Publish form */}

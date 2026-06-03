@@ -48,7 +48,7 @@ export default function IuranPage() {
         supabase.from('iuran_categories').select('*', { count: 'exact', head: true }).eq('tenant_id', tenantId),
         supabase.from('profiles').select('*', { count: 'exact', head: true }).eq('tenant_id', tenantId).eq('status', 'active'),
         supabase.from('iuran_payments').select('amount').eq('tenant_id', tenantId).gte('payment_date', monthStart).lte('payment_date', monthEnd),
-        supabase.from('iuran_expenditures').select('amount').eq('tenant_id', tenantId).gte('date', monthStart).lte('date', monthEnd),
+        supabase.from('iuran_expenditures').select('amount').eq('tenant_id', tenantId).gte('expenditure_date', monthStart).lte('expenditure_date', monthEnd),
       ]);
 
     const income = (payData ?? []).reduce((s, r) => s + (r.amount ?? 0), 0);
