@@ -289,11 +289,8 @@ class _PostDetailPageState extends State<PostDetailPage> {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Container(
-          width: 44,
-          height: 44,
           decoration: BoxDecoration(
             shape: BoxShape.circle,
-            color: AppColors.surfaceVariant,
             border: Border.all(color: AppColors.primary.withValues(alpha: 0.3), width: 2),
             boxShadow: [
               BoxShadow(
@@ -303,11 +300,11 @@ class _PostDetailPageState extends State<PostDetailPage> {
               ),
             ],
           ),
-          child: Center(
-            child: Text(
-              post.authorName.isNotEmpty ? post.authorName[0].toUpperCase() : '?',
-              style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700, color: AppColors.primary),
-            ),
+          child: UserAvatar(
+            imageUrl: post.authorAvatarUrl,
+            name: post.authorName,
+            size: 44,
+            fontSize: 18,
           ),
         ),
         const SizedBox(width: 12),
