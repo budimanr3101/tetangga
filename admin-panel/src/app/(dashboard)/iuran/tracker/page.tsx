@@ -5,15 +5,14 @@ import Link from 'next/link';
 import { createClient } from '@/lib/supabase/client';
 import { useTenantId } from '@/lib/use-tenant';
 import { NoTenantSelected } from '@/components/no-tenant-selected';
-import { ConfirmDialog } from '@/components/confirm-dialog';
 import {
   ArrowLeftIcon,
   MagnifyingGlassIcon,
   CheckCircleIcon,
   ExclamationCircleIcon,
-  ChatBubbleLeftIcon,
   ArrowDownTrayIcon,
-  PhotoIcon,
+  XMarkIcon,
+  ChatBubbleLeftIcon,
 } from '@heroicons/react/24/outline';
 
 interface Category {
@@ -124,21 +123,15 @@ export default function TrackerPage() {
   const [statusFilter, setStatusFilter] = useState<StatusFilter>('all');
   const [search, setSearch] = useState('');
   const [loadingMeta, setLoadingMeta] = useState(true);
+  const [billedCategoryIds, setBilledCategoryIds] = useState<Set<string>>(new Set());
   const [loadingPayments, setLoadingPayments] = useState(false);
-  const [actingId, setActingId] = useState<string | null>(null);
   const [error, setError] = useState('');
 
-  const [confirmDialog, setConfirmDialog] = useState<{
-    open: boolean;
-    title: string;
-    message: string;
-    variant: 'primary' | 'destructive';
-    onConfirm: () => void | Promise<void>;
-  }>({ open: false, title: '', message: '', variant: 'primary', onConfirm: () => {} });
-  const [dialogLoading, setDialogLoading] = useState(false);
+  // Image preview modal
+  const [imagePreview, setImagePreview] = useState<{ open: boolean; url: string }>({ open: false, url: '' });
 
   const selectedCategory = useMemo(
-    () => categories.find(c => c.id === selectedCategoryId) ?? null,
+    () => categories.find((c: { id: string }) => c.id === selectedCategoryId) ?? null,
     [categories, selectedCategoryId],
   );
 
@@ -146,6 +139,35 @@ export default function TrackerPage() {
     if (!selectedCategory) return null;
     return computePeriod(selectedCategory.frequency, year, month);
   }, [selectedCategory, year, month]);
+
+  // Derive all possible period_starts for the current (year, month) selection.
+  const relevantPeriodStarts = useMemo(() => {
+    const starts = new Set<string>();
+    for (const cat of categories) {
+      const p = computePeriod(cat.frequency, year, month);
+      if (p) starts.add(p.start);
+    }
+    return Array.from(starts);
+  }, [categories, year, month]);
+
+  // Load which categories have billing periods for the relevant periods
+  useEffect(() => {
+    if (!tenantId || relevantPeriodStarts.length === 0) {
+      setBilledCategoryIds(new Set());
+      return;
+    }
+    let cancelled = false;
+    (async () => {
+      const { data } = await supabase
+        .from('iuran_billing_periods')
+        .select('category_id')
+        .eq('tenant_id', tenantId)
+        .in('period_start', relevantPeriodStarts);
+      if (cancelled) return;
+      setBilledCategoryIds(new Set((data ?? []).map((d: { category_id: string }) => d.category_id)));
+    })();
+    return () => { cancelled = true; };
+  }, [tenantId, relevantPeriodStarts, supabase]);
 
   // Load categories + residents on mount
   useEffect(() => {
@@ -171,10 +193,13 @@ export default function TrackerPage() {
       const safeCats = (cats as Category[]) ?? [];
       setCategories(safeCats);
       setResidents((res as Resident[]) ?? []);
-      // Default to first monthly category, otherwise first active.
-      if (!selectedCategoryId && safeCats.length > 0) {
-        const defaultCat = safeCats.find(c => c.frequency === 'monthly') ?? safeCats[0];
-        setSelectedCategoryId(defaultCat.id);
+      // Default to first monthly category that is billed, otherwise first billed.
+      if (safeCats.length > 0) {
+        const billedCats = safeCats.filter(c => billedCategoryIds.has(c.id));
+        const defaultCat = billedCats.find(c => c.frequency === 'monthly') ?? billedCats[0] ?? safeCats[0];
+        if (defaultCat && !selectedCategoryId) {
+          setSelectedCategoryId(defaultCat.id);
+        }
       }
       setLoadingMeta(false);
     })();
@@ -184,7 +209,16 @@ export default function TrackerPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [tenantId]);
 
-  // Reload payments when (category, period) changes
+  // When billedCategoryIds or categories change, keep selectedCategoryId valid.
+  useEffect(() => {
+    if (!categories.length) return;
+    if (selectedCategoryId && billedCategoryIds.has(selectedCategoryId)) return;
+    // Current selection is stale (not in the billed list) – pick the best fallback
+    const billedCats = categories.filter(c => billedCategoryIds.has(c.id));
+    const fallback = billedCats.find(c => c.frequency === 'monthly') ?? billedCats[0] ?? categories[0];
+    if (fallback) setSelectedCategoryId(fallback.id);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [billedCategoryIds, categories, selectedCategoryId]);
   useEffect(() => {
     if (!tenantId || !selectedCategory || !period) {
       setPayments([]);
@@ -245,101 +279,6 @@ export default function TrackerPage() {
     return { total, paid, unpaid, collected, expected, compliancePct };
   }, [residents, paidByResidentId, payments, selectedCategory]);
 
-  async function markAsPaid(resident: Resident) {
-    if (!tenantId) {
-      setError('Tenant belum dipilih');
-      return;
-    }
-    if (!selectedCategory) {
-      setError('Pilih kategori iuran terlebih dahulu');
-      return;
-    }
-    if (!period) {
-      setError('Periode tidak valid');
-      return;
-    }
-    setActingId(resident.id);
-    setError('');
-    const { data: { user } } = await supabase.auth.getUser();
-    if (!user) {
-      setError('Sesi tidak valid');
-      setActingId(null);
-      return;
-    }
-    const amount = residentAmount(selectedCategory, resident);
-    const today = new Date().toISOString().split('T')[0];
-    const { data, error: invokeErr } = await supabase.functions.invoke('record-iuran-payments', {
-      body: {
-        payments: [{
-          tenant_id: tenantId,
-          resident_id: resident.id,
-          category_id: selectedCategory.id,
-          amount,
-          period_start: period.start,
-          period_end: period.end,
-          payment_date: today,
-          recorded_by: user.id,
-        }],
-      },
-    });
-    if (invokeErr || data?.error) {
-      const msg = (invokeErr?.message ?? data?.error ?? '').toString();
-      if (msg.includes('duplicate') || msg.includes('unique')) {
-        setError(`${resident.display_name} sudah tercatat membayar untuk periode ini`);
-      } else {
-        setError(`Gagal mencatat: ${msg || 'Terjadi kesalahan'}`);
-      }
-      setActingId(null);
-      return;
-    }
-    // Refetch payments for the period so the row flips to "Lunas".
-    const { data: refreshed, error: refreshErr } = await supabase
-      .from('iuran_payments')
-      .select('id, resident_id, amount, payment_date, proof_image_url, period_start, period_end')
-      .eq('tenant_id', tenantId)
-      .eq('category_id', selectedCategory.id)
-      .eq('period_start', period.start);
-    if (refreshErr) {
-      setError(`Tersimpan, tapi gagal memuat ulang: ${refreshErr.message}`);
-    }
-    setPayments((refreshed as PaymentRow[]) ?? []);
-    setActingId(null);
-  }
-
-  function confirmUnmark(resident: Resident, payment: PaymentRow) {
-    setConfirmDialog({
-      open: true,
-      title: 'Batalkan Pembayaran',
-      message: `Hapus catatan pembayaran "${selectedCategory?.name}" untuk ${resident.display_name} pada ${period?.label}? Tindakan ini akan menghapus record pembayaran.`,
-      variant: 'destructive',
-      onConfirm: async () => {
-        setDialogLoading(true);
-        setError('');
-        const { error: delErr } = await supabase
-          .from('iuran_payments')
-          .delete()
-          .eq('id', payment.id);
-        if (delErr) {
-          setError(`Gagal menghapus: ${delErr.message}`);
-        } else {
-          setPayments(prev => prev.filter(p => p.id !== payment.id));
-        }
-        setDialogLoading(false);
-        setConfirmDialog(d => ({ ...d, open: false }));
-      },
-    });
-  }
-
-  function sendWhatsApp(resident: Resident) {
-    if (!selectedCategory || !period) return;
-    const amount = residentAmount(selectedCategory, resident);
-    const waPhone = resident.phone.startsWith('0') ? '62' + resident.phone.slice(1) : resident.phone;
-    const text =
-      `Halo ${resident.display_name}, ini pengingat pembayaran iuran *${selectedCategory.name}* untuk periode *${period.label}* sebesar *Rp ${amount.toLocaleString('id-ID')}*. ` +
-      `Mohon segera lakukan pembayaran ke admin RT. Terima kasih!`;
-    window.open(`https://wa.me/${waPhone}?text=${encodeURIComponent(text)}`, '_blank');
-  }
-
   function exportCsv() {
     if (!selectedCategory || !period) return;
     const header = ['Nama', 'Unit', 'No HP', 'Status', 'Tanggal Bayar', 'Jumlah'];
@@ -363,6 +302,16 @@ export default function TrackerPage() {
     a.click();
     document.body.removeChild(a);
     URL.revokeObjectURL(url);
+  }
+
+  function sendWhatsApp(resident: Resident) {
+    if (!selectedCategory || !period) return;
+    const amount = residentAmount(selectedCategory, resident);
+    const waPhone = resident.phone.startsWith('0') ? '62' + resident.phone.slice(1) : resident.phone;
+    const text =
+      `Halo ${resident.display_name}, ini pengingat pembayaran iuran *${selectedCategory.name}* untuk periode *${period.label}* sebesar *Rp ${amount.toLocaleString('id-ID')}*. ` +
+      `Mohon segera lakukan pembayaran ke admin RT. Terima kasih!`;
+    window.open(`https://wa.me/${waPhone}?text=${encodeURIComponent(text)}`, '_blank');
   }
 
   if (!tenantId && !loadingMeta) {
@@ -400,12 +349,16 @@ export default function TrackerPage() {
               className="w-full px-3 py-2 border border-slate-200 rounded-btn text-sm bg-white focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary cursor-pointer"
               disabled={loadingMeta}
             >
-              {categories.length === 0 && <option value="">Belum ada kategori aktif</option>}
-              {categories.map(c => (
-                <option key={c.id} value={c.id}>
-                  {c.name} — Rp {c.amount.toLocaleString('id-ID')} ({c.frequency})
-                </option>
-              ))}
+              {categories.length === 0 && (
+                <option value="">Belum ada kategori aktif</option>
+              )}
+              {categories
+                .filter(c => billedCategoryIds.has(c.id))
+                .map(c => (
+                  <option key={c.id} value={c.id}>
+                    {c.name} — Rp {c.amount.toLocaleString('id-ID')} ({c.frequency})
+                  </option>
+                ))}
             </select>
           </div>
 
@@ -542,17 +495,32 @@ export default function TrackerPage() {
                       </td>
                       <td className="px-5 py-3 text-slate-600">{r.unit_label}</td>
                       <td className="px-5 py-3">
-                        {p ? (
-                          <span className="inline-flex items-center gap-1 px-2 py-0.5 text-xs font-medium rounded-pill bg-emerald-50 text-emerald-700 border border-emerald-200">
-                            <CheckCircleIcon className="w-3.5 h-3.5" />
-                            Lunas
-                          </span>
-                        ) : (
-                          <span className="inline-flex items-center gap-1 px-2 py-0.5 text-xs font-medium rounded-pill bg-amber-50 text-amber-700 border border-amber-200">
-                            <ExclamationCircleIcon className="w-3.5 h-3.5" />
-                            Belum Bayar
-                          </span>
-                        )}
+                        <div className="flex items-center gap-2 flex-wrap">
+                          {p ? (
+                            <span className="inline-flex items-center gap-1 px-2 py-0.5 text-xs font-medium rounded-pill bg-emerald-50 text-emerald-700 border border-emerald-200">
+                              <CheckCircleIcon className="w-3.5 h-3.5" />
+                              Lunas
+                            </span>
+                          ) : (
+                            <span className="inline-flex items-center gap-1 px-2 py-0.5 text-xs font-medium rounded-pill bg-amber-50 text-amber-700 border border-amber-200">
+                              <ExclamationCircleIcon className="w-3.5 h-3.5" />
+                              Belum Bayar
+                            </span>
+                          )}
+                          {p?.proof_image_url && (
+                            <button
+                              onClick={() => setImagePreview({ open: true, url: p.proof_image_url! })}
+                              title="Lihat bukti"
+                              className="p-0.5 text-slate-400 hover:text-primary hover:bg-primary/5 rounded transition-colors cursor-pointer"
+                            >
+                              <img
+                                src={p.proof_image_url}
+                                alt="Bukti"
+                                className="w-6 h-6 rounded object-cover border border-slate-200"
+                              />
+                            </button>
+                          )}
+                        </div>
                       </td>
                       <td className="px-5 py-3 text-slate-600 tabular-nums">
                         {p ? new Date(p.payment_date).toLocaleDateString('id-ID') : '—'}
@@ -563,43 +531,19 @@ export default function TrackerPage() {
                       <td className="px-5 py-3">
                         <div className="flex items-center justify-end gap-1">
                           {p ? (
-                            <>
-                              {p.proof_image_url && (
-                                <a
-                                  href={p.proof_image_url}
-                                  target="_blank"
-                                  rel="noopener noreferrer"
-                                  title="Lihat bukti"
-                                  className="p-1.5 text-slate-400 hover:text-primary hover:bg-primary/5 rounded transition-colors cursor-pointer"
-                                >
-                                  <PhotoIcon className="w-4 h-4" />
-                                </a>
-                              )}
-                              <button
-                                onClick={() => confirmUnmark(r, p)}
-                                disabled={dialogLoading}
-                                className="text-xs px-2 py-1 bg-red-50 text-red-700 rounded hover:bg-red-100 disabled:opacity-50 cursor-pointer"
-                              >
-                                Batalkan
-                              </button>
-                            </>
+                            <span className="inline-flex items-center gap-1 text-[11px] font-medium text-emerald-600">
+                              <CheckCircleIcon className="w-3.5 h-3.5" />
+                              Selesai
+                            </span>
                           ) : (
-                            <>
-                              <button
-                                onClick={() => sendWhatsApp(r)}
-                                title="Kirim pengingat WA"
-                                className="p-1.5 text-slate-400 hover:text-green-600 hover:bg-green-50 rounded transition-colors cursor-pointer"
-                              >
-                                <ChatBubbleLeftIcon className="w-4 h-4" />
-                              </button>
-                              <button
-                                onClick={() => markAsPaid(r)}
-                                disabled={actingId === r.id}
-                                className="text-xs px-2 py-1 bg-emerald-50 text-emerald-700 rounded hover:bg-emerald-100 disabled:opacity-50 cursor-pointer font-medium"
-                              >
-                                {actingId === r.id ? 'Menyimpan...' : 'Tandai Lunas'}
-                              </button>
-                            </>
+                            <button
+                              onClick={() => sendWhatsApp(r)}
+                              title="Kirim pengingat WA"
+                              className="inline-flex items-center gap-1 px-2 py-1 bg-green-50 text-green-600 text-xs font-medium rounded-lg hover:bg-green-100 transition-colors cursor-pointer"
+                            >
+                              <ChatBubbleLeftIcon className="w-3.5 h-3.5" />
+                              Pengingat
+                            </button>
                           )}
                         </div>
                       </td>
@@ -612,15 +556,25 @@ export default function TrackerPage() {
         </div>
       </div>
 
-      <ConfirmDialog
-        open={confirmDialog.open}
-        onClose={() => setConfirmDialog(d => ({ ...d, open: false }))}
-        onConfirm={confirmDialog.onConfirm}
-        title={confirmDialog.title}
-        message={confirmDialog.message}
-        variant={confirmDialog.variant}
-        loading={dialogLoading}
-      />
+      {/* Image Preview Modal */}
+      {imagePreview.open && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4" onClick={() => setImagePreview({ open: false, url: '' })}>
+          <div className="absolute inset-0 bg-black/50 backdrop-blur-sm" />
+          <div className="relative max-w-3xl w-full" onClick={e => e.stopPropagation()}>
+            <button
+              onClick={() => setImagePreview({ open: false, url: '' })}
+              className="absolute -top-10 right-0 p-2 rounded-full bg-white/10 text-white hover:bg-white/20 transition-colors"
+            >
+              <XMarkIcon className="w-5 h-5" />
+            </button>
+            <img
+              src={imagePreview.url}
+              alt="Bukti pembayaran"
+              className="w-full max-h-[80vh] object-contain rounded-2xl shadow-2xl border border-white/10"
+            />
+          </div>
+        </div>
+      )}
     </div>
   );
 }

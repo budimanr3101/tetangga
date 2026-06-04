@@ -14,6 +14,9 @@ import {
   MagnifyingGlassIcon,
   ArrowTopRightOnSquareIcon,
   ArrowLeftIcon,
+  PhotoIcon,
+  XMarkIcon,
+  ArrowUpTrayIcon,
 } from '@heroicons/react/24/outline';
 
 interface Category {
@@ -41,8 +44,10 @@ interface Resident {
 }
 
 interface PaymentRecord {
+  id: string;
   resident_id: string;
   category_id: string;
+  proof_image_url: string | null;
 }
 
 const MONTHS = [
@@ -73,6 +78,13 @@ export default function PaymentsPage() {
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [search, setSearch] = useState('');
   const [submitting, setSubmitting] = useState(false);
+
+  // Image preview modal
+  const [imagePreview, setImagePreview] = useState<{ open: boolean; url: string }>({ open: false, url: '' });
+
+  // Proof images for paid residents only
+  const [uploadingProof, setUploadingProof] = useState(false);
+  const [editingProofResidentId, setEditingProofResidentId] = useState<string | null>(null);
 
   const monthStart = `${year}-${pad(month)}-01`;
 
@@ -121,27 +133,27 @@ export default function PaymentsPage() {
           .eq('period_start', monthStart),
         supabase
           .from('iuran_payments')
-          .select('resident_id, category_id')
+          .select('id, resident_id, category_id, proof_image_url')
           .eq('tenant_id', tenantId)
           .eq('period_start', monthStart),
       ]);
       if (cancelled) return;
 
       const billedList: BilledCategory[] = (periods ?? [])
-        .map(p => {
-          const cat = categoriesById.get(p.category_id as string);
+        .map((p: { category_id: string; period_start: string; period_end: string }) => {
+          const cat = categoriesById.get(p.category_id);
           if (!cat) return null;
           return {
             categoryId: cat.id,
             name: cat.name,
             amount: cat.amount,
             frequency: cat.frequency,
-            periodStart: p.period_start as string,
-            periodEnd: p.period_end as string,
+            periodStart: p.period_start,
+            periodEnd: p.period_end,
           };
         })
-        .filter((b): b is BilledCategory => b !== null)
-        .sort((a, b) => a.name.localeCompare(b.name));
+        .filter((b: BilledCategory | null): b is BilledCategory => b !== null)
+        .sort((a: BilledCategory, b: BilledCategory) => a.name.localeCompare(b.name));
 
       setBilled(billedList);
       setPayments((pays as PaymentRecord[]) ?? []);
@@ -216,6 +228,57 @@ export default function PaymentsPage() {
     }
   }
 
+  async function handleUpdateProof(residentId: string, file: File) {
+    if (!tenantId || !openCategory || !residentId) return;
+    setUploadingProof(true);
+    setEditingProofResidentId(residentId);
+
+    const ext = file.name.split('.').pop() || 'jpg';
+    const path = `iuran-payment-proofs/${residentId}_${Date.now()}.${ext}`;
+    const { error: uploadErr } = await supabase.storage
+      .from('post-images')
+      .upload(path, file, { contentType: file.type });
+    if (uploadErr) {
+      setUploadingProof(false);
+      setEditingProofResidentId(null);
+      await swalError('Gagal mengunggah', uploadErr.message);
+      return;
+    }
+    const { data: urlData } = supabase.storage.from('post-images').getPublicUrl(path);
+    const proofUrl = urlData.publicUrl;
+
+    const payment = payments.find(
+      p => p.resident_id === residentId && p.category_id === openCategory.categoryId,
+    );
+    if (!payment) {
+      setUploadingProof(false);
+      setEditingProofResidentId(null);
+      await swalError('Data tidak ditemukan', 'Pencatatan tidak ditemukan untuk warga ini.');
+      return;
+    }
+
+    // Use edge function to bypass RLS for update
+    const { data: updateData, error: updateErr } = await supabase.functions.invoke('update-payment-proof', {
+      body: { payment_id: payment.id, proof_image_url: proofUrl },
+    });
+
+    setUploadingProof(false);
+    setEditingProofResidentId(null);
+
+    if (updateErr || updateData?.error) {
+      await swalError('Gagal menyimpan', (updateErr?.message || updateData?.error) || 'Terjadi kesalahan.');
+      return;
+    }
+
+    // Refresh payments state locally
+    setPayments(prev =>
+      prev.map(p =>
+        p.id === payment.id ? { ...p, proof_image_url: proofUrl } : p,
+      ),
+    );
+    await swalSuccess('Bukti tersimpan', 'Bukti pembayaran berhasil diperbarui.');
+  }
+
   async function handleRecord() {
     if (!tenantId || !openCategory || selected.size === 0) return;
     setSubmitting(true);
@@ -237,6 +300,7 @@ export default function PaymentsPage() {
       period_end: openCategory.periodEnd,
       payment_date: paymentDate,
       recorded_by: user.id,
+      proof_image_url: null,
     }));
 
     const { data, error } = await supabase.functions.invoke('record-iuran-payments', {
@@ -258,7 +322,7 @@ export default function PaymentsPage() {
     // Refresh payments for the month so badges & counts update.
     const { data: refreshed } = await supabase
       .from('iuran_payments')
-      .select('resident_id, category_id')
+      .select('id, resident_id, category_id, proof_image_url')
       .eq('tenant_id', tenantId)
       .eq('period_start', monthStart);
     setPayments((refreshed as PaymentRecord[]) ?? []);
@@ -461,23 +525,73 @@ export default function PaymentsPage() {
                         )}
                       </div>
 
-                      {/* Paid section (read-only) */}
+                      {/* Paid section (can add/edit proof) */}
                       {paidResidents.length > 0 && (
                         <div className="px-4 pt-3">
                           <p className="text-[11px] font-semibold uppercase tracking-wider text-emerald-700 mb-1.5">
                             Sudah Bayar ({paidResidents.length})
                           </p>
                           <div className="max-h-40 overflow-y-auto rounded-btn border border-border bg-white divide-y divide-divider">
-                            {paidResidents.map(r => (
-                              <div key={r.id} className="flex items-center gap-3 px-3 py-2.5">
-                                <CheckCircleIcon className="w-4 h-4 text-emerald-500 flex-shrink-0" />
-                                <div className="min-w-0 flex-1">
-                                  <span className="text-sm text-text-secondary">{r.display_name}</span>
-                                  <span className="text-xs text-text-tertiary ml-2">{r.unit_label}</span>
+                            {paidResidents.map(r => {
+                              const payment = payments.find(p => p.resident_id === r.id && p.category_id === openCategory?.categoryId);
+                              const proofUrl = payment?.proof_image_url;
+                              const isEditing = editingProofResidentId === r.id;
+                              return (
+                                <div key={r.id} className="flex items-center gap-3 px-3 py-2.5">
+                                  <CheckCircleIcon className="w-4 h-4 text-emerald-500 flex-shrink-0" />
+                                  <div className="min-w-0 flex-1">
+                                    <span className="text-sm text-text-secondary">{r.display_name}</span>
+                                    <span className="text-xs text-text-tertiary ml-2">{r.unit_label}</span>
+                                  </div>
+                                  {proofUrl ? (
+                                    <div className="flex items-center gap-1.5">
+                                      <img
+                                        src={proofUrl}
+                                        alt="Bukti"
+                                        className="w-6 h-6 rounded object-cover border border-slate-200 cursor-pointer"
+                                        onClick={() => setImagePreview({ open: true, url: proofUrl })}
+                                      />
+                                      <span className="text-[11px] text-text-tertiary cursor-default">Lihat</span>
+                                      <label className="text-[11px] font-medium text-primary hover:text-primary-dark cursor-pointer ml-0.5">
+                                        Ubah
+                                        <input
+                                          type="file"
+                                          accept="image/jpeg,image/png,image/webp"
+                                          className="hidden"
+                                          onChange={e => {
+                                            const f = e.target.files?.[0];
+                                            if (f) handleUpdateProof(r.id, f);
+                                          }}
+                                        />
+                                      </label>
+                                    </div>
+                                  ) : (
+                                    <div className="flex items-center gap-1.5">
+                                      <label className="inline-flex items-center gap-1 text-[11px] font-medium text-primary hover:text-primary-dark cursor-pointer">
+                                        {isEditing ? (
+                                          <svg className="w-3.5 h-3.5 animate-spin" fill="none" viewBox="0 0 24 24">
+                                            <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
+                                            <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z" />
+                                          </svg>
+                                        ) : (
+                                          <ArrowUpTrayIcon className="w-3.5 h-3.5" />
+                                        )}
+                                        Unggah bukti
+                                        <input
+                                          type="file"
+                                          accept="image/jpeg,image/png,image/webp"
+                                          className="hidden"
+                                          onChange={e => {
+                                            const f = e.target.files?.[0];
+                                            if (f) handleUpdateProof(r.id, f);
+                                          }}
+                                        />
+                                      </label>
+                                    </div>
+                                  )}
                                 </div>
-                                <span className="text-xs font-medium text-emerald-700">Lunas</span>
-                              </div>
-                            ))}
+                              );
+                            })}
                           </div>
                         </div>
                       )}
@@ -489,13 +603,13 @@ export default function PaymentsPage() {
                           disabled={submitting || selected.size === 0}
                           className="inline-flex items-center gap-2 px-5 py-2.5 bg-primary text-white text-sm font-medium rounded-btn hover:bg-primary-dark active:scale-[0.98] disabled:opacity-40 disabled:cursor-not-allowed transition-all duration-150 cursor-pointer"
                         >
-                          {submitting ? (
+                          {submitting || uploadingProof ? (
                             <>
                               <svg className="w-4 h-4 animate-spin" fill="none" viewBox="0 0 24 24">
                                 <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
                                 <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z" />
                               </svg>
-                              Menyimpan...
+                              {uploadingProof ? 'Mengunggah bukti...' : 'Menyimpan...'}
                             </>
                           ) : (
                             <>
@@ -519,14 +633,24 @@ export default function PaymentsPage() {
         )}
       </div>
 
-      {/* Helper link to tracker */}
-      {billed.length > 0 && (
-        <p className="text-xs text-text-tertiary">
-          Butuh lihat riwayat lengkap atau batalkan pembayaran?{' '}
-          <Link href="/iuran/tracker" className="text-primary hover:text-primary-dark font-medium">
-            Buka Tracker Pembayaran
-          </Link>
-        </p>
+      {/* Image Preview Modal */}
+      {imagePreview.open && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4" onClick={() => setImagePreview({ open: false, url: '' })}>
+          <div className="absolute inset-0 bg-black/50 backdrop-blur-sm" />
+          <div className="relative max-w-3xl w-full" onClick={e => e.stopPropagation()}>
+            <button
+              onClick={() => setImagePreview({ open: false, url: '' })}
+              className="absolute -top-10 right-0 p-2 rounded-full bg-white/10 text-white hover:bg-white/20 transition-colors"
+            >
+              <XMarkIcon className="w-5 h-5" />
+            </button>
+            <img
+              src={imagePreview.url}
+              alt="Bukti pembayaran"
+              className="w-full max-h-[80vh] object-contain rounded-2xl shadow-2xl border border-white/10"
+            />
+          </div>
+        </div>
       )}
     </div>
   );

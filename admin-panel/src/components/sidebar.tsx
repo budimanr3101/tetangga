@@ -29,12 +29,12 @@ const NAV_ITEMS = [
   { label: 'Warga', href: '/residents', icon: UsersIcon },
   { label: 'Pengumuman', href: '/announcements', icon: MegaphoneIcon },
   { label: 'Iuran', href: '/iuran', icon: BanknotesIcon },
-  { label: 'Modul', href: '/modules', icon: CubeIcon },
   { label: 'Tags', href: '/tags', icon: TagIcon },
   { label: 'Pengaturan', href: '/settings', icon: Cog6ToothIcon },
 ];
 
 const PLATFORM_NAV_ITEMS = [
+  { label: 'Modules', href: '/modules', icon: CubeIcon },
   { label: 'Pilih Komunitas', href: '/platform/switch', icon: ArrowPathIcon },
   { label: 'Komunitas', href: '/platform/tenants', icon: BuildingOfficeIcon },
   { label: 'Transfer', href: '/platform/transfers', icon: ArrowsRightLeftIcon },
@@ -89,7 +89,7 @@ export function Sidebar({ isPlatformAdmin = false, tenantName = 'Komunitas' }: S
           .from('user_roles')
           .select('role_name')
           .eq('user_id', user.id);
-        const roleNames = (roles ?? []).map(r => r.role_name as string);
+        const roleNames = (roles ?? []).map((r: { role_name: string }) => r.role_name);
         if (roleNames.includes('super_admin')) roleLabel = 'Super Admin';
         else if (roleNames.includes('admin')) roleLabel = 'Admin';
         else if (roleNames.length > 0) roleLabel = roleNames[0];
@@ -156,6 +156,7 @@ export function Sidebar({ isPlatformAdmin = false, tenantName = 'Komunitas' }: S
     return (
       <Link
         href={item.href}
+        prefetch={true}
         onClick={() => setMobileOpen(false)}
         className={`group relative flex items-center gap-3 pl-3.5 pr-3 py-2.5 rounded-btn text-[13px] font-medium transition-all duration-200 cursor-pointer active:scale-[0.98] select-none
           ${active
@@ -183,6 +184,7 @@ export function Sidebar({ isPlatformAdmin = false, tenantName = 'Komunitas' }: S
     return (
       <Link
         href={item.href}
+        prefetch={true}
         onClick={() => setMobileOpen(false)}
         className={`group relative flex items-center gap-3 pl-3.5 pr-3 py-2.5 rounded-btn text-[13px] font-medium transition-all duration-200 cursor-pointer active:scale-[0.98] select-none
           ${active

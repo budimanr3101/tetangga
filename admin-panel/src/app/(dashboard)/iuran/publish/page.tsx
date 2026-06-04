@@ -21,6 +21,7 @@ interface PublishedBill {
   total_residents: number;
   paid_count: number;
   total_amount: number;
+  payments: { resident_id: string; amount: number; payment_date: string }[];
 }
 
 /** Bills grouped by month for the accordion view. */
@@ -31,6 +32,7 @@ interface MonthGroup {
   totalAmount: number;
   totalPaid: number;
   totalResidents: number;
+  totalBillSlots: number;
 }
 
 interface Resident {
@@ -141,7 +143,7 @@ export default function PublishBillPage() {
     }
 
     return Array.from(map.entries())
-      .map(([period, bills]) => {
+      .map(([period, bills]: [string, PublishedBill[]]) => {
         let label = period;
         const match = period.match(/^(\d{4})-(\d{2})/);
         if (match) {
@@ -153,7 +155,8 @@ export default function PublishBillPage() {
         const totalAmount = bills.reduce((s, b) => s + b.total_amount, 0);
         const totalPaid = bills.reduce((s, b) => s + b.paid_count, 0);
         const totalResidents = bills[0]?.total_residents ?? 0;
-        return { label, periodStart, bills, totalAmount, totalPaid, totalResidents };
+        const totalBillSlots = totalResidents * bills.length;
+        return { label, periodStart, bills, totalAmount, totalPaid, totalResidents, totalBillSlots };
       })
       .sort((a, b) => b.periodStart.localeCompare(a.periodStart)); // newest first
   })();
@@ -172,22 +175,29 @@ export default function PublishBillPage() {
     if (!tenantId) { setLoadingDetail(false); return; }
 
     const supabase = createClient();
-    const [{ data: residents }, { data: payments }] = await Promise.all([
-      supabase
-        .from('profiles')
-        .select('id, display_name, unit_label, phone')
-        .eq('tenant_id', tenantId)
-        .eq('status', 'active')
-        .order('unit_label'),
-      supabase
-        .from('iuran_payments')
-        .select('resident_id, category_id, amount, payment_date')
-        .eq('tenant_id', tenantId)
-        .eq('period_start', periodStart),
-    ]);
+    const { data: residents } = await supabase
+      .from('profiles')
+      .select('id, display_name, unit_label, phone')
+      .eq('tenant_id', tenantId)
+      .eq('status', 'active')
+      .order('unit_label');
+
+    // Payments already loaded in `published` from the edge function (bypasses RLS)
+    const periodBills = published.filter(b => b.period_start === periodStart);
+    const payments: PaymentRecord[] = [];
+    for (const bill of periodBills) {
+      for (const payment of (bill.payments ?? [])) {
+        payments.push({
+          resident_id: payment.resident_id,
+          category_id: bill.category_id,
+          amount: payment.amount,
+          payment_date: payment.payment_date,
+        });
+      }
+    }
 
     setMonthResidents((residents ?? []) as Resident[]);
-    setMonthPayments((payments ?? []) as PaymentRecord[]);
+    setMonthPayments(payments);
     setLoadingDetail(false);
   }
 
@@ -217,7 +227,7 @@ export default function PublishBillPage() {
       return;
     }
 
-    const existingCategoryIds = new Set((existingPeriods ?? []).map(period => period.category_id as string));
+    const existingCategoryIds = new Set((existingPeriods ?? []).map((period: { category_id: string }) => period.category_id));
     const newCategoryIds = selectedCategoryIds.filter(id => !existingCategoryIds.has(id));
     const skippedNames = selectedCategoryIds
       .filter(id => existingCategoryIds.has(id))
@@ -479,7 +489,7 @@ export default function PublishBillPage() {
                         Rp {group.totalAmount.toLocaleString('id-ID')}
                       </p>
                       <p className="text-xs text-slate-400">
-                        {group.totalPaid}/{group.totalResidents} terbayar
+                        {group.totalPaid}/{group.totalBillSlots} terbayar ({group.totalBillSlots > 0 ? Math.round((group.totalPaid / group.totalBillSlots) * 100) : 0}%)
                       </p>
                     </div>
                   </button>

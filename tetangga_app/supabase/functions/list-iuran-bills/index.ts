@@ -101,26 +101,29 @@ serve(async (req: Request) => {
       });
     }
 
-    // Get total active residents
-    const { count: residentCount } = await adminClient
+    // Get total active residents (select instead of count/head to avoid Deno edge function count bugs)
+    const { data: residentRows, error: residentError } = await adminClient
       .from("profiles")
-      .select("id", { count: "exact", head: true })
+      .select("id")
       .eq("tenant_id", tenant_id)
       .eq("status", "active");
 
-    const totalResidents = residentCount ?? 0;
+    const totalResidents = residentError ? 0 : (residentRows?.length ?? 0);
 
     // For each billing period, count how many payments exist
     const bills = [];
     for (const bp of (billingPeriods ?? [])) {
       const categoryName = (bp.iuran_categories as any)?.name ?? "-";
 
-      const { count: paidCount } = await adminClient
+      const { data: paymentRows, error: paymentError } = await adminClient
         .from("iuran_payments")
-        .select("id", { count: "exact", head: true })
+        .select("resident_id, amount, payment_date")
         .eq("tenant_id", tenant_id)
         .eq("category_id", bp.category_id)
         .eq("period_start", bp.period_start);
+
+      const paidCount = paymentError ? 0 : (paymentRows?.length ?? 0);
+      const payments = paymentError ? [] : (paymentRows ?? []);
 
       // Get category amount for total calculation
       const { data: catData } = await adminClient
@@ -139,6 +142,7 @@ serve(async (req: Request) => {
         total_residents: totalResidents,
         paid_count: paidCount ?? 0,
         total_amount: amount * totalResidents,
+        payments,
       });
     }
 

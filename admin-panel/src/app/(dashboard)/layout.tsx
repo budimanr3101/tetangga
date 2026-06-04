@@ -1,4 +1,5 @@
 import { Sidebar } from '@/components/sidebar';
+import RouteLoadingIndicator from '@/components/route-loading-indicator';
 import { createServerSupabaseClient } from '@/lib/supabase/server';
 import { redirect } from 'next/navigation';
 
@@ -15,15 +16,18 @@ export default async function DashboardLayout({
     redirect('/login');
   }
 
-  // Get user roles and tenant info
+  // Parallel fetch: roles, profile, tenant name
   const userId = user.id;
 
-  const { data: roles } = await supabase
-    .from('user_roles')
-    .select('role_name')
-    .eq('user_id', userId);
+  const [rolesResult, profileResult] = await Promise.all([
+    supabase.from('user_roles').select('role_name').eq('user_id', userId),
+    supabase.from('profiles').select('tenant_id').eq('id', userId).single(),
+  ]);
 
-  const isAdmin = roles?.some(
+  const roles = rolesResult.data ?? [];
+  const profile = profileResult.data;
+
+  const isAdmin = roles.some(
     (r) => r.role_name === 'admin' || r.role_name === 'super_admin'
   );
 
@@ -31,21 +35,12 @@ export default async function DashboardLayout({
     redirect('/login');
   }
 
-  const isPlatformAdmin = roles?.some(r => r.role_name === 'super_admin') ?? false;
+  const isPlatformAdmin = roles.some(r => r.role_name === 'super_admin') ?? false;
 
-  // Get tenant name
-  const { data: profile } = await supabase
-    .from('profiles')
-    .select('tenant_id')
-    .eq('id', userId)
-    .single();
-
-  // Get tenant name — check for platform admin override via cookie/header
+  // Get tenant name in parallel if needed
   let tenantName = 'Komunitas';
   let effectiveTenantId = profile?.tenant_id;
 
-  // Note: localStorage is client-side only. Layout is server-side.
-  // The sidebar will show profile's tenant name. Client-side pages use useTenantId() for data.
   if (effectiveTenantId) {
     const { data: tenant } = await supabase
       .from('tenants')
@@ -57,6 +52,7 @@ export default async function DashboardLayout({
 
   return (
     <div className="min-h-screen bg-background">
+      <RouteLoadingIndicator />
       <Sidebar isPlatformAdmin={isPlatformAdmin} tenantName={tenantName} />
       <main className="lg:pl-64">
         <div className="px-4 sm:px-6 lg:px-8 py-6 pt-16 lg:pt-8">

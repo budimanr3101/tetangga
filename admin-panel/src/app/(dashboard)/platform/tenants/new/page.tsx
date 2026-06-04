@@ -74,7 +74,7 @@ export default function NewTenantPage() {
     address: '',
     city: '',
     requireApproval: true,
-    activeModules: ['papan_warga', 'pengumuman', 'iuran'] as string[],
+    activeModules: ALL_MODULES.map(m => m.id),
   });
 
   const [admins, setAdmins] = useState<AdminEntry[]>([{ name: '', email: '', phone: '' }]);

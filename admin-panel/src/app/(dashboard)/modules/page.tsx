@@ -12,6 +12,7 @@ import {
   ExclamationTriangleIcon,
   ShieldCheckIcon,
   ShieldExclamationIcon,
+  EyeIcon,
 } from '@heroicons/react/24/outline';
 
 interface ModuleInfo {
@@ -54,6 +55,7 @@ export default function ModulesPage() {
   const [originalActiveIds, setOriginalActiveIds] = useState<string[]>([]);
   const [activeModuleIds, setActiveModuleIds] = useState<string[]>([]);
   const [message, setMessage] = useState('');
+  const [isPlatformAdmin, setIsPlatformAdmin] = useState(false);
 
   const totalActive = activeModuleIds.length;
   const totalModules = modules.length;
@@ -67,36 +69,49 @@ export default function ModulesPage() {
     const supabase = createClient();
     setTenantId(activeTenantId);
 
+    // Check platform admin
+    const { data: { user } } = await supabase.auth.getUser();
+    if (user) {
+      const { data: roles } = await supabase
+        .from('user_roles')
+        .select('role_name')
+        .eq('user_id', user.id);
+      const isSuper = roles?.some((r: { role_name: string }) => r.role_name === 'super_admin') ?? false;
+      if (isSuper) {
+        setIsPlatformAdmin(true);
+      } else {
+        const { data: pa } = await supabase
+          .from('platform_admins')
+          .select('*')
+          .eq('user_id', user.id);
+        setIsPlatformAdmin(!!pa && pa.length > 0);
+      }
+    }
+
     const { data: tenant } = await supabase.from('tenants').select('active_module_ids').eq('id', activeTenantId).single();
     const rawIds: string[] = tenant?.active_module_ids ?? [];
-    // Pastikan default modules selalu aktif di DB juga
-    const combined = [...rawIds, ...Array.from(DEFAULT_MODULE_IDS)];
-    const activeIds = combined.filter((v, i, a) => a.indexOf(v) === i);
-    if (activeIds.length !== rawIds.length && activeTenantId) {
-      await supabase.from('tenants').update({ active_module_ids: activeIds }).eq('id', activeTenantId);
-    }
-    setActiveModuleIds(activeIds);
-    setOriginalActiveIds(activeIds);
+    setActiveModuleIds(rawIds);
+    setOriginalActiveIds(rawIds);
 
     const { data: catalog } = await supabase.from('module_catalog').select('*').order('display_name');
-    setModules((catalog ?? []).map((m) => ({
-      ...m,
+    setModules((catalog ?? []).map((m: { module_id: string; display_name: string; description: string | null; version: string; dependencies: string[] | null }) => ({
+      module_id: m.module_id,
+      display_name: m.display_name,
+      description: m.description,
+      version: m.version,
       dependencies: m.dependencies ?? [],
-      isActive: activeIds.includes(m.module_id),
+      isActive: rawIds.includes(m.module_id),
       isDefault: DEFAULT_MODULE_IDS.has(m.module_id),
     })));
     setLoading(false);
   }
 
   function toggleModule(moduleId: string, currentlyActive: boolean) {
-    if (DEFAULT_MODULE_IDS.has(moduleId)) {
-      setMessage('Modul default tidak dapat dinonaktifkan karena dibutuhkan untuk manajemen komunitas.');
-      return;
-    }
+    if (!isPlatformAdmin) return;
     if (currentlyActive) {
       setActiveModuleIds(prev => prev.filter(id => id !== moduleId));
     } else {
-      const mod = modules.find(m => m.module_id === moduleId);
+      const mod = modules.find((m: { module_id: string }) => m.module_id === moduleId);
       if (mod && mod.dependencies.length > 0) {
         const missing = mod.dependencies.filter(dep => !activeModuleIds.includes(dep));
         if (missing.length > 0) {
@@ -110,12 +125,13 @@ export default function ModulesPage() {
   }
 
   function resetChanges() {
+    if (!isPlatformAdmin) return;
     setActiveModuleIds(originalActiveIds);
     setMessage('');
   }
 
   async function saveChanges() {
-    if (!tenantId) return;
+    if (!isPlatformAdmin || !tenantId) return;
     setSaving(true); setMessage('');
     const supabase = createClient();
     const { error } = await supabase.from('tenants').update({ active_module_ids: activeModuleIds }).eq('id', tenantId);
@@ -192,7 +208,15 @@ export default function ModulesPage() {
         </div>
       </div>
 
-      {/* Alert Message */}
+      {/* Read-only banner untuk tenant admin */}
+      {!isPlatformAdmin && (
+        <div className="flex items-start gap-2.5 p-3 rounded-xl border text-sm bg-sky-50 border-sky-100 text-sky-700">
+          <EyeIcon className="w-4 h-4 mt-0.5 flex-shrink-0" />
+          <p className="leading-relaxed">
+            Anda hanya dapat <strong>melihat</strong> konfigurasi modul. Pengaturan aktif/nonaktif hanya dapat diubah oleh <strong>Platform Admin</strong>.
+          </p>
+        </div>
+      )}
       {message && (
         <div className={`flex items-start gap-2.5 p-3 rounded-xl border text-sm transition-all duration-200 ${
           message.startsWith('Gagal')
@@ -210,19 +234,25 @@ export default function ModulesPage() {
       <div className="space-y-2">
         <div className="flex items-center gap-2">
           <div className="h-3.5 w-0.5 rounded-full bg-primary" />
-          <h2 className="text-xs font-bold text-text-secondary tracking-wide uppercase">Modul Default (Wajib Aktif)</h2>
+          <h2 className="text-xs font-bold text-text-secondary tracking-wide uppercase">Modul Default</h2>
         </div>
         <div className="space-y-3">
           {modules.filter(m => m.isDefault).map((mod) => {
+            const isActive = activeModuleIds.includes(mod.module_id);
+            const wasChanged = isActive !== originalActiveIds.includes(mod.module_id);
             const av = avatarColor(mod.module_id);
             const initial = mod.display_name.charAt(0).toUpperCase();
             return (
               <div
                 key={mod.module_id}
-                className="relative bg-white rounded-xl border p-5 flex items-center gap-4 border-border shadow-card"
+                className={`relative bg-white rounded-xl border p-5 flex items-center gap-4 transition-all duration-200 ${
+                  wasChanged
+                    ? 'border-primary shadow-[0_0_0_3px_rgba(13,148,136,0.08)]'
+                    : 'border-border shadow-card hover:shadow-card-hover hover:border-border-strong'
+                }`}
               >
-                {/* Left accent strip always primary for default */}
-                <div className="absolute left-0 top-4 bottom-4 w-1 rounded-full bg-primary" />
+                {/* Left accent strip */}
+                <div className={`absolute left-0 top-4 bottom-4 w-1 rounded-full transition-colors duration-200 ${isActive ? 'bg-primary' : 'bg-slate-200'}`} />
 
                 {/* Avatar */}
                 <div className={`w-11 h-11 rounded-xl ${av.bg} flex items-center justify-center shrink-0 ring-1 ${av.ring}`}>
@@ -236,21 +266,49 @@ export default function ModulesPage() {
                     <span className="text-[10px] font-semibold text-text-tertiary bg-surface-variant px-1.5 py-0.5 rounded-md border border-border">
                       v{mod.version}
                     </span>
-                    <span className="inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-md bg-primary-50 text-primary border border-primary-200">
-                      <ShieldCheckIcon className="w-2.5 h-2.5" />
-                      Wajib Aktif
-                    </span>
+                    {wasChanged && (
+                      <span className={`inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-md ${
+                        isActive ? 'bg-primary-50 text-primary border border-primary-200' : 'bg-amber-50 text-amber-600 border border-amber-200'
+                      }`}>
+                        {isActive ? <CheckIcon className="w-2.5 h-2.5" /> : <XMarkIcon className="w-2.5 h-2.5" />}
+                        {isActive ? 'Akan diaktifkan' : 'Akan dinonaktifkan'}
+                      </span>
+                    )}
+                    {isActive && !wasChanged && (
+                      <span className="inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-md bg-emerald-50 text-emerald-600 border border-emerald-200">
+                        <ShieldCheckIcon className="w-2.5 h-2.5" />
+                        Aktif
+                      </span>
+                    )}
                   </div>
                   {mod.description && (
                     <p className="text-xs text-text-secondary mt-1 leading-relaxed">{mod.description}</p>
                   )}
                 </div>
 
-                {/* No toggle — padlock icon for locked */}
+                {/* Toggle for platform admin / padlock for tenant admin */}
                 <div className="shrink-0 ml-2">
-                  <div className="w-12 h-7 bg-primary rounded-full border border-primary flex items-center justify-center shadow-[0_0_8px_rgba(13,148,136,0.3)]">
-                    <ShieldCheckIcon className="w-4 h-4 text-white" />
-                  </div>
+                  {isPlatformAdmin ? (
+                    <label className="relative inline-flex items-center cursor-pointer">
+                      <input
+                        type="checkbox"
+                        className="sr-only peer"
+                        checked={isActive}
+                        onChange={() => toggleModule(mod.module_id, isActive)}
+                      />
+                      <div className="w-12 h-7 bg-slate-300 peer-focus:outline-none peer-focus:ring-2 peer-focus:ring-primary/20 rounded-full peer
+                        border border-slate-400 shadow-inner
+                        peer-checked:border-primary peer-checked:bg-primary peer-checked:shadow-[0_0_8px_rgba(13,148,136,0.3)]
+                        peer-checked:after:translate-x-full peer-checked:after:border-white peer-checked:after:shadow-md
+                        after:content-[''] after:absolute after:top-[2px] after:left-[2px]
+                        after:bg-white after:border after:border-slate-300 after:rounded-full after:h-6 after:w-6
+                        after:shadow-sm after:transition-all after:duration-200" />
+                    </label>
+                  ) : (
+                    <div className="w-12 h-7 bg-primary rounded-full border border-primary flex items-center justify-center shadow-[0_0_8px_rgba(13,148,136,0.3)]">
+                      <ShieldCheckIcon className="w-4 h-4 text-white" />
+                    </div>
+                  )}
                 </div>
               </div>
             );
@@ -262,7 +320,10 @@ export default function ModulesPage() {
       <div className="space-y-2 mt-8">
         <div className="flex items-center gap-2">
           <div className="h-3.5 w-0.5 rounded-full bg-amber-500" />
-          <h2 className="text-xs font-bold text-text-secondary tracking-wide uppercase">Modul Opsional (Dapat Diatur)</h2>
+          <h2 className="text-xs font-bold text-text-secondary tracking-wide uppercase">Modul Opsional</h2>
+          {!isPlatformAdmin && (
+            <span className="text-[10px] font-semibold text-text-tertiary bg-surface-sunken px-1.5 py-0.5 rounded border border-border">Lihat saja</span>
+          )}
         </div>
         <div className="space-y-3">
           {modules.filter(m => !m.isDefault).length === 0 ? (
@@ -341,22 +402,38 @@ export default function ModulesPage() {
                     )}
                   </div>
 
-                  {/* Toggle */}
-                  <label className="relative inline-flex items-center cursor-pointer shrink-0 ml-2">
-                    <input
-                      type="checkbox"
-                      className="sr-only peer"
-                      checked={isActive}
-                      onChange={() => toggleModule(mod.module_id, isActive)}
-                    />
-                    <div className="w-12 h-7 bg-slate-300 peer-focus:outline-none peer-focus:ring-2 peer-focus:ring-primary/20 rounded-full peer
-                      border border-slate-400 shadow-inner
-                      peer-checked:border-primary peer-checked:bg-primary peer-checked:shadow-[0_0_8px_rgba(13,148,136,0.3)]
-                      peer-checked:after:translate-x-full peer-checked:after:border-white peer-checked:after:shadow-md
-                      after:content-[''] after:absolute after:top-[2px] after:left-[2px]
-                      after:bg-white after:border after:border-slate-300 after:rounded-full after:h-6 after:w-6
-                      after:shadow-sm after:transition-all after:duration-200" />
-                  </label>
+                  {/* Toggle or read-only badge */}
+                  <div className="shrink-0 ml-2">
+                    {isPlatformAdmin ? (
+                      <label className="relative inline-flex items-center cursor-pointer">
+                        <input
+                          type="checkbox"
+                          className="sr-only peer"
+                          checked={isActive}
+                          onChange={() => toggleModule(mod.module_id, isActive)}
+                        />
+                        <div className="w-12 h-7 bg-slate-300 peer-focus:outline-none peer-focus:ring-2 peer-focus:ring-primary/20 rounded-full peer
+                          border border-slate-400 shadow-inner
+                          peer-checked:border-primary peer-checked:bg-primary peer-checked:shadow-[0_0_8px_rgba(13,148,136,0.3)]
+                          peer-checked:after:translate-x-full peer-checked:after:border-white peer-checked:after:shadow-md
+                          after:content-[''] after:absolute after:top-[2px] after:left-[2px]
+                          after:bg-white after:border after:border-slate-300 after:rounded-full after:h-6 after:w-6
+                          after:shadow-sm after:transition-all after:duration-200" />
+                      </label>
+                    ) : (
+                      <div className={`inline-flex items-center gap-1 text-[10px] font-bold px-2.5 py-1 rounded-lg border ${
+                        isActive
+                          ? 'bg-emerald-50 text-emerald-600 border-emerald-200'
+                          : 'bg-slate-50 text-slate-400 border-slate-200'
+                      }`}>
+                        {isActive ? (
+                          <><ShieldCheckIcon className="w-3 h-3" />Aktif</>
+                        ) : (
+                          <><ShieldExclamationIcon className="w-3 h-3" />Nonaktif</>
+                        )}
+                      </div>
+                    )}
+                  </div>
                 </div>
               );
             })
@@ -365,7 +442,7 @@ export default function ModulesPage() {
       </div>
 
       {/* Save Bar */}
-      {hasChanges && (
+      {isPlatformAdmin && hasChanges && (
         <div className="sticky bottom-5 z-30">
           <div className="bg-white/90 backdrop-blur-xl border border-primary/30 rounded-2xl shadow-[0_8px_40px_rgba(13,148,136,0.15)] p-4 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
             <div className="flex items-center gap-2.5">

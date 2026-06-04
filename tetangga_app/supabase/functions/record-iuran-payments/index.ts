@@ -17,6 +17,7 @@ interface PaymentInput {
   period_end: string;
   payment_date: string;
   recorded_by?: string;
+  proof_image_url?: string;
 }
 
 serve(async (req: Request) => {
@@ -116,6 +117,7 @@ serve(async (req: Request) => {
       period_end: payment.period_end,
       payment_date: payment.payment_date,
       recorded_by: userId,
+      proof_image_url: payment.proof_image_url ?? null,
     }));
 
     const billingPeriods = Array.from(
