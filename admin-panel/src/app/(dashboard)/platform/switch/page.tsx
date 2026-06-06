@@ -91,6 +91,16 @@ export default function SwitchTenantPage() {
     setSwitching(confirmTarget.id);
     setConfirmOpen(false);
     setActiveTenantId(confirmTarget.id);
+
+    // Update JWT claims (app_metadata) so RLS get_tenant_id() returns the switched tenant
+    const supabase = createClient();
+    const { data: { user } } = await supabase.auth.getUser();
+    if (user) {
+      await supabase.functions.invoke('set-claims', {
+        body: { user_id: user.id, tenant_id: confirmTarget.id },
+      });
+    }
+
     window.location.href = '/';
   }
 

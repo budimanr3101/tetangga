@@ -84,6 +84,17 @@ serve(async (req: Request) => {
       (r: { role_name: string }) => r.role_name
     );
 
+    // Platform admins always get super_admin role injected regardless of tenant mapping
+    const { data: platformAdmin } = await supabaseAdmin
+      .from("platform_admins")
+      .select("user_id")
+      .eq("user_id", user_id)
+      .maybeSingle();
+
+    if (platformAdmin && !roles.includes("super_admin")) {
+      roles.push("super_admin");
+    }
+
     // Update user's app_metadata with tenant_id and roles
     const { error: updateError } =
       await supabaseAdmin.auth.admin.updateUserById(user_id, {

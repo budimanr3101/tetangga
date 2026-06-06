@@ -21,32 +21,61 @@ export function useTenantId(): string | null {
   useEffect(() => {
     async function resolve() {
       const supabase = createClient();
+      const { data: { user } } = await supabase.auth.getUser();
+      if (!user) return;
 
-      // Check localStorage first (platform admin override)
+      // Check if user is a platform admin (super_admin or in platform_admins table)
+      const { data: roles } = await supabase
+        .from('user_roles')
+        .select('role_name')
+        .eq('user_id', user.id);
+      const isSuperAdmin = roles?.some((r: { role_name: string }) => r.role_name === 'super_admin') ?? false;
+      let isPlatformAdmin = isSuperAdmin;
+      if (!isPlatformAdmin) {
+        const { data: pa } = await supabase.from('platform_admins').select('*').eq('user_id', user.id);
+        isPlatformAdmin = !!pa && pa.length > 0;
+      }
+
+      // Platform admins MUST use localStorage override — their profile tenant_id is the platform tenant
+      // and won't have any real data. If localStorage is empty they need to switch.
+      if (isPlatformAdmin) {
+        const stored = getActiveTenantId();
+        if (stored) {
+          const { data: tenant } = await supabase
+            .from('tenants')
+            .select('id, settings')
+            .eq('id', stored)
+            .single();
+          if (!tenant || (tenant.settings as any)?.deactivated_at) {
+            clearActiveTenantId();
+            setTenantId(null);
+            return;
+          }
+          setTenantId(stored);
+        } else {
+          setTenantId(null);
+        }
+        return;
+      }
+
+      // Regular admin: check localStorage first (in case they switched), then fallback to profile
       const stored = getActiveTenantId();
       if (stored) {
-        // Validate that the stored tenant is still active
         const { data: tenant } = await supabase
           .from('tenants')
           .select('id, settings')
           .eq('id', stored)
           .single();
-
         if (!tenant || (tenant.settings as any)?.deactivated_at) {
-          // Tenant is deactivated or doesn't exist — clear it
           clearActiveTenantId();
           setTenantId(null);
           return;
         }
-
         setTenantId(stored);
         return;
       }
 
       // Fallback: get from profile
-      const { data: { user } } = await supabase.auth.getUser();
-      if (!user) return;
-
       const { data: profile } = await supabase
         .from('profiles')
         .select('tenant_id')
@@ -54,21 +83,16 @@ export function useTenantId(): string | null {
         .single();
 
       if (profile?.tenant_id) {
-        // Validate that the profile's tenant is still active
         const { data: tenant } = await supabase
           .from('tenants')
           .select('id, settings')
           .eq('id', profile.tenant_id)
           .single();
-
         if (!tenant || (tenant.settings as any)?.deactivated_at) {
-          // Tenant is deactivated — don't set it
           setTenantId(null);
           return;
         }
-
         setTenantId(profile.tenant_id);
-        // Also store in localStorage for consistency
         setActiveTenantId(profile.tenant_id);
       }
     }
