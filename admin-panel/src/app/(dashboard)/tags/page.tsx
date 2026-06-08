@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react';
 import { createClient } from '@/lib/supabase/client';
 import { useTenantId } from '@/lib/use-tenant';
 import { NoTenantSelected } from '@/components/no-tenant-selected';
-import { swalError, swalToast } from '@/lib/swal';
+import { swalConfirm, swalError, swalToast } from '@/lib/swal';
 import {
   TagIcon,
   PlusIcon,
@@ -111,11 +111,26 @@ export default function TagsPage() {
   }
 
   async function toggleTag(id: string, currentActive: boolean) {
+    const action = currentActive ? 'menonaktifkan' : 'mengaktifkan';
+    const ok = await swalConfirm({
+      title: `${currentActive ? 'Nonaktifkan' : 'Aktifkan'} Tag`,
+      text: `Yakin ingin ${action} tag ini?`,
+      confirmText: 'Ya, Ubah Status',
+    });
+    if (!ok) return;
+
     const supabase = createClient();
-    await supabase
+    const { error } = await supabase
       .from('papan_warga_tags')
       .update({ is_active: !currentActive })
       .eq('id', id);
+
+    if (error) {
+      await swalError('Gagal mengubah status', error.message);
+      return;
+    }
+
+    await swalToast(currentActive ? 'Tag dinonaktifkan' : 'Tag diaktifkan');
     loadTags();
   }
 
