@@ -1042,6 +1042,7 @@ class _PengeluaranTabState extends State<_PengeluaranTab> {
   int _selectedYear = DateTime.now().year;
   int _selectedMonthIncome = 0;
   int _selectedMonthExpense = 0;
+  String? _filterMonth;
 
   bool get _isAdmin =>
       widget.services.authContext.hasRole('admin') ||
@@ -1374,7 +1375,7 @@ class _PengeluaranTabState extends State<_PengeluaranTab> {
                                 border: Border.all(color: AppColors.border),
                               ),
                               child: Text(
-                                '${_expenditures.length} item',
+                                '${_filteredExpenditures.length} item',
                                 style: const TextStyle(
                                     fontSize: 11,
                                     fontWeight: FontWeight.w500,
@@ -1384,7 +1385,37 @@ class _PengeluaranTabState extends State<_PengeluaranTab> {
                           ],
                         ),
                         const SizedBox(height: 10),
-                        if (_expenditures.isEmpty)
+                        // Month filter
+                        if (_expenditures.isNotEmpty)
+                          Container(
+                            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+                            decoration: BoxDecoration(
+                              color: AppColors.surface,
+                              borderRadius: BorderRadius.circular(10),
+                              border: Border.all(color: AppColors.border),
+                            ),
+                            child: DropdownButtonHideUnderline(
+                              child: DropdownButton<String?>(
+                                isExpanded: true,
+                                value: _filterMonth,
+                                icon: const Icon(Icons.keyboard_arrow_down, size: 18, color: AppColors.textSecondary),
+                                style: const TextStyle(fontSize: 13, color: AppColors.textPrimary),
+                                hint: Text('Filter berdasarkan bulan', style: TextStyle(fontSize: 13, color: AppColors.textSecondary)),
+                                onChanged: (v) => setState(() => _filterMonth = v),
+                                items: [
+                                  const DropdownMenuItem<String?>(value: null, child: Text('Semua Bulan')),
+                                  ..._availableMonths.map((m) {
+                                    final p = m.split('-');
+                                    final y = p[0];
+                                    final idx = int.parse(p[1]);
+                                    return DropdownMenuItem<String?>(value: m, child: Text('${_monthNames[idx - 1]} $y'));
+                                  }),
+                                ],
+                              ),
+                            ),
+                          ),
+                        const SizedBox(height: 10),
+                        if (_filteredExpenditures.isEmpty)
                           Container(
                             padding: const EdgeInsets.all(32),
                             decoration: BoxDecoration(
@@ -1410,12 +1441,12 @@ class _PengeluaranTabState extends State<_PengeluaranTab> {
                           )
                         else
                           ...List.generate(
-                              _expenditures.length,
-                              (i) => Padding(
-                                    padding: const EdgeInsets.only(bottom: 8),
-                                    child: _buildExpenditureItem(
-                                        _expenditures[i]),
-                                  )),
+                            _filteredExpenditures.length,
+                            (i) => Padding(
+                              padding: const EdgeInsets.only(bottom: 8),
+                              child: _buildExpenditureItem(_filteredExpenditures[i]),
+                            ),
+                          ),
                       ],
                     ),
                   ),
@@ -1467,6 +1498,24 @@ class _PengeluaranTabState extends State<_PengeluaranTab> {
                 ),
             ],
           );
+  }
+
+  List<Map<String, dynamic>> get _filteredExpenditures {
+    if (_filterMonth == null) return _expenditures;
+    return _expenditures.where((e) {
+      final d = DateTime.parse(e['expenditure_date'] as String);
+      return '${d.year}-${d.month.toString().padLeft(2, '0')}' == _filterMonth;
+    }).toList();
+  }
+
+  List<String> get _availableMonths {
+    final months = <String>{};
+    for (final e in _expenditures) {
+      final d = DateTime.parse(e['expenditure_date'] as String);
+      months.add('${d.year}-${d.month.toString().padLeft(2, '0')}');
+    }
+    final sorted = months.toList()..sort((a, b) => b.compareTo(a));
+    return sorted;
   }
 
   Widget _buildExpenditureItem(Map<String, dynamic> exp) {

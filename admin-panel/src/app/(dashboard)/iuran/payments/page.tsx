@@ -48,6 +48,7 @@ interface PaymentRecord {
   resident_id: string;
   category_id: string;
   proof_image_url: string | null;
+  payment_method?: 'manual' | 'midtrans';
 }
 
 const MONTHS = [
@@ -133,7 +134,7 @@ export default function PaymentsPage() {
           .eq('period_start', monthStart),
         supabase
           .from('iuran_payments')
-          .select('id, resident_id, category_id, proof_image_url')
+          .select('id, resident_id, category_id, proof_image_url, payment_method')
           .eq('tenant_id', tenantId)
           .eq('period_start', monthStart),
       ]);
@@ -301,6 +302,7 @@ export default function PaymentsPage() {
       payment_date: paymentDate,
       recorded_by: user.id,
       proof_image_url: null,
+      payment_method: 'manual',
     }));
 
     const { data, error } = await supabase.functions.invoke('record-iuran-payments', {
@@ -322,7 +324,7 @@ export default function PaymentsPage() {
     // Refresh payments for the month so badges & counts update.
     const { data: refreshed } = await supabase
       .from('iuran_payments')
-      .select('id, resident_id, category_id, proof_image_url')
+      .select('id, resident_id, category_id, proof_image_url, payment_method')
       .eq('tenant_id', tenantId)
       .eq('period_start', monthStart);
     setPayments((refreshed as PaymentRecord[]) ?? []);
@@ -528,6 +530,28 @@ export default function PaymentsPage() {
                       {/* Paid section (can add/edit proof) */}
                       {paidResidents.length > 0 && (
                         <div className="px-4 pt-3">
+                          {/* Summary chips */}
+                          {(() => {
+                            const verified = paidResidents.filter(r => {
+                              const p = payments.find(pay => pay.resident_id === r.id && pay.category_id === openCategory?.categoryId);
+                              return !!(p?.proof_image_url || p?.payment_method === 'midtrans');
+                            }).length;
+                            const pending = paidResidents.length - verified;
+                            return (
+                              <div className="flex items-center gap-2 mb-2">
+                                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 text-[11px] font-medium border border-emerald-100">
+                                  <CheckCircleIcon className="w-3 h-3" />
+                                  Lengkap {verified}/{paidResidents.length}
+                                </span>
+                                {pending > 0 && (
+                                  <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-amber-50 text-amber-700 text-[11px] font-medium border border-amber-100">
+                                    <ExclamationCircleIcon className="w-3 h-3" />
+                                    Menunggu verifikasi {pending}/{paidResidents.length}
+                                  </span>
+                                )}
+                              </div>
+                            );
+                          })()}
                           <p className="text-[11px] font-semibold uppercase tracking-wider text-emerald-700 mb-1.5">
                             Sudah Bayar ({paidResidents.length})
                           </p>
@@ -542,52 +566,76 @@ export default function PaymentsPage() {
                                   <div className="min-w-0 flex-1">
                                     <span className="text-sm text-text-secondary">{r.display_name}</span>
                                     <span className="text-xs text-text-tertiary ml-2">{r.unit_label}</span>
+                                    {payment?.proof_image_url || payment?.payment_method === 'midtrans' ? (
+                                      <span className="ml-1.5 inline-flex items-center gap-0.5 px-1.5 py-0 rounded-full bg-emerald-50 text-emerald-700 text-[10px] font-medium border border-emerald-100">
+                                        <CheckCircleIcon className="w-2.5 h-2.5" />
+                                        Lengkap
+                                      </span>
+                                    ) : (
+                                      <span className="ml-1.5 inline-flex items-center gap-0.5 px-1.5 py-0 rounded-full bg-amber-50 text-amber-700 text-[10px] font-medium border border-amber-100">
+                                        <ExclamationCircleIcon className="w-2.5 h-2.5" />
+                                        Verifikasi
+                                      </span>
+                                    )}
+                                    {payment?.payment_method === 'midtrans' ? (
+                                      <span className="ml-1.5 inline-flex items-center gap-0.5 px-1.5 py-0 rounded-full bg-sky-50 text-sky-700 text-[10px] font-medium border border-sky-100">
+                                        <svg className="w-2.5 h-2.5" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-1 17.93c-3.95-.49-7-3.85-7-7.93 0-.62.08-1.21.21-1.79L9 15v1c0 1.1.9 2 2 2v1.93zm6.9-2.54c-.26-.81-1-1.39-1.9-1.39h-1v-3c0-.55-.45-1-1-1H8v-2h2c.55 0 1-.45 1-1V7h2c1.1 0 2-.9 2-2v-.41c2.93 1.19 5 4.06 5 7.41 0 2.08-.8 3.97-2.1 5.39z"/></svg>
+                                        Payment Gateway
+                                      </span>
+                                    ) : (
+                                      <span className="ml-1.5 inline-flex items-center gap-0.5 px-1.5 py-0 rounded-full bg-slate-100 text-slate-600 text-[10px] font-medium border border-slate-200">
+                                        <svg className="w-2.5 h-2.5" viewBox="0 0 24 24" fill="currentColor"><path d="M11.8 10.9c-2.27-.59-3-1.2-3-2.15 0-1.09 1.01-1.85 2.7-1.85 1.78 0 2.44.85 2.5 2.1h2.21c-.07-1.72-1.12-3.3-3.21-3.81V3h-3v2.16c-1.94.42-3.5 1.68-3.5 3.61 0 2.31 1.91 3.46 4.7 4.13 2.5.6 3 1.48 3 2.41 0 .69-.49 1.79-2.7 1.79-2.06 0-2.87-.92-2.98-2.1h-2.2c.12 2.19 1.76 3.42 3.68 3.83V21h3v-2.15c1.95-.37 3.5-1.5 3.5-3.55 0-2.84-2.43-3.81-4.7-4.4z"/></svg>
+                                        Manual
+                                      </span>
+                                    )}
                                   </div>
-                                  {proofUrl ? (
-                                    <div className="flex items-center gap-1.5">
-                                      <img
-                                        src={proofUrl}
-                                        alt="Bukti"
-                                        className="w-6 h-6 rounded object-cover border border-slate-200 cursor-pointer"
-                                        onClick={() => setImagePreview({ open: true, url: proofUrl })}
-                                      />
-                                      <span className="text-[11px] text-text-tertiary cursor-default">Lihat</span>
-                                      <label className="text-[11px] font-medium text-primary hover:text-primary-dark cursor-pointer ml-0.5">
-                                        Ubah
-                                        <input
-                                          type="file"
-                                          accept="image/jpeg,image/png,image/webp"
-                                          className="hidden"
-                                          onChange={e => {
-                                            const f = e.target.files?.[0];
-                                            if (f) handleUpdateProof(r.id, f);
-                                          }}
+                                  {payment?.payment_method !== 'midtrans' && (
+                                    proofUrl ? (
+                                      <div className="flex items-center gap-1.5">
+                                        <img
+                                          src={proofUrl}
+                                          alt="Bukti"
+                                          className="w-6 h-6 rounded object-cover border border-slate-200 cursor-pointer"
+                                          onClick={() => setImagePreview({ open: true, url: proofUrl })}
                                         />
-                                      </label>
-                                    </div>
-                                  ) : (
-                                    <div className="flex items-center gap-1.5">
-                                      <label className="inline-flex items-center gap-1 text-[11px] font-medium text-primary hover:text-primary-dark cursor-pointer">
-                                        {isEditing ? (
-                                          <svg className="w-3.5 h-3.5 animate-spin" fill="none" viewBox="0 0 24 24">
-                                            <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
-                                            <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z" />
-                                          </svg>
-                                        ) : (
-                                          <ArrowUpTrayIcon className="w-3.5 h-3.5" />
-                                        )}
-                                        Unggah bukti
-                                        <input
-                                          type="file"
-                                          accept="image/jpeg,image/png,image/webp"
-                                          className="hidden"
-                                          onChange={e => {
-                                            const f = e.target.files?.[0];
-                                            if (f) handleUpdateProof(r.id, f);
-                                          }}
-                                        />
-                                      </label>
-                                    </div>
+                                        <span className="text-[11px] text-text-tertiary cursor-default">Lihat</span>
+                                        <label className="text-[11px] font-medium text-primary hover:text-primary-dark cursor-pointer ml-0.5">
+                                          Ubah
+                                          <input
+                                            type="file"
+                                            accept="image/jpeg,image/png,image/webp"
+                                            className="hidden"
+                                            onChange={e => {
+                                              const f = e.target.files?.[0];
+                                              if (f) handleUpdateProof(r.id, f);
+                                            }}
+                                          />
+                                        </label>
+                                      </div>
+                                    ) : (
+                                      <div className="flex items-center gap-1.5">
+                                        <label className="inline-flex items-center gap-1 text-[11px] font-medium text-primary hover:text-primary-dark cursor-pointer">
+                                          {isEditing ? (
+                                            <svg className="w-3.5 h-3.5 animate-spin" fill="none" viewBox="0 0 24 24">
+                                              <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
+                                              <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z" />
+                                            </svg>
+                                          ) : (
+                                            <ArrowUpTrayIcon className="w-3.5 h-3.5" />
+                                          )}
+                                          Unggah bukti
+                                          <input
+                                            type="file"
+                                            accept="image/jpeg,image/png,image/webp"
+                                            className="hidden"
+                                            onChange={e => {
+                                              const f = e.target.files?.[0];
+                                              if (f) handleUpdateProof(r.id, f);
+                                            }}
+                                          />
+                                        </label>
+                                      </div>
+                                    )
                                   )}
                                 </div>
                               );

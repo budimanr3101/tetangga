@@ -18,6 +18,7 @@ interface PaymentInput {
   payment_date: string;
   recorded_by?: string;
   proof_image_url?: string;
+  payment_method?: "manual" | "midtrans";
 }
 
 serve(async (req: Request) => {
@@ -118,6 +119,7 @@ serve(async (req: Request) => {
       payment_date: payment.payment_date,
       recorded_by: userId,
       proof_image_url: payment.proof_image_url ?? null,
+      payment_method: payment.payment_method ?? "manual",
     }));
 
     const billingPeriods = Array.from(

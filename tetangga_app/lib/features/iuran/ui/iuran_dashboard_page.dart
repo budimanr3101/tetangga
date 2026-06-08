@@ -88,7 +88,7 @@ class _IuranDashboardView extends StatelessWidget {
           children: [
             _StatusSayaTab(isAdmin: isAdmin),
             const _KomunitasTab(),
-            const _PengeluaranTab(),
+            _PengeluaranTab(),
           ],
         ),
       ),
@@ -589,8 +589,20 @@ class _StatCard extends StatelessWidget {
 
 // --- Pengeluaran Tab ---
 
-class _PengeluaranTab extends StatelessWidget {
+const _monthNames = [
+  '', 'Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun',
+  'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'
+];
+
+class _PengeluaranTab extends StatefulWidget {
   const _PengeluaranTab();
+
+  @override
+  State<_PengeluaranTab> createState() => _PengeluaranTabState();
+}
+
+class _PengeluaranTabState extends State<_PengeluaranTab> {
+  String? selectedMonth; // "yyyy-MM" or null = all
 
   @override
   Widget build(BuildContext context) {
@@ -627,12 +639,94 @@ class _PengeluaranTab extends StatelessWidget {
             );
           }
 
-          return ListView.builder(
+          // Extract unique months, sorted descending (newest first)
+          final months = <String>{};
+          for (final e in state.expenditures) {
+            months.add('${e.expenditureDate.year}-${e.expenditureDate.month.toString().padLeft(2, '0')}');
+          }
+          final sortedMonths = months.toList()..sort((a, b) => b.compareTo(a));
+
+          // Filter expenditures by selected month
+          final filtered = selectedMonth == null
+              ? state.expenditures.toList()
+              : state.expenditures.where((e) {
+                  final m = '${e.expenditureDate.year}-${e.expenditureDate.month.toString().padLeft(2, '0')}';
+                  return m == selectedMonth;
+                }).toList();
+
+          // Sort by date descending
+          filtered.sort((a, b) => b.expenditureDate.compareTo(a.expenditureDate));
+
+          return ListView(
             padding: const EdgeInsets.all(16),
-            itemCount: state.expenditures.length,
-            itemBuilder: (context, index) {
-              final expenditure = state.expenditures[index];
-              return Container(
+            children: [
+              // Month filter dropdown
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                decoration: BoxDecoration(
+                  color: Colors.white,
+                  borderRadius: BorderRadius.circular(10),
+                  border: Border.all(color: const Color(0xFFE5E7EB)),
+                ),
+                child: DropdownButtonHideUnderline(
+                  child: DropdownButton<String?>(
+                    isExpanded: true,
+                    value: selectedMonth,
+                    icon: const Icon(Icons.keyboard_arrow_down, size: 20),
+                    style: const TextStyle(fontSize: 14, color: Colors.black87),
+                    hint: Text(
+                      'Filter berdasarkan bulan',
+                      style: TextStyle(fontSize: 14, color: Colors.grey[600]),
+                    ),
+                    onChanged: (value) => setState(() => selectedMonth = value),
+                    items: [
+                      const DropdownMenuItem<String?>(
+                        value: null,
+                        child: Text('Semua Bulan'),
+                      ),
+                      ...sortedMonths.map((month) {
+                        final parts = month.split('-');
+                        final year = parts[0];
+                        final monthIndex = int.parse(parts[1]);
+                        return DropdownMenuItem<String?>(
+                          value: month,
+                          child: Text('${_monthNames[monthIndex]} $year'),
+                        );
+                      }),
+                    ],
+                  ),
+                ),
+              ),
+              const SizedBox(height: 12),
+              // Total summary chip
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                decoration: BoxDecoration(
+                  color: const Color(0xFFFEF2F2),
+                  borderRadius: BorderRadius.circular(8),
+                  border: Border.all(color: const Color(0xFFFECACA)),
+                ),
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Text(
+                      selectedMonth == null ? 'Total Pengeluaran' : 'Total Bulan Ini',
+                      style: TextStyle(fontSize: 12, color: Colors.grey[600]),
+                    ),
+                    Text(
+                      _formatRupiah(filtered.fold(0, (s, e) => s + e.amount)),
+                      style: const TextStyle(
+                        fontSize: 14,
+                        fontWeight: FontWeight.bold,
+                        color: Color(0xFFEF4444),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 12),
+              // List
+              ...filtered.map((expenditure) => Container(
                 margin: const EdgeInsets.only(bottom: 8),
                 padding: const EdgeInsets.all(16),
                 decoration: BoxDecoration(
@@ -674,8 +768,8 @@ class _PengeluaranTab extends StatelessWidget {
                     ),
                   ],
                 ),
-              );
-            },
+              )),
+            ],
           );
         }
 

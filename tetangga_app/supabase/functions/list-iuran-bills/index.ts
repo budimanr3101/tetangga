@@ -117,7 +117,7 @@ serve(async (req: Request) => {
 
       const { data: paymentRows, error: paymentError } = await adminClient
         .from("iuran_payments")
-        .select("resident_id, amount, payment_date")
+        .select("resident_id, amount, payment_date, payment_method, proof_image_url")
         .eq("tenant_id", tenant_id)
         .eq("category_id", bp.category_id)
         .eq("period_start", bp.period_start);

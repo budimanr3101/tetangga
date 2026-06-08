@@ -149,6 +149,7 @@ serve(async (req) => {
         period_end: it.period_end,
         payment_date: today,
         recorded_by: transaction.resident_id, // self-paid
+        payment_method: 'midtrans' as const,
       }));
 
       const { error: paymentError } = await serviceClient

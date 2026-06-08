@@ -323,7 +323,12 @@ export default function PublishBillPage() {
         <h2 className="text-base font-semibold text-slate-900">Buat Tagihan Baru</h2>
 
         {categories.length === 0 ? (
-          <p className="text-sm text-slate-500">Belum ada kategori iuran. Buat kategori terlebih dahulu.</p>
+          <p className="text-sm text-slate-500">
+            Belum ada kategori iuran.{" "}
+            <Link href="/iuran/categories" className="text-primary hover:underline font-medium">
+              Buat kategori terlebih dahulu.
+            </Link>
+          </p>
         ) : (
           <>
             {/* Multi-select categories */}
