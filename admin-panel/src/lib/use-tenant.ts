@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react';
 import { createClient } from '@/lib/supabase/client';
 import { getActiveTenantId, setActiveTenantId, clearActiveTenantId } from '@/lib/tenant-context';
+import { syncTenantClaims } from '@/lib/tenant-claims';
 
 /**
  * Hook that returns the active tenant ID for queries.
@@ -24,17 +25,12 @@ export function useTenantId(): string | null {
       const { data: { user } } = await supabase.auth.getUser();
       if (!user) return;
 
-      // Check if user is a platform admin (super_admin or in platform_admins table)
-      const { data: roles } = await supabase
-        .from('user_roles')
-        .select('role_name')
-        .eq('user_id', user.id);
-      const isSuperAdmin = roles?.some((r: { role_name: string }) => r.role_name === 'super_admin') ?? false;
-      let isPlatformAdmin = isSuperAdmin;
-      if (!isPlatformAdmin) {
-        const { data: pa } = await supabase.from('platform_admins').select('*').eq('user_id', user.id);
-        isPlatformAdmin = !!pa && pa.length > 0;
-      }
+      const { data: platformAdmin } = await supabase
+        .from('platform_admins')
+        .select('user_id')
+        .eq('user_id', user.id)
+        .maybeSingle();
+      const isPlatformAdmin = !!platformAdmin;
 
       // Platform admins MUST use localStorage override — their profile tenant_id is the platform tenant
       // and won't have any real data. If localStorage is empty they need to switch.
@@ -51,6 +47,11 @@ export function useTenantId(): string | null {
             setTenantId(null);
             return;
           }
+          try {
+            await syncTenantClaims(supabase, stored, user);
+          } catch (error) {
+            console.warn('Failed to sync tenant claims:', error);
+          }
           setTenantId(stored);
         } else {
           setTenantId(null);
@@ -58,29 +59,13 @@ export function useTenantId(): string | null {
         return;
       }
 
-      // Regular admin: check localStorage first (in case they switched), then fallback to profile
-      const stored = getActiveTenantId();
-      if (stored) {
-        const { data: tenant } = await supabase
-          .from('tenants')
-          .select('id, settings')
-          .eq('id', stored)
-          .single();
-        if (!tenant || (tenant.settings as any)?.deactivated_at) {
-          clearActiveTenantId();
-          setTenantId(null);
-          return;
-        }
-        setTenantId(stored);
-        return;
-      }
-
-      // Fallback: get from profile
+      // Regular tenant admin: always use profile tenant_id. This prevents a
+      // stale platform-admin localStorage value from changing tenant-admin data.
       const { data: profile } = await supabase
         .from('profiles')
         .select('tenant_id')
         .eq('id', user.id)
-        .single();
+        .maybeSingle();
 
       if (profile?.tenant_id) {
         const { data: tenant } = await supabase
@@ -94,6 +79,9 @@ export function useTenantId(): string | null {
         }
         setTenantId(profile.tenant_id);
         setActiveTenantId(profile.tenant_id);
+      } else {
+        clearActiveTenantId();
+        setTenantId(null);
       }
     }
 

@@ -2,8 +2,8 @@
  * Tenant context for platform admins.
  * 
  * Platform admins can "observe" any tenant without changing their own profile.
- * The active tenant ID is stored in localStorage so it persists across page loads
- * but doesn't affect the database or mobile app.
+ * The active tenant ID is stored in localStorage so it persists across page loads.
+ * Tenant admins should not trust this value; they always use their profile tenant.
  * 
  * Regular admins always use their own profile's tenant_id.
  */

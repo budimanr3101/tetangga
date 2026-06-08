@@ -1,9 +1,9 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { useRouter } from 'next/navigation';
 import { createClient } from '@/lib/supabase/client';
 import { getActiveTenantId, setActiveTenantId } from '@/lib/tenant-context';
+import { syncTenantClaims } from '@/lib/tenant-claims';
 import {
   MagnifyingGlassIcon,
   CheckCircleIcon,
@@ -47,7 +47,6 @@ function avatarColor(seed: string) {
 }
 
 export default function SwitchTenantPage() {
-  const router = useRouter();
   const [tenants, setTenants] = useState<TenantItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [switching, setSwitching] = useState<string | null>(null);
@@ -92,13 +91,17 @@ export default function SwitchTenantPage() {
     setConfirmOpen(false);
     setActiveTenantId(confirmTarget.id);
 
-    // Update JWT claims (app_metadata) so RLS get_tenant_id() returns the switched tenant
+    // Update and refresh JWT claims so RLS get_tenant_id() returns the switched tenant.
     const supabase = createClient();
     const { data: { user } } = await supabase.auth.getUser();
     if (user) {
-      await supabase.functions.invoke('set-claims', {
-        body: { user_id: user.id, tenant_id: confirmTarget.id },
-      });
+      try {
+        await syncTenantClaims(supabase, confirmTarget.id, user);
+      } catch (error) {
+        console.error('Failed to switch tenant claims:', error);
+        setSwitching(null);
+        return;
+      }
     }
 
     window.location.href = '/';

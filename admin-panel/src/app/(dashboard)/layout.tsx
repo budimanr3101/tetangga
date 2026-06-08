@@ -19,26 +19,26 @@ export default async function DashboardLayout({
   // Parallel fetch: roles, profile, tenant name
   const userId = user.id;
 
-  const [rolesResult, profileResult] = await Promise.all([
+  const [rolesResult, profileResult, platformAdminResult] = await Promise.all([
     supabase.from('user_roles').select('role_name').eq('user_id', userId),
-    supabase.from('profiles').select('tenant_id').eq('id', userId).single(),
+    supabase.from('profiles').select('tenant_id').eq('id', userId).maybeSingle(),
+    supabase.from('platform_admins').select('user_id').eq('user_id', userId).maybeSingle(),
   ]);
 
   const roles = rolesResult.data ?? [];
   const profile = profileResult.data;
+  const isPlatformAdmin = !!platformAdminResult.data;
 
-  const isAdmin = roles.some(
+  const isTenantAdmin = roles.some(
     (r) => r.role_name === 'admin' || r.role_name === 'super_admin'
   );
 
-  if (!isAdmin) {
+  if (!isTenantAdmin && !isPlatformAdmin) {
     redirect('/login');
   }
 
-  const isPlatformAdmin = roles.some(r => r.role_name === 'super_admin') ?? false;
-
   // Get tenant name in parallel if needed
-  let tenantName = 'Komunitas';
+  let tenantName = isPlatformAdmin ? 'Admin Panel' : 'Komunitas';
   let effectiveTenantId = profile?.tenant_id;
 
   if (effectiveTenantId) {

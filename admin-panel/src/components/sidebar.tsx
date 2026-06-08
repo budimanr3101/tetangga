@@ -106,13 +106,17 @@ export function Sidebar({ isPlatformAdmin = false, tenantName = 'Komunitas' }: S
 
   useEffect(() => {
     async function checkTenant() {
+      if (!isPlatformAdmin) {
+        setHasTenant(true);
+        setDisplayTenantName(tenantName);
+        return;
+      }
+
       const storedId = getActiveTenantId();
 
       if (!storedId) {
-        if (isPlatformAdmin) {
-          setHasTenant(false);
-          setDisplayTenantName('Admin Panel');
-        }
+        setHasTenant(false);
+        setDisplayTenantName('Admin Panel');
         return;
       }
 

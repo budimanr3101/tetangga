@@ -104,12 +104,7 @@ export async function middleware(request: NextRequest) {
     }
 
     if (!isPlatformAdmin) {
-      const superAdmin = roleNames.includes('super_admin');
-      if (superAdmin) {
-        isPlatformAdmin = true;
-      } else {
-        isPlatformAdmin = await checkPlatformAdmin(supabase, userId);
-      }
+      isPlatformAdmin = await checkPlatformAdmin(supabase, userId);
 
       // Cache platform admin flag for 30 seconds
       response.cookies.set({
@@ -137,7 +132,7 @@ export async function middleware(request: NextRequest) {
     }
 
     // Pass role info via headers for downstream use
-    response.headers.set('x-user-role', isTenantAdmin ? 'tenant_admin' : 'resident');
+    response.headers.set('x-user-role', isPlatformAdmin ? 'platform_admin' : 'tenant_admin');
     response.headers.set('x-is-platform-admin', isPlatformAdmin ? 'true' : 'false');
   }
 

@@ -5,6 +5,8 @@ import { useRouter } from 'next/navigation';
 import { useForm } from 'react-hook-form';
 import Image from 'next/image';
 import { createClient } from '@/lib/supabase/client';
+import { getActiveTenantId, setActiveTenantId } from '@/lib/tenant-context';
+import { syncTenantClaims } from '@/lib/tenant-claims';
 import {
   HomeIcon,
   EnvelopeIcon,
@@ -65,7 +67,20 @@ export default function LoginPage() {
         .maybeSingle();
 
       if (platformAdmin) {
-        router.push('/');
+        const activeTenantId = getActiveTenantId();
+        if (activeTenantId) {
+          try {
+            await syncTenantClaims(supabase, activeTenantId, authData.user);
+          } catch {
+            setServerError('Gagal menyiapkan akses tenant. Pilih komunitas ulang.');
+            router.push('/platform/switch');
+            router.refresh();
+            return;
+          }
+          router.push('/');
+        } else {
+          router.push('/platform/switch');
+        }
         router.refresh();
         return;
       }
@@ -99,6 +114,7 @@ export default function LoginPage() {
         return;
       }
 
+      setActiveTenantId(profile.tenant_id);
       router.push('/');
       router.refresh();
     } catch {
