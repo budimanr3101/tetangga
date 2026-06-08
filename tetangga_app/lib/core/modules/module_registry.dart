@@ -83,7 +83,16 @@ class ModuleRegistry {
     _active.remove(moduleId);
   }
 
-  /// Get a specific active module by ID.
+  /// Deactivate all currently-active modules.
+  ///
+  /// Called during sign-out to ensure modules are re-initialized
+  /// with the correct tenant on the next sign-in.
+  Future<void> deactivateAll() async {
+    for (final moduleId in _active.keys.toList()) {
+      await deactivateModule(moduleId);
+    }
+  }
+
   ///
   /// Returns null if the module is not currently active.
   FeatureModule? getModule(String moduleId) => _active[moduleId];

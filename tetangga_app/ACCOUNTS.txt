@@ -120,3 +120,26 @@ NOTES
 - Mobile app login pakai phone number (onboarding v2 flow)
 - Platform admin bisa switch tenant via admin panel sidebar
 - JWT app_metadata.tenant_id harus match sama profile.tenant_id untuk RLS
+
+============================================
+GREENWOOD RESIDENCE (Cluster Baru — Test)
+============================================
+Kode Undangan
+
+1LRTN6
+Tenant ID
+
+5499b095-134b-49d9-87bc-674353451a30
+Admin Terdaftar
+
+2 akun dibuat (password: tetangga123)
+rtgreenwood@gmail.com 081234567890
+bendaharagreenwood@gmail.com 081234567891
+
+Warga Terdaftar
+
+2 akun dibuat (password: tetangga123)
+budigreenwood@gmail.com 081234567892
+sitigreenwood@gmail.com 081234567893
+
+============================================

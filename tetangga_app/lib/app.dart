@@ -85,6 +85,7 @@ class _TetanggaProductionAppState extends State<TetanggaProductionApp> {
           _coreServices = null;
           _tenantConfig = null;
           _router = null;
+          _moduleRegistry.deactivateAll();
           setState(() => _phase = _AppPhase.unauthenticated);
         }
       }
