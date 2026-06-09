@@ -1,6 +1,9 @@
 import { createServerClient, type CookieOptions } from '@supabase/ssr';
 import { NextResponse, type NextRequest } from 'next/server';
 
+// Routes that don't require authentication (public access)
+const PUBLIC_ROUTES = ['/login', '/forgot-password', '/reset-password', '/auth/callback'];
+
 // Routes that require platform_admin role (cross-tenant operations)
 const PLATFORM_ROUTES = ['/platform'];
 
@@ -48,21 +51,21 @@ export async function middleware(request: NextRequest) {
   );
 
   const pathname = request.nextUrl.pathname;
-  const isLoginPage = pathname === '/login';
+  const isPublicRoute = PUBLIC_ROUTES.some(route => pathname.startsWith(route));
 
   // --- Fast auth check ---
   const { data: { user } } = await supabase.auth.getUser();
 
-  if (!user && !isLoginPage) {
+  if (!user && !isPublicRoute) {
     return NextResponse.redirect(new URL('/login', request.url));
   }
 
-  if (user && isLoginPage) {
+  if (user && isPublicRoute) {
     return NextResponse.redirect(new URL('/', request.url));
   }
 
   // --- RBAC check (skip if cached in cookie to avoid DB round-trip) ---
-  if (user && !isLoginPage) {
+  if (user && !isPublicRoute) {
     const userId = user.id;
 
     // Check for cached roles cookie (30s TTL)

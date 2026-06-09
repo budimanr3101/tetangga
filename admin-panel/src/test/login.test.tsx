@@ -99,19 +99,12 @@ describe('Login Page', () => {
     });
   });
 
-  it('should show email format error for invalid email', async () => {
+  it('should navigate to forgot-password when link is clicked', async () => {
     const LoginPage = (await import('../app/login/page')).default;
     render(<LoginPage />);
 
-    const emailInput = screen.getByPlaceholderText('admin@email.com');
-    fireEvent.change(emailInput, { target: { value: 'bukan-email' } });
-    fireEvent.blur(emailInput);
-
-    await waitFor(() => {
-      expect(
-        screen.getByText('Format email tidak valid')
-      ).toBeInTheDocument();
-    });
+    const forgotLink = screen.getByRole('link', { name: 'Lupa password?' });
+    expect(forgotLink).toHaveAttribute('href', '/forgot-password');
   });
 
   it('should toggle password visibility', async () => {

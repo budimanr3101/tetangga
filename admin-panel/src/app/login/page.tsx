@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
+import Link from 'next/link';
 import { useForm } from 'react-hook-form';
 import Image from 'next/image';
 import { createClient } from '@/lib/supabase/client';
@@ -105,7 +106,7 @@ export default function LoginPage() {
         .eq('tenant_id', profile.tenant_id);
 
       const isAdmin = roles?.some(
-        (r) => r.role_name === 'admin' || r.role_name === 'super_admin'
+        (r: { role_name: string }) => r.role_name === 'admin' || r.role_name === 'super_admin'
       );
 
       if (!isAdmin) {
@@ -239,15 +240,12 @@ export default function LoginPage() {
                   >
                     Password
                   </label>
-                  <a
-                    href="#"
+                  <Link
+                    href="/forgot-password"
                     className="text-xs font-medium text-primary hover:text-primary-dark transition-colors duration-150"
-                    onClick={(e) => {
-                      e.preventDefault();
-                    }}
                   >
                     Lupa password?
-                  </a>
+                  </Link>
                 </div>
                 <div className="relative">
                   <div className="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3.5">
