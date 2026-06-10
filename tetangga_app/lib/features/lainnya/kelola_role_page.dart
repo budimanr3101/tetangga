@@ -50,31 +50,13 @@ class _KelolaRolePageState extends State<KelolaRolePage> {
     final nameController = TextEditingController();
     final displayNameController = TextEditingController();
 
-    final result = await showDialog<bool>(
+    final result = await showModalBottomSheet<bool>(
       context: context,
-      builder: (ctx) => AlertDialog(
-        backgroundColor: AppColors.surface,
-        title: const Text('Tambah Role', style: TextStyle(color: AppColors.textPrimary)),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            TextField(
-              controller: displayNameController,
-              style: const TextStyle(color: AppColors.textPrimary),
-              decoration: const InputDecoration(labelText: 'Nama Tampilan', hintText: 'Ketua RT'),
-            ),
-            const SizedBox(height: 12),
-            TextField(
-              controller: nameController,
-              style: const TextStyle(color: AppColors.textPrimary),
-              decoration: const InputDecoration(labelText: 'ID Role', hintText: 'ketua_rt (huruf kecil, tanpa spasi)'),
-            ),
-          ],
-        ),
-        actions: [
-          TextButton(onPressed: () => Navigator.of(ctx).pop(false), child: const Text('Batal')),
-          FilledButton(onPressed: () => Navigator.of(ctx).pop(true), child: const Text('Tambah')),
-        ],
+      backgroundColor: Colors.transparent,
+      isScrollControlled: true,
+      builder: (ctx) => _AddRoleSheet(
+        nameController: nameController,
+        displayNameController: displayNameController,
       ),
     );
 
@@ -93,9 +75,23 @@ class _KelolaRolePageState extends State<KelolaRolePage> {
         });
 
         await _loadRoles();
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+            content: Text('Role ditambahkan'),
+            behavior: SnackBarBehavior.floating,
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.all(Radius.circular(10))),
+            backgroundColor: AppColors.surface,
+            duration: Duration(seconds: 1),
+          ));
+        }
       } catch (e) {
         if (mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Gagal: $e'), behavior: SnackBarBehavior.floating));
+          ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+            content: Text('Gagal: \$e'),
+            behavior: SnackBarBehavior.floating,
+            shape: const RoundedRectangleBorder(borderRadius: BorderRadius.all(Radius.circular(10))),
+            backgroundColor: AppColors.surface,
+          ));
         }
       }
     }
@@ -106,11 +102,16 @@ class _KelolaRolePageState extends State<KelolaRolePage> {
       context: context,
       builder: (ctx) => AlertDialog(
         backgroundColor: AppColors.surface,
-        title: const Text('Hapus Role?', style: TextStyle(color: AppColors.textPrimary)),
-        content: Text('Role "$roleName" akan dihapus.', style: const TextStyle(color: AppColors.textSecondary)),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+        title: const Text('Hapus Role?', style: TextStyle(color: AppColors.textPrimary, fontWeight: FontWeight.w700)),
+        content: Text('Role "\$roleName" akan dihapus.', style: const TextStyle(color: AppColors.textSecondary)),
         actions: [
           TextButton(onPressed: () => Navigator.of(ctx).pop(false), child: const Text('Batal')),
-          FilledButton(onPressed: () => Navigator.of(ctx).pop(true), style: FilledButton.styleFrom(backgroundColor: AppColors.error), child: const Text('Hapus')),
+          FilledButton(
+            onPressed: () => Navigator.of(ctx).pop(true),
+            style: FilledButton.styleFrom(backgroundColor: AppColors.error),
+            child: const Text('Hapus'),
+          ),
         ],
       ),
     );
@@ -121,7 +122,12 @@ class _KelolaRolePageState extends State<KelolaRolePage> {
         await _loadRoles();
       } catch (e) {
         if (mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Gagal: $e'), behavior: SnackBarBehavior.floating));
+          ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+            content: Text('Gagal: \$e'),
+            behavior: SnackBarBehavior.floating,
+            shape: const RoundedRectangleBorder(borderRadius: BorderRadius.all(Radius.circular(10))),
+            backgroundColor: AppColors.surface,
+          ));
         }
       }
     }
@@ -129,25 +135,116 @@ class _KelolaRolePageState extends State<KelolaRolePage> {
 
   @override
   Widget build(BuildContext context) {
+    final total = _roles.length;
+    final custom = _roles.where((r) => (r['is_system'] as bool? ?? false) == false).length;
+
     return Scaffold(
-      appBar: AppBar(title: const Text('Kelola Role')),
+      backgroundColor: AppColors.background,
+      appBar: AppBar(
+        backgroundColor: AppColors.background,
+        elevation: 0,
+        scrolledUnderElevation: 0,
+        surfaceTintColor: Colors.transparent,
+        title: const Text(
+          'Kelola Role',
+          style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700, color: AppColors.textPrimary, letterSpacing: 0.2),
+        ),
+        iconTheme: const IconThemeData(color: AppColors.textPrimary),
+      ),
       body: _isLoading
-          ? const Center(child: CircularProgressIndicator(strokeWidth: 2, color: AppColors.primary))
+          ? const Center(child: CircularProgressIndicator(strokeWidth: 2.5, color: AppColors.primary))
           : RefreshIndicator(
               onRefresh: _loadRoles,
               color: AppColors.primary,
-              child: ListView.separated(
-                padding: const EdgeInsets.all(16),
-                itemCount: _roles.length,
-                separatorBuilder: (_, __) => const SizedBox(height: 8),
-                itemBuilder: (_, i) => _buildRoleCard(_roles[i]),
+              backgroundColor: AppColors.surface,
+              child: CustomScrollView(
+                physics: const AlwaysScrollableScrollPhysics(),
+                slivers: [
+                  // Stats
+                  SliverToBoxAdapter(
+                    child: Padding(
+                      padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
+                      child: Row(
+                        children: [
+                          _statCard(total.toString(), 'Total Role', AppColors.primary),
+                          const SizedBox(width: 10),
+                          _statCard(custom.toString(), 'Custom', AppColors.secondary),
+                        ],
+                      ),
+                    ),
+                  ),
+                  // Add button
+                  SliverToBoxAdapter(
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 16),
+                      child: SizedBox(
+                        width: double.infinity,
+                        height: 48,
+                        child: ElevatedButton.icon(
+                          onPressed: _addRole,
+                          icon: const Icon(Icons.add, size: 18),
+                          label: const Text('Tambah Role', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700)),
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: AppColors.primary,
+                            foregroundColor: Colors.white,
+                            elevation: 0,
+                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                  const SliverToBoxAdapter(child: SizedBox(height: 12)),
+                  // List
+                  if (_roles.isEmpty)
+                    const SliverToBoxAdapter(
+                      child: Padding(
+                        padding: EdgeInsets.all(48),
+                        child: Center(
+                          child: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Icon(Icons.shield_outlined, size: 48, color: AppColors.textTertiary),
+                              SizedBox(height: 12),
+                              Text('Belum ada role', style: TextStyle(fontSize: 14, color: AppColors.textSecondary)),
+                            ],
+                          ),
+                        ),
+                      ),
+                    )
+                  else
+                    SliverList(
+                      delegate: SliverChildBuilderDelegate(
+                        (ctx, i) => Padding(
+                          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 5),
+                          child: _buildRoleCard(_roles[i]),
+                        ),
+                        childCount: _roles.length,
+                      ),
+                    ),
+                  const SliverToBoxAdapter(child: SizedBox(height: 24)),
+                ],
               ),
             ),
-      floatingActionButton: FloatingActionButton(
-        onPressed: _addRole,
-        backgroundColor: AppColors.primary,
-        shape: const CircleBorder(),
-        child: const Icon(Icons.add, color: Colors.white),
+    );
+  }
+
+  Widget _statCard(String value, String label, Color color) {
+    return Expanded(
+      child: Container(
+        padding: const EdgeInsets.symmetric(vertical: 10),
+        decoration: BoxDecoration(
+          color: AppColors.surface,
+          borderRadius: BorderRadius.circular(14),
+          border: Border.all(color: AppColors.border),
+        ),
+        child: Column(
+          children: [
+            Text(value, style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: color)),
+            const SizedBox(height: 2),
+            Text(label, style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w500, color: AppColors.textTertiary)),
+          ],
+        ),
       ),
     );
   }
@@ -159,6 +256,8 @@ class _KelolaRolePageState extends State<KelolaRolePage> {
     final isSystem = role['is_system'] as bool? ?? false;
     final roleId = role['id'] as String;
 
+    final roleColor = _roleColor(roleName);
+
     return GestureDetector(
       onTap: () => _editPermissions(roleId, roleName, displayName, permissions),
       behavior: HitTestBehavior.opaque,
@@ -166,7 +265,7 @@ class _KelolaRolePageState extends State<KelolaRolePage> {
         padding: const EdgeInsets.all(14),
         decoration: BoxDecoration(
           color: AppColors.surface,
-          borderRadius: BorderRadius.circular(12),
+          borderRadius: BorderRadius.circular(14),
           border: Border.all(color: AppColors.border),
         ),
         child: Column(
@@ -174,8 +273,19 @@ class _KelolaRolePageState extends State<KelolaRolePage> {
           children: [
             Row(
               children: [
-                Icon(Icons.shield_outlined, size: 20, color: isSystem ? AppColors.primary : AppColors.textSecondary),
-                const SizedBox(width: 10),
+                Container(
+                  width: 40,
+                  height: 40,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: roleColor.withValues(alpha: 0.12),
+                    border: Border.all(color: roleColor.withValues(alpha: 0.3), width: 1.5),
+                  ),
+                  child: Center(
+                    child: Icon(Icons.shield_outlined, size: 18, color: roleColor),
+                  ),
+                ),
+                const SizedBox(width: 12),
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -187,17 +297,25 @@ class _KelolaRolePageState extends State<KelolaRolePage> {
                 ),
                 if (isSystem)
                   Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-                    decoration: BoxDecoration(color: AppColors.primary.withValues(alpha: 0.12), borderRadius: BorderRadius.circular(8)),
-                    child: const Text('Sistem', style: TextStyle(fontSize: 10, fontWeight: FontWeight.w600, color: AppColors.primary)),
+                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                    decoration: BoxDecoration(
+                      color: AppColors.primary.withValues(alpha: 0.12),
+                      borderRadius: BorderRadius.circular(8),
+                    ),
+                    child: const Text('Sistem', style: TextStyle(fontSize: 10, fontWeight: FontWeight.w700, color: AppColors.primary)),
                   ),
                 if (!isSystem)
                   GestureDetector(
                     onTap: () => _deleteRole(roleId, roleName),
-                    child: const Padding(padding: EdgeInsets.all(4), child: Icon(Icons.delete_outline, size: 18, color: AppColors.error)),
+                    child: Container(
+                      padding: const EdgeInsets.all(6),
+                      decoration: BoxDecoration(
+                        color: AppColors.error.withValues(alpha: 0.08),
+                        borderRadius: BorderRadius.circular(8),
+                      ),
+                      child: const Icon(Icons.delete_outline, size: 18, color: AppColors.error),
+                    ),
                   ),
-                const SizedBox(width: 4),
-                const Icon(Icons.chevron_right, size: 18, color: AppColors.textTertiary),
               ],
             ),
             if (permissions.isNotEmpty) ...[
@@ -207,8 +325,15 @@ class _KelolaRolePageState extends State<KelolaRolePage> {
                 runSpacing: 6,
                 children: permissions.map((p) => Container(
                   padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                  decoration: BoxDecoration(color: AppColors.surfaceVariant, borderRadius: BorderRadius.circular(6)),
-                  child: Text(p, style: const TextStyle(fontSize: 10, color: AppColors.textSecondary)),
+                  decoration: BoxDecoration(
+                    color: roleColor.withValues(alpha: 0.08),
+                    borderRadius: BorderRadius.circular(8),
+                    border: Border.all(color: roleColor.withValues(alpha: 0.2)),
+                  ),
+                  child: Text(
+                    p,
+                    style: TextStyle(fontSize: 10, fontWeight: FontWeight.w600, color: roleColor),
+                  ),
                 )).toList(),
               ),
             ] else ...[
@@ -219,6 +344,16 @@ class _KelolaRolePageState extends State<KelolaRolePage> {
         ),
       ),
     );
+  }
+
+  Color _roleColor(String role) {
+    return switch (role) {
+      'super_admin' => AppColors.primary,
+      'admin' => Colors.orange,
+      'resident' => AppColors.success,
+      'security' => Colors.blue,
+      _ => AppColors.textSecondary,
+    };
   }
 
   void _editPermissions(String roleId, String roleName, String displayName, List<String> currentPermissions) {
@@ -236,8 +371,121 @@ class _KelolaRolePageState extends State<KelolaRolePage> {
   }
 }
 
+/// ─── Add Role BottomSheet ──────────────────────────────────────────────────
 
-/// Page to edit permissions for a role.
+class _AddRoleSheet extends StatefulWidget {
+  final TextEditingController nameController;
+  final TextEditingController displayNameController;
+
+  const _AddRoleSheet({required this.nameController, required this.displayNameController});
+
+  @override
+  State<_AddRoleSheet> createState() => _AddRoleSheetState();
+}
+
+class _AddRoleSheetState extends State<_AddRoleSheet> {
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      decoration: const BoxDecoration(
+        color: AppColors.surface,
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      ),
+      padding: EdgeInsets.only(
+        left: 20,
+        right: 20,
+        bottom: MediaQuery.of(context).viewInsets.bottom + 20,
+        top: 20,
+      ),
+      child: SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Center(
+              child: Container(
+                width: 36,
+                height: 4,
+                decoration: BoxDecoration(color: AppColors.border, borderRadius: BorderRadius.circular(2)),
+              ),
+            ),
+            const SizedBox(height: 16),
+            const Text(
+              'Tambah Role',
+              style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700, color: AppColors.textPrimary),
+            ),
+            const SizedBox(height: 4),
+            const Text(
+              'Buat role kustom untuk komunitas Anda.',
+              style: TextStyle(fontSize: 13, color: AppColors.textSecondary),
+            ),
+            const SizedBox(height: 16),
+            TextField(
+              controller: widget.displayNameController,
+              style: const TextStyle(color: AppColors.textPrimary),
+              decoration: _sheetInputDecoration('Nama Tampilan', 'Ketua RT'),
+            ),
+            const SizedBox(height: 12),
+            TextField(
+              controller: widget.nameController,
+              style: const TextStyle(color: AppColors.textPrimary),
+              decoration: _sheetInputDecoration('ID Role', 'ketua_rt (huruf kecil, tanpa spasi)'),
+            ),
+            const SizedBox(height: 20),
+            SizedBox(
+              width: double.infinity,
+              height: 52,
+              child: ElevatedButton(
+                onPressed: () => Navigator.of(context).pop(true),
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: AppColors.primary,
+                  foregroundColor: Colors.white,
+                  elevation: 0,
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                ),
+                child: const Text('Tambah', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
+              ),
+            ),
+            const SizedBox(height: 8),
+            SizedBox(
+              width: double.infinity,
+              height: 44,
+              child: OutlinedButton(
+                onPressed: () => Navigator.of(context).pop(false),
+                style: OutlinedButton.styleFrom(
+                  foregroundColor: AppColors.textSecondary,
+                  side: const BorderSide(color: AppColors.border),
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                ),
+                child: const Text('Batal', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600)),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  InputDecoration _sheetInputDecoration(String label, String hint) {
+    return InputDecoration(
+      labelText: label,
+      hintText: hint,
+      labelStyle: const TextStyle(color: AppColors.textSecondary, fontSize: 13),
+      hintStyle: const TextStyle(color: AppColors.textTertiary, fontSize: 14),
+      filled: true,
+      fillColor: AppColors.background.withValues(alpha: 0.6),
+      border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: const BorderSide(color: AppColors.border)),
+      enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: const BorderSide(color: AppColors.border)),
+      focusedBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(12),
+        borderSide: const BorderSide(color: AppColors.primary, width: 1.5),
+      ),
+    );
+  }
+}
+
+/// ─── Edit Permissions Page ─────────────────────────────────────────────────
+
 class _EditPermissionsPage extends StatefulWidget {
   final String roleId;
   final String roleName;
@@ -261,7 +509,6 @@ class _EditPermissionsPageState extends State<_EditPermissionsPage> {
   late Set<String> _selected;
   bool _isSaving = false;
 
-  // All available permissions in the system
   static const _allPermissions = [
     ('manage_tenant', 'Kelola Tenant', 'Mengubah pengaturan komunitas'),
     ('manage_roles', 'Kelola Role', 'Membuat dan menghapus role'),
@@ -300,12 +547,19 @@ class _EditPermissionsPageState extends State<_EditPermissionsPage> {
         ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
           content: Text('Permissions disimpan'),
           behavior: SnackBarBehavior.floating,
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.all(Radius.circular(10))),
+          backgroundColor: AppColors.surface,
           duration: Duration(seconds: 1),
         ));
       }
     } catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Gagal: $e'), behavior: SnackBarBehavior.floating));
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+          content: Text('Gagal: \$e'),
+          behavior: SnackBarBehavior.floating,
+          shape: const RoundedRectangleBorder(borderRadius: BorderRadius.all(Radius.circular(10))),
+          backgroundColor: AppColors.surface,
+        ));
       }
     } finally {
       if (mounted) setState(() => _isSaving = false);
@@ -314,9 +568,26 @@ class _EditPermissionsPageState extends State<_EditPermissionsPage> {
 
   @override
   Widget build(BuildContext context) {
+    final roleColor = switch (widget.roleName) {
+      'super_admin' => AppColors.primary,
+      'admin' => Colors.orange,
+      'resident' => AppColors.success,
+      'security' => Colors.blue,
+      _ => AppColors.textSecondary,
+    };
+
     return Scaffold(
+      backgroundColor: AppColors.background,
       appBar: AppBar(
-        title: Text('${widget.displayName} — Permissions'),
+        backgroundColor: AppColors.background,
+        elevation: 0,
+        scrolledUnderElevation: 0,
+        surfaceTintColor: Colors.transparent,
+        title: Text(
+          widget.displayName,
+          style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700, color: AppColors.textPrimary, letterSpacing: 0.2),
+        ),
+        iconTheme: const IconThemeData(color: AppColors.textPrimary),
       ),
       body: Column(
         children: [
@@ -324,7 +595,7 @@ class _EditPermissionsPageState extends State<_EditPermissionsPage> {
             child: ListView.separated(
               padding: const EdgeInsets.all(16),
               itemCount: _allPermissions.length,
-              separatorBuilder: (_, __) => const SizedBox(height: 6),
+              separatorBuilder: (_, _) => const SizedBox(height: 6),
               itemBuilder: (_, i) {
                 final perm = _allPermissions[i];
                 final permId = perm.$1;
@@ -336,8 +607,8 @@ class _EditPermissionsPageState extends State<_EditPermissionsPage> {
                   padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
                   decoration: BoxDecoration(
                     color: AppColors.surface,
-                    borderRadius: BorderRadius.circular(10),
-                    border: Border.all(color: isEnabled ? AppColors.primary.withValues(alpha: 0.4) : AppColors.border),
+                    borderRadius: BorderRadius.circular(14),
+                    border: Border.all(color: isEnabled ? roleColor.withValues(alpha: 0.4) : AppColors.border),
                   ),
                   child: Row(
                     children: [
@@ -345,7 +616,7 @@ class _EditPermissionsPageState extends State<_EditPermissionsPage> {
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Text(permName, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w500, color: AppColors.textPrimary)),
+                            Text(permName, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: AppColors.textPrimary)),
                             const SizedBox(height: 2),
                             Text(permDesc, style: const TextStyle(fontSize: 11, color: AppColors.textTertiary)),
                           ],
@@ -362,7 +633,8 @@ class _EditPermissionsPageState extends State<_EditPermissionsPage> {
                             }
                           });
                         },
-                        activeTrackColor: AppColors.primary,
+                        activeTrackColor: roleColor,
+                        activeThumbColor: Colors.white,
                       ),
                     ],
                   ),
@@ -370,16 +642,35 @@ class _EditPermissionsPageState extends State<_EditPermissionsPage> {
               },
             ),
           ),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
-            child: SizedBox(
-              width: double.infinity,
-              height: 48,
-              child: FilledButton(
-                onPressed: _isSaving ? null : _save,
-                child: _isSaving
-                    ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
-                    : const Text('Simpan Permissions', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600)),
+          Container(
+            decoration: BoxDecoration(
+              color: AppColors.background,
+              border: Border(top: BorderSide(color: AppColors.surfaceVariant.withValues(alpha: 0.3))),
+            ),
+            child: SafeArea(
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(16, 10, 16, 16),
+                child: SizedBox(
+                  width: double.infinity,
+                  height: 52,
+                  child: ElevatedButton(
+                    onPressed: _isSaving ? null : _save,
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: roleColor,
+                      disabledBackgroundColor: roleColor.withValues(alpha: 0.35),
+                      foregroundColor: Colors.white,
+                      elevation: 0,
+                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                    ),
+                    child: _isSaving
+                        ? const SizedBox(
+                            width: 22,
+                            height: 22,
+                            child: CircularProgressIndicator(strokeWidth: 2.5, color: Colors.white),
+                          )
+                        : const Text('Simpan Permissions', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
+                  ),
+                ),
               ),
             ),
           ),

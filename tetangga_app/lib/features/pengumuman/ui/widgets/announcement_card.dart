@@ -3,10 +3,10 @@ import 'package:flutter/material.dart';
 import 'package:tetangga_app/features/pengumuman/data/models/announcement_model.dart';
 import 'package:tetangga_app/shell/theme/app_theme.dart';
 
-/// Card widget displaying an announcement with priority color coding.
+/// Premium card widget for an announcement with priority color coding.
 ///
-/// Shows a colored left border based on priority (teal/amber/red),
-/// pin indicator, unread dot, title, body preview, and metadata.
+/// Modern glass-effect card with colored accent bar, pinned badge,
+/// unread indicator, thumbnail, and admin action menu.
 class AnnouncementCard extends StatelessWidget {
   final AnnouncementModel announcement;
   final bool isUnread;
@@ -61,9 +61,9 @@ class AnnouncementCard extends StatelessWidget {
     final diff = now.difference(dateTime);
 
     if (diff.inMinutes < 1) return 'Baru saja';
-    if (diff.inMinutes < 60) return '${diff.inMinutes} menit lalu';
-    if (diff.inHours < 24) return '${diff.inHours} jam lalu';
-    if (diff.inDays < 7) return '${diff.inDays} hari lalu';
+    if (diff.inMinutes < 60) return '${diff.inMinutes} menit';
+    if (diff.inHours < 24) return '${diff.inHours} jam';
+    if (diff.inDays < 7) return '${diff.inDays} hari';
     return '${dateTime.day}/${dateTime.month}/${dateTime.year}';
   }
 
@@ -71,116 +71,153 @@ class AnnouncementCard extends StatelessWidget {
   Widget build(BuildContext context) {
     return GestureDetector(
       onTap: onTap,
+      behavior: HitTestBehavior.opaque,
       child: Stack(
         children: [
           Container(
             decoration: BoxDecoration(
               color: AppColors.surface,
-              borderRadius: BorderRadius.circular(12),
-              border: Border.all(color: AppColors.border),
+              borderRadius: BorderRadius.circular(14),
+              border: Border.all(
+                color: isUnread ? AppColors.primary.withValues(alpha: 0.25) : AppColors.border,
+                width: isUnread ? 1.5 : 1,
+              ),
             ),
             child: ClipRRect(
-              borderRadius: BorderRadius.circular(12),
-              child: Container(
-                decoration: BoxDecoration(
-                  border: Border(
-                    left: BorderSide(
-                      color: _priorityColor,
-                      width: 4,
-                    ),
-                  ),
-                ),
-                padding: const EdgeInsets.all(16),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
+              borderRadius: BorderRadius.circular(14),
+              child: IntrinsicHeight(
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    // Priority label + pin icon + admin menu
-                    Row(
-                      children: [
-                        if (announcement.isPinned) ...[
-                          const Text(
-                            '📌',
-                            style: TextStyle(fontSize: 12),
-                          ),
-                          const SizedBox(width: 4),
-                        ],
-                        Text(
-                          _priorityLabel,
-                          style: TextStyle(
-                            fontSize: 12,
-                            fontWeight: FontWeight.w500,
-                            color: _priorityColor,
-                            letterSpacing: 0.5,
-                          ),
-                        ),
-                        const Spacer(),
-                        if (showAdminActions)
-                          _buildAdminMenu(context),
-                      ],
-                    ),
-                    const SizedBox(height: 8),
-                    // Title + image thumbnail row
-                    Row(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                announcement.title,
-                                style: const TextStyle(
-                                  fontSize: 18,
-                                  fontWeight: FontWeight.w600,
-                                  color: AppColors.textPrimary,
+                    // Accent bar
+                    Container(width: 4, color: _priorityColor),
+                    Expanded(
+                      child: Padding(
+                        padding: const EdgeInsets.all(14),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            // Priority label + pin + admin menu
+                            Row(
+                              children: [
+                                Container(
+                                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                                  decoration: BoxDecoration(
+                                    color: _priorityColor.withValues(alpha: 0.10),
+                                    borderRadius: BorderRadius.circular(8),
+                                    border: Border.all(color: _priorityColor.withValues(alpha: 0.2)),
+                                  ),
+                                  child: Text(
+                                    _priorityLabel,
+                                    style: TextStyle(fontSize: 10, fontWeight: FontWeight.w800, color: _priorityColor, letterSpacing: 0.5),
+                                  ),
                                 ),
-                                maxLines: 2,
-                                overflow: TextOverflow.ellipsis,
-                              ),
-                              const SizedBox(height: 4),
-                              // Body preview
-                              Text(
-                                announcement.body,
-                                style: const TextStyle(
-                                  fontSize: 14,
-                                  fontWeight: FontWeight.w400,
-                                  color: AppColors.textSecondary,
-                                  height: 1.5,
-                                ),
-                                maxLines: 2,
-                                overflow: TextOverflow.ellipsis,
-                              ),
-                            ],
-                          ),
-                        ),
-                        // Image thumbnail if has attachments
-                        if (_firstImageUrl != null) ...[
-                          const SizedBox(width: 12),
-                          ClipRRect(
-                            borderRadius: BorderRadius.circular(8),
-                            child: Image.network(
-                              _firstImageUrl!,
-                              width: 64,
-                              height: 64,
-                              fit: BoxFit.cover,
-                              errorBuilder: (_, __, ___) => Container(
-                                width: 64, height: 64,
-                                color: AppColors.surfaceVariant,
-                                child: const Icon(Icons.image_outlined, size: 20, color: AppColors.textTertiary),
-                              ),
+                                if (announcement.isPinned) ...[
+                                  const SizedBox(width: 6),
+                                  Container(
+                                    padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 3),
+                                    decoration: BoxDecoration(
+                                      color: AppColors.warning.withValues(alpha: 0.12),
+                                      borderRadius: BorderRadius.circular(8),
+                                    ),
+                                    child: Row(
+                                      mainAxisSize: MainAxisSize.min,
+                                      children: [
+                                        Icon(Icons.push_pin, size: 9, color: AppColors.warning),
+                                        const SizedBox(width: 3),
+                                        Text(
+                                          'DISEMATKAN',
+                                          style: TextStyle(fontSize: 9, fontWeight: FontWeight.w800, color: AppColors.warning, letterSpacing: 0.3),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                ],
+                                const Spacer(),
+                                if (showAdminActions)
+                                  GestureDetector(
+                                    onTap: () => _showActionSheet(context),
+                                    child: Container(
+                                      padding: const EdgeInsets.all(6),
+                                      decoration: BoxDecoration(
+                                        color: AppColors.surfaceVariant.withValues(alpha: 0.5),
+                                        borderRadius: BorderRadius.circular(8),
+                                      ),
+                                      child: const Icon(Icons.more_horiz, size: 16, color: AppColors.textTertiary),
+                                    ),
+                                  ),
+                              ],
                             ),
-                          ),
-                        ],
-                      ],
-                    ),
-                    const SizedBox(height: 8),
-                    // Timestamp + author
-                    Text(
-                      '${_formatTimestamp(announcement.createdAt)} · ${announcement.authorName}',
-                      style: const TextStyle(
-                        fontSize: 11,
-                        fontWeight: FontWeight.w500,
-                        color: AppColors.textTertiary,
+                            const SizedBox(height: 10),
+                            // Title + thumbnail
+                            Row(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Expanded(
+                                  child: Column(
+                                    crossAxisAlignment: CrossAxisAlignment.start,
+                                    children: [
+                                      Text(
+                                        announcement.title,
+                                        style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: AppColors.textPrimary, letterSpacing: -0.2),
+                                        maxLines: 2,
+                                        overflow: TextOverflow.ellipsis,
+                                      ),
+                                      const SizedBox(height: 4),
+                                      Text(
+                                        announcement.body,
+                                        style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w400, color: AppColors.textSecondary, height: 1.5),
+                                        maxLines: 2,
+                                        overflow: TextOverflow.ellipsis,
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                                if (_firstImageUrl != null) ...[
+                                  const SizedBox(width: 12),
+                                  ClipRRect(
+                                    borderRadius: BorderRadius.circular(10),
+                                    child: Image.network(
+                                      _firstImageUrl!,
+                                      width: 64,
+                                      height: 64,
+                                      fit: BoxFit.cover,
+                                      errorBuilder: (context, error, stackTrace) => Container(
+                                        width: 64,
+                                        height: 64,
+                                        color: AppColors.surfaceVariant,
+                                        child: const Icon(Icons.image_outlined, size: 20, color: AppColors.textTertiary),
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ],
+                            ),
+                            const SizedBox(height: 10),
+                            // Footer
+                            Row(
+                              children: [
+                                Icon(Icons.schedule_outlined, size: 12, color: AppColors.textTertiary),
+                                const SizedBox(width: 4),
+                                Text(
+                                  _formatTimestamp(announcement.createdAt),
+                                  style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w500, color: AppColors.textTertiary),
+                                ),
+                                const SizedBox(width: 8),
+                                Container(
+                                  width: 3,
+                                  height: 3,
+                                  decoration: const BoxDecoration(shape: BoxShape.circle, color: AppColors.textTertiary),
+                                ),
+                                const SizedBox(width: 8),
+                                Text(
+                                  announcement.authorName,
+                                  style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w500, color: AppColors.textTertiary),
+                                ),
+                              ],
+                            ),
+                          ],
+                        ),
                       ),
                     ),
                   ],
@@ -188,18 +225,15 @@ class AnnouncementCard extends StatelessWidget {
               ),
             ),
           ),
-          // Unread dot indicator
+          // Unread dot
           if (isUnread && !showAdminActions)
             Positioned(
-              top: 8,
-              right: 8,
+              top: 10,
+              right: 10,
               child: Container(
                 width: 8,
                 height: 8,
-                decoration: const BoxDecoration(
-                  color: AppColors.primary,
-                  shape: BoxShape.circle,
-                ),
+                decoration: const BoxDecoration(color: AppColors.primary, shape: BoxShape.circle),
               ),
             ),
         ],
@@ -207,135 +241,105 @@ class AnnouncementCard extends StatelessWidget {
     );
   }
 
-  Widget _buildAdminMenu(BuildContext context) {
-    return GestureDetector(
-      onTap: () => _showActionSheet(context),
-      behavior: HitTestBehavior.opaque,
-      child: const Padding(
-        padding: EdgeInsets.symmetric(horizontal: 4),
-        child: Icon(
-          Icons.more_horiz,
-          size: 18,
-          color: AppColors.textSecondary,
-        ),
-      ),
-    );
-  }
-
-  void _showActionSheet(BuildContext context) {
+  void _showActionSheet(BuildContext ctx) {
     showModalBottomSheet<void>(
-      context: context,
-      backgroundColor: AppColors.surface,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(16)),
-      ),
-      builder: (ctx) {
+      context: ctx,
+      backgroundColor: Colors.transparent,
+      builder: (sheetCtx) {
         return SafeArea(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              const SizedBox(height: 8),
-              Container(
-                width: 36,
-                height: 4,
-                decoration: BoxDecoration(
-                  color: AppColors.border,
-                  borderRadius: BorderRadius.circular(2),
+          child: Container(
+            decoration: const BoxDecoration(
+              color: AppColors.surface,
+              borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+            ),
+            padding: const EdgeInsets.fromLTRB(20, 12, 20, 20),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Center(
+                  child: Container(width: 36, height: 4, decoration: BoxDecoration(color: AppColors.border, borderRadius: BorderRadius.circular(2))),
                 ),
-              ),
-              const SizedBox(height: 16),
-              _sheetItem(
-                ctx,
-                icon: announcement.isPinned
-                    ? Icons.push_pin_outlined
-                    : Icons.push_pin,
-                label: announcement.isPinned ? 'Lepas Sematan' : 'Sematkan',
-                onTap: () {
-                  Navigator.of(ctx).pop();
-                  onTogglePin?.call();
-                },
-              ),
-              _sheetItem(
-                ctx,
-                icon: Icons.edit_outlined,
-                label: 'Edit Pengumuman',
-                onTap: () {
-                  Navigator.of(ctx).pop();
-                  onEdit?.call();
-                },
-              ),
-              _sheetItem(
-                ctx,
-                icon: Icons.delete_outline,
-                label: 'Hapus Pengumuman',
-                isDestructive: true,
-                onTap: () async {
-                  Navigator.of(ctx).pop();
-                  final confirmed = await showDialog<bool>(
-                    context: context,
-                    builder: (dctx) => AlertDialog(
-                      backgroundColor: AppColors.surface,
-                      title: const Text(
-                        'Hapus Pengumuman?',
-                        style: TextStyle(color: AppColors.textPrimary),
-                      ),
-                      content: const Text(
-                        'Pengumuman akan dihapus permanen dan tidak bisa dikembalikan.',
-                        style: TextStyle(color: AppColors.textSecondary),
-                      ),
-                      actions: [
-                        TextButton(
-                          onPressed: () => Navigator.of(dctx).pop(false),
-                          child: const Text('Batal'),
-                        ),
-                        FilledButton(
-                          onPressed: () => Navigator.of(dctx).pop(true),
-                          style: FilledButton.styleFrom(
-                            backgroundColor: AppColors.error,
+                const SizedBox(height: 16),
+                Text(
+                  announcement.title,
+                  style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: AppColors.textPrimary),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+                const SizedBox(height: 12),
+                _actionTile(
+                  icon: announcement.isPinned ? Icons.push_pin_outlined : Icons.push_pin,
+                  label: announcement.isPinned ? 'Lepas Sematan' : 'Sematkan',
+                  color: AppColors.primary,
+                  onTap: () {
+                    Navigator.of(sheetCtx).pop();
+                    onTogglePin?.call();
+                  },
+                ),
+                _actionTile(
+                  icon: Icons.edit_outlined,
+                  label: 'Edit Pengumuman',
+                  color: AppColors.primary,
+                  onTap: () {
+                    Navigator.of(sheetCtx).pop();
+                    onEdit?.call();
+                  },
+                ),
+                _actionTile(
+                  icon: Icons.delete_outline,
+                  label: 'Hapus Pengumuman',
+                  color: AppColors.error,
+                  onTap: () async {
+                    Navigator.of(sheetCtx).pop();
+                    final confirmed = await showDialog<bool>(
+                      context: ctx,
+                      builder: (dctx) => AlertDialog(
+                        backgroundColor: AppColors.surface,
+                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+                        title: const Text('Hapus Pengumuman?', style: TextStyle(color: AppColors.textPrimary, fontWeight: FontWeight.w700)),
+                        content: const Text('Pengumuman akan dihapus permanen.', style: TextStyle(color: AppColors.textSecondary)),
+                        actions: [
+                          TextButton(onPressed: () => Navigator.of(dctx).pop(false), child: const Text('Batal')),
+                          FilledButton(
+                            onPressed: () => Navigator.of(dctx).pop(true),
+                            style: FilledButton.styleFrom(backgroundColor: AppColors.error),
+                            child: const Text('Hapus'),
                           ),
-                          child: const Text('Hapus'),
-                        ),
-                      ],
-                    ),
-                  );
-                  if (confirmed == true) {
-                    onDelete?.call();
-                  }
-                },
-              ),
-              const SizedBox(height: 8),
-            ],
+                        ],
+                      ),
+                    );
+                    if (confirmed == true) onDelete?.call();
+                  },
+                ),
+                const SizedBox(height: 8),
+              ],
+            ),
           ),
         );
       },
     );
   }
 
-  Widget _sheetItem(
-    BuildContext context, {
-    required IconData icon,
-    required String label,
-    required VoidCallback onTap,
-    bool isDestructive = false,
-  }) {
-    final color = isDestructive ? AppColors.error : AppColors.textPrimary;
+  Widget _actionTile({required IconData icon, required String label, required Color color, required VoidCallback onTap}) {
     return GestureDetector(
       onTap: onTap,
       behavior: HitTestBehavior.opaque,
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
+      child: Container(
+        margin: const EdgeInsets.only(bottom: 6),
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+        decoration: BoxDecoration(
+          color: color.withValues(alpha: 0.08),
+          borderRadius: BorderRadius.circular(12),
+          border: Border.all(color: color.withValues(alpha: 0.12)),
+        ),
         child: Row(
           children: [
             Icon(icon, size: 20, color: color),
-            const SizedBox(width: 14),
-            Text(
-              label,
-              style: TextStyle(
-                fontSize: 15,
-                fontWeight: FontWeight.w500,
-                color: color,
-              ),
-            ),
+            const SizedBox(width: 12),
+            Text(label, style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: color)),
+            const Spacer(),
+            Icon(Icons.chevron_right, size: 18, color: color.withValues(alpha: 0.5)),
           ],
         ),
       ),

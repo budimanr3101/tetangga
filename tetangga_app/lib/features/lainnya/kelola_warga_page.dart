@@ -17,6 +17,7 @@ class KelolaWargaPage extends StatefulWidget {
 class _KelolaWargaPageState extends State<KelolaWargaPage> {
   List<Map<String, dynamic>> _residents = [];
   bool _isLoading = true;
+  String _search = '';
 
   @override
   void initState() {
@@ -29,7 +30,6 @@ class _KelolaWargaPageState extends State<KelolaWargaPage> {
       final client = Supabase.instance.client;
       final userId = client.auth.currentUser!.id;
 
-      // Get current user's tenant
       final profile = await client
           .from('profiles')
           .select('tenant_id')
@@ -38,7 +38,6 @@ class _KelolaWargaPageState extends State<KelolaWargaPage> {
 
       final tenantId = profile['tenant_id'] as String;
 
-      // Load all profiles in this tenant with their roles
       final profiles = await client
           .from('profiles')
           .select('*, user_roles(role_name)')
@@ -52,13 +51,7 @@ class _KelolaWargaPageState extends State<KelolaWargaPage> {
         });
       }
     } catch (e) {
-      if (mounted) {
-        setState(() => _isLoading = false);
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-          content: Text('Gagal memuat: $e'),
-          behavior: SnackBarBehavior.floating,
-        ));
-      }
+      if (mounted) setState(() => _isLoading = false);
     }
   }
 
@@ -73,6 +66,8 @@ class _KelolaWargaPageState extends State<KelolaWargaPage> {
         ScaffoldMessenger.of(context).showSnackBar(SnackBar(
           content: Text('Status diperbarui ke $newStatus'),
           behavior: SnackBarBehavior.floating,
+          shape: const RoundedRectangleBorder(borderRadius: BorderRadius.all(Radius.circular(10))),
+          backgroundColor: AppColors.surface,
           duration: const Duration(seconds: 1),
         ));
       }
@@ -81,6 +76,8 @@ class _KelolaWargaPageState extends State<KelolaWargaPage> {
         ScaffoldMessenger.of(context).showSnackBar(SnackBar(
           content: Text('Gagal: $e'),
           behavior: SnackBarBehavior.floating,
+          shape: const RoundedRectangleBorder(borderRadius: BorderRadius.all(Radius.circular(10))),
+          backgroundColor: AppColors.surface,
         ));
       }
     }
@@ -89,14 +86,12 @@ class _KelolaWargaPageState extends State<KelolaWargaPage> {
   Future<void> _changeRole(String userId, String tenantId, String currentRole, String newRole) async {
     try {
       final client = Supabase.instance.client;
-      // Remove old role
       await client
           .from('user_roles')
           .delete()
           .eq('user_id', userId)
           .eq('tenant_id', tenantId)
           .eq('role_name', currentRole);
-      // Add new role
       await client.from('user_roles').insert({
         'user_id': userId,
         'tenant_id': tenantId,
@@ -105,44 +100,161 @@ class _KelolaWargaPageState extends State<KelolaWargaPage> {
       await _loadResidents();
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-          content: Text('Role diubah ke $newRole'),
+          content: Text('Role diubah ke \$newRole'),
           behavior: SnackBarBehavior.floating,
+          shape: const RoundedRectangleBorder(borderRadius: BorderRadius.all(Radius.circular(10))),
+          backgroundColor: AppColors.surface,
           duration: const Duration(seconds: 1),
         ));
       }
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-          content: Text('Gagal: $e'),
+          content: Text('Gagal: \$e'),
           behavior: SnackBarBehavior.floating,
+          shape: const RoundedRectangleBorder(borderRadius: BorderRadius.all(Radius.circular(10))),
+          backgroundColor: AppColors.surface,
         ));
       }
     }
   }
 
+  List<Map<String, dynamic>> get _filteredResidents {
+    final q = _search.trim().toLowerCase();
+    if (q.isEmpty) return _residents;
+    return _residents.where((r) {
+      final name = (r['display_name'] as String? ?? '').toLowerCase();
+      final unit = (r['unit_label'] as String? ?? '').toLowerCase();
+      final phone = (r['phone'] as String? ?? '').toLowerCase();
+      return name.contains(q) || unit.contains(q) || phone.contains(q);
+    }).toList();
+  }
+
   @override
   Widget build(BuildContext context) {
+    final total = _residents.length;
+    final active = _residents.where((r) => r['status'] == 'active').length;
+    final pending = _residents.where((r) => r['status'] == 'pending').length;
+    final suspended = _residents.where((r) => r['status'] == 'suspended').length;
+
     return Scaffold(
-      
+      backgroundColor: AppColors.background,
       appBar: AppBar(
-        title: const Text('Kelola Warga'),
+        backgroundColor: AppColors.background,
+        elevation: 0,
+        scrolledUnderElevation: 0,
+        surfaceTintColor: Colors.transparent,
+        title: const Text(
+          'Kelola Warga',
+          style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700, color: AppColors.textPrimary, letterSpacing: 0.2),
+        ),
+        iconTheme: const IconThemeData(color: AppColors.textPrimary),
       ),
       body: _isLoading
-          ? const Center(child: CircularProgressIndicator(strokeWidth: 2, color: AppColors.primary))
-          : _residents.isEmpty
-              ? const Center(
-                  child: Text('Belum ada warga', style: TextStyle(color: AppColors.textSecondary)),
-                )
-              : RefreshIndicator(
-                  onRefresh: _loadResidents,
-                  color: AppColors.primary,
-                  child: ListView.separated(
-                    padding: const EdgeInsets.all(16),
-                    itemCount: _residents.length,
-                    separatorBuilder: (_, __) => const SizedBox(height: 8),
-                    itemBuilder: (context, index) => _buildResidentCard(_residents[index]),
+          ? const Center(child: CircularProgressIndicator(strokeWidth: 2.5, color: AppColors.primary))
+          : RefreshIndicator(
+              onRefresh: _loadResidents,
+              color: AppColors.primary,
+              backgroundColor: AppColors.surface,
+              child: CustomScrollView(
+                physics: const AlwaysScrollableScrollPhysics(),
+                slivers: [
+                  // Stats header
+                  SliverToBoxAdapter(
+                    child: Padding(
+                      padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
+                      child: Row(
+                        children: [
+                          _statCard(total.toString(), 'Total', AppColors.primary),
+                          const SizedBox(width: 8),
+                          _statCard(active.toString(), 'Aktif', AppColors.success),
+                          const SizedBox(width: 8),
+                          _statCard(pending.toString(), 'Pending', AppColors.secondary),
+                          const SizedBox(width: 8),
+                          _statCard(suspended.toString(), 'Suspend', AppColors.error),
+                        ],
+                      ),
+                    ),
                   ),
-                ),
+                  // Search
+                  SliverToBoxAdapter(
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 16),
+                      child: Container(
+                        decoration: BoxDecoration(
+                          color: AppColors.surface,
+                          borderRadius: BorderRadius.circular(14),
+                          border: Border.all(color: AppColors.border),
+                        ),
+                        child: TextField(
+                          onChanged: (v) => setState(() => _search = v),
+                          style: const TextStyle(fontSize: 15, color: AppColors.textPrimary, fontWeight: FontWeight.w500),
+                          decoration: InputDecoration(
+                            hintText: 'Cari nama atau unit...',
+                            hintStyle: const TextStyle(color: AppColors.textTertiary, fontSize: 14),
+                            prefixIcon: const Icon(Icons.search, size: 20, color: AppColors.textTertiary),
+                            filled: true,
+                            fillColor: AppColors.surface,
+                            contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 14),
+                            border: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: BorderSide.none),
+                            enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: BorderSide.none),
+                            focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: BorderSide.none),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                  // List
+                  if (_filteredResidents.isEmpty)
+                    const SliverToBoxAdapter(
+                      child: Padding(
+                        padding: EdgeInsets.all(48),
+                        child: Center(
+                          child: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Icon(Icons.group_off_outlined, size: 48, color: AppColors.textTertiary),
+                              SizedBox(height: 12),
+                              Text('Tidak ada warga', style: TextStyle(fontSize: 14, color: AppColors.textSecondary)),
+                            ],
+                          ),
+                        ),
+                      ),
+                    )
+                  else
+                    SliverList(
+                      delegate: SliverChildBuilderDelegate(
+                        (ctx, i) => Padding(
+                          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 5),
+                          child: _buildResidentCard(_filteredResidents[i]),
+                        ),
+                        childCount: _filteredResidents.length,
+                      ),
+                    ),
+                  const SliverToBoxAdapter(child: SizedBox(height: 24)),
+                ],
+              ),
+            ),
+    );
+  }
+
+  Widget _statCard(String value, String label, Color color) {
+    return Expanded(
+      child: Container(
+        padding: const EdgeInsets.symmetric(vertical: 10),
+        decoration: BoxDecoration(
+          color: AppColors.surface,
+          borderRadius: BorderRadius.circular(14),
+          border: Border.all(color: AppColors.border),
+        ),
+        child: Column(
+          children: [
+            Text(value, style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: color)),
+            const SizedBox(height: 2),
+            Text(label, style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w500, color: AppColors.textTertiary)),
+          ],
+        ),
+      ),
     );
   }
 
@@ -154,14 +266,12 @@ class _KelolaWargaPageState extends State<KelolaWargaPage> {
     final tenantId = resident['tenant_id'] as String;
     final userId = resident['id'] as String;
 
-    // Get roles
     final roles = (resident['user_roles'] as List<dynamic>?)
             ?.map((r) => (r as Map<String, dynamic>)['role_name'] as String)
             .toList() ??
         [];
     final primaryRole = roles.isNotEmpty ? roles.first : 'resident';
 
-    // Status color
     final Color statusColor;
     final String statusLabel;
     switch (status) {
@@ -178,27 +288,30 @@ class _KelolaWargaPageState extends State<KelolaWargaPage> {
         statusLabel = 'Menunggu';
     }
 
+    final roleColor = _roleColor(primaryRole);
+
     return Container(
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
         color: AppColors.surface,
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(14),
         border: Border.all(color: AppColors.border),
       ),
       child: Row(
         children: [
           // Avatar
           Container(
-            width: 40,
-            height: 40,
-            decoration: const BoxDecoration(
+            width: 44,
+            height: 44,
+            decoration: BoxDecoration(
               shape: BoxShape.circle,
-              color: AppColors.surfaceVariant,
+              color: roleColor.withValues(alpha: 0.12),
+              border: Border.all(color: roleColor.withValues(alpha: 0.3), width: 1.5),
             ),
             child: Center(
               child: Text(
                 name.isNotEmpty ? name[0].toUpperCase() : '?',
-                style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600, color: AppColors.textSecondary),
+                style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: roleColor),
               ),
             ),
           ),
@@ -208,45 +321,60 @@ class _KelolaWargaPageState extends State<KelolaWargaPage> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
+                Text(
+                  name,
+                  style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: AppColors.textPrimary),
+                  overflow: TextOverflow.ellipsis,
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  '${unit.isNotEmpty ? '$unit · ' : ''}${phone.isNotEmpty ? phone : '-'}',
+                  style: const TextStyle(fontSize: 12, color: AppColors.textSecondary),
+                  overflow: TextOverflow.ellipsis,
+                ),
+                const SizedBox(height: 6),
                 Row(
                   children: [
-                    Expanded(
-                      child: Text(
-                        name,
-                        style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: AppColors.textPrimary),
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                    ),
                     Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                       decoration: BoxDecoration(
                         color: statusColor.withValues(alpha: 0.12),
-                        borderRadius: BorderRadius.circular(10),
+                        borderRadius: BorderRadius.circular(8),
                       ),
                       child: Text(
                         statusLabel,
-                        style: TextStyle(fontSize: 10, fontWeight: FontWeight.w600, color: statusColor),
+                        style: TextStyle(fontSize: 10, fontWeight: FontWeight.w700, color: statusColor),
+                      ),
+                    ),
+                    const SizedBox(width: 6),
+                    Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                      decoration: BoxDecoration(
+                        color: roleColor.withValues(alpha: 0.10),
+                        borderRadius: BorderRadius.circular(8),
+                      ),
+                      child: Text(
+                        primaryRole.toUpperCase(),
+                        style: TextStyle(fontSize: 10, fontWeight: FontWeight.w700, color: roleColor),
                       ),
                     ),
                   ],
                 ),
-                const SizedBox(height: 2),
-                Text(
-                  '$unit · $primaryRole${phone.isNotEmpty ? ' · $phone' : ''}',
-                  style: const TextStyle(fontSize: 12, color: AppColors.textSecondary),
-                  overflow: TextOverflow.ellipsis,
-                ),
               ],
             ),
           ),
-          const SizedBox(width: 8),
+          const SizedBox(width: 6),
           // Action menu
           GestureDetector(
             onTap: () => _showActions(context, userId, tenantId, name, status, primaryRole),
             behavior: HitTestBehavior.opaque,
-            child: const Padding(
-              padding: EdgeInsets.all(4),
-              child: Icon(Icons.more_vert, size: 18, color: AppColors.textSecondary),
+            child: Container(
+              padding: const EdgeInsets.all(8),
+              decoration: BoxDecoration(
+                color: AppColors.surfaceVariant.withValues(alpha: 0.5),
+                borderRadius: BorderRadius.circular(10),
+              ),
+              child: const Icon(Icons.more_vert, size: 18, color: AppColors.textTertiary),
             ),
           ),
         ],
@@ -254,69 +382,88 @@ class _KelolaWargaPageState extends State<KelolaWargaPage> {
     );
   }
 
-  void _showActions(BuildContext context, String userId, String tenantId, String name, String status, String currentRole) {
+  Color _roleColor(String role) {
+    return switch (role) {
+      'super_admin' => AppColors.primary,
+      'admin' => Colors.orange,
+      'security' => Colors.blue,
+      _ => AppColors.textSecondary,
+    };
+  }
+
+  void _showActions(BuildContext ctx, String userId, String tenantId, String name, String status, String currentRole) {
     showModalBottomSheet(
-      context: context,
-      backgroundColor: AppColors.surface,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(16)),
-      ),
-      builder: (ctx) {
-        return SafeArea(
+      context: ctx,
+      backgroundColor: Colors.transparent,
+      isScrollControlled: true,
+      builder: (_) => SafeArea(
+        child: Container(
+          decoration: const BoxDecoration(
+            color: AppColors.surface,
+            borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+          ),
+          padding: const EdgeInsets.all(20),
           child: Column(
             mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const SizedBox(height: 8),
-              Container(width: 36, height: 4, decoration: BoxDecoration(color: AppColors.border, borderRadius: BorderRadius.circular(2))),
-              const SizedBox(height: 12),
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 16),
-                child: Text(name, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600, color: AppColors.textPrimary)),
+              Center(
+                child: Container(
+                  width: 36,
+                  height: 4,
+                  decoration: BoxDecoration(color: AppColors.border, borderRadius: BorderRadius.circular(2)),
+                ),
               ),
+              const SizedBox(height: 16),
+              Text(name, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700, color: AppColors.textPrimary)),
               const SizedBox(height: 12),
-              // Approve (if pending)
               if (status == 'pending')
-                _actionTile(ctx, Icons.check_circle_outline, 'Setujui', AppColors.success, () {
+                _actionTile(Icons.check_circle_outline, 'Setujui', AppColors.success, () {
                   Navigator.of(ctx).pop();
                   _updateStatus(userId, 'active');
                 }),
-              // Activate (if suspended)
               if (status == 'suspended')
-                _actionTile(ctx, Icons.check_circle_outline, 'Aktifkan Kembali', AppColors.success, () {
+                _actionTile(Icons.check_circle_outline, 'Aktifkan Kembali', AppColors.success, () {
                   Navigator.of(ctx).pop();
                   _updateStatus(userId, 'active');
                 }),
-              // Change role
-              _actionTile(ctx, Icons.shield_outlined, 'Ubah Role → ${currentRole == 'resident' ? 'Admin' : 'Resident'}', AppColors.primary, () {
+              _actionTile(Icons.shield_outlined, "Ubah Role → ${currentRole == 'resident' ? 'Admin' : 'Resident'}", AppColors.primary, () {
                 Navigator.of(ctx).pop();
                 final newRole = currentRole == 'resident' ? 'admin' : 'resident';
                 _changeRole(userId, tenantId, currentRole, newRole);
               }),
-              // Suspend (if active)
               if (status == 'active')
-                _actionTile(ctx, Icons.block, 'Tangguhkan', AppColors.error, () {
+                _actionTile(Icons.block, 'Tangguhkan', AppColors.error, () {
                   Navigator.of(ctx).pop();
                   _updateStatus(userId, 'suspended');
                 }),
-              const SizedBox(height: 12),
+              const SizedBox(height: 8),
             ],
           ),
-        );
-      },
+        ),
+      ),
     );
   }
 
-  Widget _actionTile(BuildContext ctx, IconData icon, String label, Color color, VoidCallback onTap) {
+  Widget _actionTile(IconData icon, String label, Color color, VoidCallback onTap) {
     return GestureDetector(
       onTap: onTap,
       behavior: HitTestBehavior.opaque,
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
+      child: Container(
+        margin: const EdgeInsets.only(bottom: 6),
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+        decoration: BoxDecoration(
+          color: color.withValues(alpha: 0.08),
+          borderRadius: BorderRadius.circular(12),
+          border: Border.all(color: color.withValues(alpha: 0.15)),
+        ),
         child: Row(
           children: [
             Icon(icon, size: 20, color: color),
-            const SizedBox(width: 14),
-            Text(label, style: TextStyle(fontSize: 15, fontWeight: FontWeight.w500, color: color)),
+            const SizedBox(width: 12),
+            Text(label, style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: color)),
+            const Spacer(),
+            Icon(Icons.chevron_right, size: 18, color: color.withValues(alpha: 0.5)),
           ],
         ),
       ),

@@ -7,8 +7,10 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:tetangga_app/core/widgets/image_source_picker.dart';
 import 'package:tetangga_app/shell/theme/app_theme.dart';
 
-/// Page for creating a new announcement (admin/super_admin only).
-/// Form-based layout matching marketplace style.
+/// Modern page for creating a new announcement (admin only).
+///
+/// Premium form with priority chips, pin toggle, photo picker,
+/// and modern bottom-sticky submit bar.
 class CreateAnnouncementPage extends StatefulWidget {
   const CreateAnnouncementPage({super.key});
 
@@ -36,11 +38,11 @@ class _CreateAnnouncementPageState extends State<CreateAnnouncementPage> {
     final body = _bodyController.text.trim();
 
     if (title.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Judul wajib diisi'), behavior: SnackBarBehavior.floating));
+      _showSnack('Judul wajib diisi');
       return;
     }
     if (body.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Isi pengumuman wajib diisi'), behavior: SnackBarBehavior.floating));
+      _showSnack('Isi pengumuman wajib diisi');
       return;
     }
 
@@ -51,7 +53,6 @@ class _CreateAnnouncementPageState extends State<CreateAnnouncementPage> {
       final userId = client.auth.currentUser!.id;
       final profile = await client.from('profiles').select('tenant_id').eq('id', userId).single();
 
-      // Upload images
       List<Map<String, dynamic>> attachments = [];
       for (final image in _selectedImages) {
         try {
@@ -76,18 +77,37 @@ class _CreateAnnouncementPageState extends State<CreateAnnouncementPage> {
 
       if (mounted) Navigator.of(context).pop(true);
     } catch (e) {
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Gagal: $e'), backgroundColor: AppColors.error, behavior: SnackBarBehavior.floating));
-      }
+      if (mounted) _showSnack('Gagal: $e');
     } finally {
       if (mounted) setState(() => _isSubmitting = false);
     }
   }
 
+  void _showSnack(String msg) {
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+      content: Text(msg),
+      behavior: SnackBarBehavior.floating,
+      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.all(Radius.circular(10))),
+      backgroundColor: AppColors.surface,
+      duration: const Duration(seconds: 2),
+    ));
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Buat Pengumuman')),
+      backgroundColor: AppColors.background,
+      appBar: AppBar(
+        backgroundColor: AppColors.background,
+        elevation: 0,
+        scrolledUnderElevation: 0,
+        surfaceTintColor: Colors.transparent,
+        title: const Text(
+          'Buat Pengumuman',
+          style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700, color: AppColors.textPrimary, letterSpacing: 0.2),
+        ),
+        iconTheme: const IconThemeData(color: AppColors.textPrimary),
+      ),
       body: Column(
         children: [
           Expanded(
@@ -99,108 +119,179 @@ class _CreateAnnouncementPageState extends State<CreateAnnouncementPage> {
                   // Title
                   TextField(
                     controller: _titleController,
-                    style: const TextStyle(color: AppColors.textPrimary),
-                    decoration: const InputDecoration(labelText: 'Judul Pengumuman', hintText: 'Pemadaman listrik besok'),
+                    style: const TextStyle(fontSize: 16, color: AppColors.textPrimary, fontWeight: FontWeight.w600),
+                    decoration: _inputDecoration('Judul Pengumuman', 'Pemadaman listrik besok'),
                   ),
-                  const SizedBox(height: 12),
+                  const SizedBox(height: 14),
                   // Body
                   TextField(
                     controller: _bodyController,
-                    maxLines: 5,
-                    style: const TextStyle(color: AppColors.textPrimary),
-                    decoration: const InputDecoration(labelText: 'Isi Pengumuman', hintText: 'Tulis detail pengumuman...', alignLabelWithHint: true),
+                    maxLines: 6,
+                    style: const TextStyle(fontSize: 15, color: AppColors.textPrimary, height: 1.6),
+                    decoration: _inputDecoration('Isi Pengumuman', 'Tulis detail pengumuman...').copyWith(alignLabelWithHint: true),
                   ),
-                  const SizedBox(height: 16),
+                  const SizedBox(height: 20),
                   // Priority
-                  const Text('Prioritas', style: TextStyle(fontSize: 13, color: AppColors.textSecondary)),
-                  const SizedBox(height: 8),
+                  const Text('Prioritas', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: AppColors.textPrimary)),
+                  const SizedBox(height: 10),
                   Wrap(
-                    spacing: 8,
+                    spacing: 10,
+                    runSpacing: 10,
                     children: [
                       _priorityChip('normal', 'Normal', AppColors.primary),
                       _priorityChip('important', 'Penting', AppColors.secondary),
                       _priorityChip('urgent', 'Darurat', AppColors.error),
                     ],
                   ),
-                  const SizedBox(height: 16),
+                  const SizedBox(height: 20),
                   // Pin toggle
                   Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                    padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
                     decoration: BoxDecoration(
                       color: AppColors.surface,
-                      borderRadius: BorderRadius.circular(8),
-                      border: Border.all(color: AppColors.border),
+                      borderRadius: BorderRadius.circular(14),
+                      border: Border.all(color: _isPinned ? AppColors.primary.withValues(alpha: 0.4) : AppColors.border),
                     ),
                     child: Row(
                       children: [
-                        Icon(_isPinned ? Icons.push_pin : Icons.push_pin_outlined, size: 18, color: _isPinned ? AppColors.primary : AppColors.textSecondary),
-                        const SizedBox(width: 8),
-                        const Expanded(child: Text('Sematkan di Beranda', style: TextStyle(fontSize: 14, color: AppColors.textPrimary))),
-                        Switch(value: _isPinned, onChanged: (v) => setState(() => _isPinned = v), activeTrackColor: AppColors.primary),
+                        Container(
+                          width: 36,
+                          height: 36,
+                          decoration: BoxDecoration(
+                            color: AppColors.primary.withValues(alpha: 0.10),
+                            borderRadius: BorderRadius.circular(10),
+                          ),
+                          child: Icon(
+                            _isPinned ? Icons.push_pin : Icons.push_pin_outlined,
+                            size: 18,
+                            color: AppColors.primary,
+                          ),
+                        ),
+                        const SizedBox(width: 12),
+                        const Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text('Sematkan di Beranda', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: AppColors.textPrimary)),
+                              SizedBox(height: 2),
+                              Text('Pengumuman akan muncul di banner Papan Warga', style: TextStyle(fontSize: 12, color: AppColors.textTertiary)),
+                            ],
+                          ),
+                        ),
+                        Switch(
+                          value: _isPinned,
+                          onChanged: (v) => setState(() => _isPinned = v),
+                          activeTrackColor: AppColors.primary,
+                          activeThumbColor: Colors.white,
+                        ),
                       ],
                     ),
                   ),
-                  const SizedBox(height: 16),
-                  // Photo
-                  GestureDetector(
-                    onTap: () async {
-                      if (_selectedImages.length >= 3) return;
-                      final imgs = await showMultiImageSourcePicker(context, maxImages: 3 - _selectedImages.length);
-                      if (imgs.isNotEmpty) setState(() => _selectedImages.addAll(imgs.take(3 - _selectedImages.length)));
-                    },
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(vertical: 12),
-                      decoration: BoxDecoration(border: Border.all(color: AppColors.border), borderRadius: BorderRadius.circular(8)),
-                      child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-                        const Icon(Icons.camera_alt_outlined, size: 20, color: AppColors.primary),
-                        const SizedBox(width: 8),
-                        Text(_selectedImages.isEmpty ? 'Tambah Foto' : '${_selectedImages.length}/3 foto', style: const TextStyle(fontSize: 14, color: AppColors.primary, fontWeight: FontWeight.w500)),
-                      ]),
-                    ),
+                  const SizedBox(height: 20),
+                  // Photos
+                  Row(
+                    children: [
+                      const Text('Foto Lampiran', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: AppColors.textPrimary)),
+                      const SizedBox(width: 6),
+                      Text('(${_selectedImages.length}/3)', style: const TextStyle(fontSize: 12, color: AppColors.textTertiary)),
+                    ],
                   ),
+                  const SizedBox(height: 10),
                   if (_selectedImages.isNotEmpty) ...[
-                    const SizedBox(height: 12),
                     SizedBox(
-                      height: 80,
+                      height: 88,
                       child: ListView.separated(
                         scrollDirection: Axis.horizontal,
                         itemCount: _selectedImages.length,
-                        separatorBuilder: (_, __) => const SizedBox(width: 8),
+                        separatorBuilder: (_, _) => const SizedBox(width: 8),
                         itemBuilder: (_, i) => Stack(
                           children: [
                             ClipRRect(
-                              borderRadius: BorderRadius.circular(8),
+                              borderRadius: BorderRadius.circular(12),
                               child: FutureBuilder<Uint8List>(
                                 future: _selectedImages[i].readAsBytes(),
                                 builder: (_, snap) => snap.hasData
-                                    ? Image.memory(snap.data!, width: 80, height: 80, fit: BoxFit.cover)
-                                    : Container(width: 80, height: 80, color: AppColors.surfaceVariant),
+                                    ? Image.memory(snap.data!, width: 88, height: 88, fit: BoxFit.cover)
+                                    : Container(width: 88, height: 88, color: AppColors.surfaceVariant),
                               ),
                             ),
-                            Positioned(top: 2, right: 2, child: GestureDetector(
-                              onTap: () => setState(() => _selectedImages.removeAt(i)),
-                              child: Container(width: 20, height: 20, decoration: const BoxDecoration(color: Colors.black54, shape: BoxShape.circle), child: const Icon(Icons.close, size: 12, color: Colors.white)),
-                            )),
+                            Positioned(
+                              top: 4,
+                              right: 4,
+                              child: GestureDetector(
+                                onTap: () => setState(() => _selectedImages.removeAt(i)),
+                                child: Container(
+                                  width: 22,
+                                  height: 22,
+                                  decoration: const BoxDecoration(color: Colors.black54, shape: BoxShape.circle),
+                                  child: const Icon(Icons.close, size: 12, color: Colors.white),
+                                ),
+                              ),
+                            ),
                           ],
                         ),
                       ),
                     ),
+                    const SizedBox(height: 12),
                   ],
+                  if (_selectedImages.length < 3)
+                    GestureDetector(
+                      onTap: () async {
+                        if (_selectedImages.length >= 3) return;
+                        final imgs = await showMultiImageSourcePicker(context, maxImages: 3 - _selectedImages.length);
+                        if (imgs.isNotEmpty) setState(() => _selectedImages.addAll(imgs.take(3 - _selectedImages.length)));
+                      },
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(vertical: 14),
+                        decoration: BoxDecoration(
+                          color: AppColors.surface,
+                          borderRadius: BorderRadius.circular(14),
+                          border: Border.all(color: AppColors.border),
+                        ),
+                        child: Row(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            Icon(Icons.camera_alt_outlined, size: 20, color: AppColors.primary),
+                            const SizedBox(width: 8),
+                            Text(
+                              _selectedImages.isEmpty ? 'Tambah Foto' : 'Tambah Foto Lagi',
+                              style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: AppColors.primary),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  const SizedBox(height: 24),
                 ],
               ),
             ),
           ),
-          // Submit button
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
-            child: SizedBox(
-              width: double.infinity,
-              height: 48,
-              child: FilledButton(
-                onPressed: _isSubmitting ? null : _submit,
-                child: _isSubmitting
-                    ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
-                    : const Text('Kirim Pengumuman', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600)),
+          // Submit bar
+          Container(
+            decoration: BoxDecoration(
+              color: AppColors.background,
+              border: Border(top: BorderSide(color: AppColors.surfaceVariant.withValues(alpha: 0.3))),
+            ),
+            child: SafeArea(
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(16, 10, 16, 16),
+                child: SizedBox(
+                  width: double.infinity,
+                  height: 52,
+                  child: ElevatedButton(
+                    onPressed: _isSubmitting ? null : _submit,
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: AppColors.primary,
+                      disabledBackgroundColor: AppColors.primary.withValues(alpha: 0.35),
+                      foregroundColor: Colors.white,
+                      elevation: 0,
+                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                    ),
+                    child: _isSubmitting
+                        ? const SizedBox(width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2.5, color: Colors.white))
+                        : const Text('Kirim Pengumuman', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
+                  ),
+                ),
               ),
             ),
           ),
@@ -209,23 +300,49 @@ class _CreateAnnouncementPageState extends State<CreateAnnouncementPage> {
     );
   }
 
+  InputDecoration _inputDecoration(String label, String hint) {
+    return InputDecoration(
+      labelText: label,
+      hintText: hint,
+      labelStyle: const TextStyle(color: AppColors.textSecondary, fontSize: 13),
+      hintStyle: const TextStyle(color: AppColors.textTertiary, fontSize: 14),
+      filled: true,
+      fillColor: AppColors.surface,
+      border: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: const BorderSide(color: AppColors.border)),
+      enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: const BorderSide(color: AppColors.border)),
+      focusedBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(14),
+        borderSide: const BorderSide(color: AppColors.primary, width: 1.5),
+      ),
+      contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
+    );
+  }
+
   Widget _priorityChip(String value, String label, Color color) {
     final isSelected = _priority == value;
     return GestureDetector(
       onTap: () => setState(() => _priority = value),
       child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+        constraints: const BoxConstraints(minHeight: 44),
         decoration: BoxDecoration(
-          color: isSelected ? color.withValues(alpha: 0.12) : Colors.transparent,
-          borderRadius: BorderRadius.circular(16),
-          border: Border.all(color: isSelected ? color : AppColors.border),
+          color: isSelected ? color.withValues(alpha: 0.12) : AppColors.surface,
+          borderRadius: BorderRadius.circular(12),
+          border: Border.all(color: isSelected ? color : AppColors.border, width: isSelected ? 1.5 : 1),
         ),
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
             Container(width: 6, height: 6, decoration: BoxDecoration(color: color, shape: BoxShape.circle)),
-            const SizedBox(width: 6),
-            Text(label, style: TextStyle(fontSize: 12, fontWeight: isSelected ? FontWeight.w600 : FontWeight.w400, color: isSelected ? color : AppColors.textSecondary)),
+            const SizedBox(width: 8),
+            Text(
+              label,
+              style: TextStyle(
+                fontSize: 13,
+                fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
+                color: isSelected ? color : AppColors.textSecondary,
+              ),
+            ),
           ],
         ),
       ),
