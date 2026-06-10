@@ -79,6 +79,18 @@ class _IuranSimplePageState extends State<IuranSimplePage>
   }
 }
 
+// ─── Helpers ───────────────────────────────────────────────────────────────
+
+String _formatRupiah(int amount) {
+  final str = amount.abs().toString();
+  final buffer = StringBuffer();
+  for (var i = 0; i < str.length; i++) {
+    if (i > 0 && (str.length - i) % 3 == 0) buffer.write('.');
+    buffer.write(str[i]);
+  }
+  return '${amount < 0 ? '-' : ''}Rp ${buffer.toString()}';
+}
+
 // ─── Tab 1: Status Bayar ────────────────────────────────────────────────────
 
 class _StatusBayarTab extends StatefulWidget {
@@ -265,6 +277,8 @@ class _StatusBayarTabState extends State<_StatusBayarTab> {
     final issuedSetThisYear = _issuedMonths[currentYear] ?? {};
     final issuedThisYear = issuedSetThisYear.length;
     int paidThisYear = 0;
+    int unpaidAmountThisYear = 0;
+
     for (final month in issuedSetThisYear) {
       final monthKey = _monthKey(currentYear, month);
       final issuedBills = _issuedBillsByMonth[monthKey] ?? [];
@@ -274,7 +288,19 @@ class _StatusBayarTabState extends State<_StatusBayarTab> {
             final catId = bill['category_id'] as String?;
             return catId != null && paidCats.contains(catId);
           });
-      if (allPaid) paidThisYear++;
+      if (allPaid) {
+        paidThisYear++;
+      } else {
+        // Calculate outstanding amount for this month
+        for (final bill in issuedBills) {
+          final catId = bill['category_id'] as String?;
+          if (catId != null && !paidCats.contains(catId)) {
+            final cat = bill['iuran_categories'] as Map<String, dynamic>?;
+            final amount = (cat?['amount'] as int?) ?? _monthlyAmount;
+            unpaidAmountThisYear += amount;
+          }
+        }
+      }
     }
     final unpaidThisYear = issuedThisYear - paidThisYear;
 
@@ -285,82 +311,150 @@ class _StatusBayarTabState extends State<_StatusBayarTab> {
       child: ListView(
         padding: const EdgeInsets.all(16),
         children: [
-          // Summary card
+          // Summary card — premium dashboard style
           Container(
-            padding: const EdgeInsets.all(16),
+            padding: const EdgeInsets.all(18),
             decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(18),
               gradient: LinearGradient(
-                colors: [
-                  AppColors.primary,
-                  AppColors.primary.withValues(alpha: 0.85),
-                ],
+                colors: unpaidThisYear == 0
+                    ? [AppColors.primary, const Color(0xFF34D399)] // teal → emerald
+                    : [AppColors.primary, const Color(0xFFF59E0B)], // teal → amber
                 begin: Alignment.topLeft,
                 end: Alignment.bottomRight,
               ),
-              borderRadius: BorderRadius.circular(14),
+              boxShadow: [
+                BoxShadow(
+                  color: unpaidThisYear == 0
+                      ? AppColors.primary.withValues(alpha: 0.25)
+                      : const Color(0xFFF59E0B).withValues(alpha: 0.25),
+                  blurRadius: 20,
+                  offset: const Offset(0, 8),
+                ),
+              ],
             ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
+                // Header row
                 Row(
                   children: [
-                    const Icon(Icons.account_balance_wallet,
-                        size: 20, color: Colors.white70),
-                    const SizedBox(width: 8),
-                    const Text(
-                      'Iuran Bulanan',
-                      style: TextStyle(
-                          fontSize: 13,
-                          color: Colors.white70,
-                          fontWeight: FontWeight.w500),
-                    ),
-                    const Spacer(),
                     Container(
-                      padding: const EdgeInsets.symmetric(
-                          horizontal: 10, vertical: 4),
+                      width: 40,
+                      height: 40,
                       decoration: BoxDecoration(
-                        color: unpaidThisYear == 0
-                            ? Colors.white24
-                            : const Color(0xFFE53935).withValues(alpha: 0.35),
-                        borderRadius: BorderRadius.circular(20),
+                        color: Colors.white.withValues(alpha: 0.18),
+                        borderRadius: BorderRadius.circular(12),
+                        border: Border.all(color: Colors.white.withValues(alpha: 0.25)),
                       ),
-                      child: Text(
-                        unpaidThisYear == 0
-                            ? 'Lunas'
-                            : '$unpaidThisYear belum bayar',
-                        style: const TextStyle(
-                            fontSize: 11,
-                            fontWeight: FontWeight.w700,
-                            color: Colors.white),
+                      child: const Icon(
+                        Icons.account_balance_wallet,
+                        size: 20,
+                        color: Colors.white,
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    const Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            'Iuran Bulanan',
+                            style: TextStyle(
+                              fontSize: 13,
+                              color: Colors.white70,
+                              fontWeight: FontWeight.w500,
+                            ),
+                          ),
+                          SizedBox(height: 2),
+                          Text(
+                            'Ringkasan tagihan Anda',
+                            style: TextStyle(
+                              fontSize: 11,
+                              color: Colors.white54,
+                              fontWeight: FontWeight.w400,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    // Pill badge
+                    Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                      decoration: BoxDecoration(
+                        color: Colors.white.withValues(alpha: 0.20),
+                        borderRadius: BorderRadius.circular(20),
+                        border: Border.all(color: Colors.white.withValues(alpha: 0.30)),
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(
+                            unpaidThisYear == 0 ? Icons.check_circle : Icons.warning_amber_rounded,
+                            size: 12,
+                            color: Colors.white,
+                          ),
+                          const SizedBox(width: 4),
+                          Text(
+                            unpaidThisYear == 0 ? 'Lunas' : '$unpaidThisYear belum bayar',
+                            style: const TextStyle(
+                              fontSize: 11,
+                              fontWeight: FontWeight.w700,
+                              color: Colors.white,
+                            ),
+                          ),
+                        ],
                       ),
                     ),
                   ],
                 ),
-                const SizedBox(height: 12),
-                if (_monthlyAmount > 0)
+                const SizedBox(height: 16),
+                // Amount
+                if (issuedThisYear > 0)
                   Text(
-                    'Rp ${_monthlyAmount.toString().replaceAllMapped(RegExp(r'(\d)(?=(\d{3})+(?!\d))'), (m) => '${m[1]}.')}',
+                    _formatRupiah(unpaidAmountThisYear),
                     style: const TextStyle(
-                        fontSize: 28,
-                        fontWeight: FontWeight.w800,
-                        color: Colors.white,
-                        letterSpacing: -1),
+                      fontSize: 32,
+                      fontWeight: FontWeight.w900,
+                      color: Colors.white,
+                      letterSpacing: -1.2,
+                    ),
+                  )
+                else
+                  Text(
+                    _formatRupiah(0),
+                    style: const TextStyle(
+                      fontSize: 32,
+                      fontWeight: FontWeight.w900,
+                      color: Colors.white,
+                      letterSpacing: -1.2,
+                    ),
                   ),
                 const SizedBox(height: 4),
                 Text(
                   issuedThisYear == 0
                       ? 'Belum ada tagihan terbit di $currentYear'
                       : '$paidThisYear dari $issuedThisYear tagihan terbayar di $currentYear',
-                  style: const TextStyle(fontSize: 13, color: Colors.white70),
+                  style: const TextStyle(fontSize: 12, color: Colors.white70, fontWeight: FontWeight.w500),
                 ),
-                const SizedBox(height: 12),
+                const SizedBox(height: 14),
+                // Progress bar
                 ClipRRect(
-                  borderRadius: BorderRadius.circular(4),
+                  borderRadius: BorderRadius.circular(6),
                   child: LinearProgressIndicator(
                     value: issuedThisYear > 0 ? paidThisYear / issuedThisYear : 0,
-                    backgroundColor: Colors.white24,
+                    backgroundColor: Colors.white.withValues(alpha: 0.15),
                     valueColor: const AlwaysStoppedAnimation<Color>(Colors.white),
-                    minHeight: 6,
+                    minHeight: 8,
+                  ),
+                ),
+                const SizedBox(height: 6),
+                // Percentage
+                Align(
+                  alignment: Alignment.centerRight,
+                  child: Text(
+                    issuedThisYear > 0 ? '${(paidThisYear / issuedThisYear * 100).round()}% lunas' : '0% lunas',
+                    style: const TextStyle(fontSize: 10, fontWeight: FontWeight.w700, color: Colors.white54),
                   ),
                 ),
               ],
@@ -1569,16 +1663,6 @@ class _PengeluaranTabState extends State<_PengeluaranTab> {
         ],
       ),
     );
-  }
-
-  String _formatRupiah(int amount) {
-    final str = amount.abs().toString();
-    final buffer = StringBuffer();
-    for (var i = 0; i < str.length; i++) {
-      if (i > 0 && (str.length - i) % 3 == 0) buffer.write('.');
-      buffer.write(str[i]);
-    }
-    return '${amount < 0 ? '-' : ''}Rp $buffer';
   }
 }
 
