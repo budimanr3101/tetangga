@@ -344,6 +344,9 @@ class _LainnyaPageState extends State<_LainnyaPage> {
   }
 
   Widget _buildProfileCard(BuildContext context, String name, String unit, String? avatarUrl) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final subtleBorder = Theme.of(context).colorScheme.onSurface.withValues(alpha: isDark ? 0.06 : 0.08);
+
     return Container(
       padding:  EdgeInsets.all(20),
       decoration: BoxDecoration(
@@ -351,33 +354,41 @@ class _LainnyaPageState extends State<_LainnyaPage> {
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
           colors: [
-            AppColors.primary.withValues(alpha: 0.18),
-            AppColors.primary.withValues(alpha: 0.04),
+            AppColors.primary.withValues(alpha: isDark ? 0.18 : 0.06),
+            Theme.of(context).colorScheme.surface,
           ],
         ),
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: AppColors.primary.withValues(alpha: 0.15)),
+        borderRadius: BorderRadius.circular(24),
+        border: Border.all(color: subtleBorder, width: 1),
         boxShadow: [
           BoxShadow(
-            color: AppColors.primary.withValues(alpha: 0.08),
-            blurRadius: 20,
-            offset:  Offset(0, 6),
+            color: AppColors.primary.withValues(alpha: isDark ? 0.08 : 0.04),
+            blurRadius: 24,
+            offset:  Offset(0, 8),
+          ),
+          BoxShadow(
+            color: Colors.black.withValues(alpha: isDark ? 0.15 : 0.04),
+            blurRadius: 8,
+            offset:  Offset(0, 2),
           ),
         ],
       ),
       child: Row(
         children: [
-          // Avatar with glow ring
+          // Avatar with premium glow ring
           Container(
-            padding:  EdgeInsets.all(3),
+            padding:  EdgeInsets.all(3.5),
             decoration: BoxDecoration(
               shape: BoxShape.circle,
-              border: Border.all(color: AppColors.primary.withValues(alpha: 0.4), width: 2),
+              border: Border.all(
+                color: AppColors.primary.withValues(alpha: isDark ? 0.5 : 0.35),
+                width: 2.5,
+              ),
               boxShadow: [
                 BoxShadow(
-                  color: AppColors.primary.withValues(alpha: 0.15),
-                  blurRadius: 12,
-                  spreadRadius: 2,
+                  color: AppColors.primary.withValues(alpha: isDark ? 0.25 : 0.12),
+                  blurRadius: 16,
+                  spreadRadius: 3,
                 ),
               ],
             ),
@@ -385,15 +396,15 @@ class _LainnyaPageState extends State<_LainnyaPage> {
               child: avatarUrl != null && avatarUrl.isNotEmpty
                   ? Image.network(
                       avatarUrl,
-                      width: 60,
-                      height: 60,
+                      width: 64,
+                      height: 64,
                       fit: BoxFit.cover,
                       errorBuilder: (_, __, ___) => _avatarFallback(name),
                     )
                   : _avatarFallback(name),
             ),
           ),
-           SizedBox(width: 16),
+           SizedBox(width: 18),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -401,16 +412,16 @@ class _LainnyaPageState extends State<_LainnyaPage> {
                 Text(
                   name,
                   style:  TextStyle(
-                    fontSize: 20,
+                    fontSize: 22,
                     fontWeight: FontWeight.w800,
                     color: Theme.of(context).colorScheme.onSurface,
-                    letterSpacing: -0.3,
+                    letterSpacing: -0.4,
                   ),
                 ),
-                 SizedBox(height: 4),
+                 SizedBox(height: 5),
                 Row(
                   children: [
-                     Icon(Icons.location_on_outlined, size: 14, color: AppColors.primary),
+                     Icon(Icons.apartment_outlined, size: 14, color: Theme.of(context).colorScheme.onSurfaceVariant),
                      SizedBox(width: 4),
                     Expanded(
                       child: Text(
@@ -424,18 +435,18 @@ class _LainnyaPageState extends State<_LainnyaPage> {
                     ),
                   ],
                 ),
-                 SizedBox(height: 8),
+                 SizedBox(height: 10),
                 Container(
-                  padding:  EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                  padding:  EdgeInsets.symmetric(horizontal: 12, vertical: 5),
                   decoration: BoxDecoration(
-                    color: AppColors.primary.withValues(alpha: 0.12),
-                    borderRadius: BorderRadius.circular(10),
-                    border: Border.all(color: AppColors.primary.withValues(alpha: 0.2)),
+                    color: AppColors.primary.withValues(alpha: isDark ? 0.14 : 0.08),
+                    borderRadius: BorderRadius.circular(20),
+                    border: Border.all(color: AppColors.primary.withValues(alpha: isDark ? 0.3 : 0.2), width: 1),
                   ),
                   child: Text(
                     _formatRoleBadge(),
                     style:  TextStyle(
-                      fontSize: 10,
+                      fontSize: 11,
                       fontWeight: FontWeight.w800,
                       color: AppColors.primary,
                       letterSpacing: 0.6,
@@ -445,17 +456,29 @@ class _LainnyaPageState extends State<_LainnyaPage> {
               ],
             ),
           ),
-          // Edit hint
-          GestureDetector(
-            onTap: () async {
-              await Navigator.of(context).push(
-                _buildRoute(builder: (_) => _EditProfilePage(services: services)),
-              );
-              _loadProfile();
-            },
-            child: Container(
-              padding:  EdgeInsets.all(8),
-              child:  Icon(Icons.edit_outlined, size: 20, color: Theme.of(context).hintColor),
+          Material(
+            color: Colors.transparent,
+            child: InkWell(
+              onTap: () async {
+                await Navigator.of(context).push(
+                  _buildRoute(builder: (_) => _EditProfilePage(services: services)),
+                );
+                _loadProfile();
+              },
+              borderRadius: BorderRadius.circular(14),
+              child: Container(
+                padding:  EdgeInsets.all(10),
+                decoration: BoxDecoration(
+                  color: Theme.of(context).colorScheme.surfaceContainerHighest.withValues(alpha: 0.5),
+                  borderRadius: BorderRadius.circular(14),
+                  border: Border.all(color: subtleBorder, width: 1),
+                ),
+                child:  Icon(
+                  Icons.edit_outlined,
+                  size: 20,
+                  color: Theme.of(context).colorScheme.onSurfaceVariant,
+                ),
+              ),
             ),
           ),
         ],
@@ -465,13 +488,13 @@ class _LainnyaPageState extends State<_LainnyaPage> {
 
   Widget _avatarFallback(String name) {
     return Container(
-      width: 60,
-      height: 60,
+      width: 64,
+      height: 64,
       color: Theme.of(context).colorScheme.surfaceContainerHighest,
       child: Center(
         child: Text(
           name.isNotEmpty ? name[0].toUpperCase() : '?',
-          style:  TextStyle(fontSize: 24, fontWeight: FontWeight.w700, color: AppColors.primary),
+          style:  TextStyle(fontSize: 26, fontWeight: FontWeight.w800, color: AppColors.primary),
         ),
       ),
     );
