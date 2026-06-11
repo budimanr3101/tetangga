@@ -30,7 +30,7 @@ class CommentSection extends StatefulWidget {
   final String? postAuthorId;
   final AuthContext authContext;
 
-  const CommentSection({
+   CommentSection({
     super.key,
     required this.postId,
     this.postAuthorId,
@@ -59,7 +59,7 @@ class _CommentSectionState extends State<CommentSection> {
           child: BlocBuilder<CommentBloc, CommentState>(
             builder: (context, state) {
               if (state is CommentsLoading) {
-                return const Center(
+                return  Center(
                   child: CircularProgressIndicator(
                     strokeWidth: 2,
                     color: AppColors.primary,
@@ -71,9 +71,9 @@ class _CommentSectionState extends State<CommentSection> {
                 return Center(
                   child: Text(
                     state.message,
-                    style: const TextStyle(
+                    style:  TextStyle(
                       fontSize: 14,
-                      color: AppColors.textSecondary,
+                      color: Theme.of(context).colorScheme.onSurfaceVariant,
                     ),
                   ),
                 );
@@ -81,14 +81,14 @@ class _CommentSectionState extends State<CommentSection> {
 
               if (state is CommentsLoaded) {
                 if (state.comments.isEmpty) {
-                  return const Center(
+                  return  Center(
                     child: Column(
                       mainAxisSize: MainAxisSize.min,
                       children: [
                         Icon(
                           Icons.chat_bubble_outline,
                           size: 48,
-                          color: AppColors.textTertiary,
+                          color: Theme.of(context).hintColor,
                         ),
                         SizedBox(height: 8),
                         Text(
@@ -96,7 +96,7 @@ class _CommentSectionState extends State<CommentSection> {
                           style: TextStyle(
                             fontSize: 16,
                             fontWeight: FontWeight.w600,
-                            color: AppColors.textPrimary,
+                            color: Theme.of(context).colorScheme.onSurface,
                           ),
                         ),
                         SizedBox(height: 4),
@@ -104,7 +104,7 @@ class _CommentSectionState extends State<CommentSection> {
                           'Jadi yang pertama berkomentar!',
                           style: TextStyle(
                             fontSize: 14,
-                            color: AppColors.textSecondary,
+                            color: Theme.of(context).colorScheme.onSurfaceVariant,
                           ),
                         ),
                       ],
@@ -113,9 +113,9 @@ class _CommentSectionState extends State<CommentSection> {
                 }
 
                 return ListView.separated(
-                  padding: const EdgeInsets.all(16),
+                  padding:  EdgeInsets.all(16),
                   itemCount: state.comments.length,
-                  separatorBuilder: (_, _) => const SizedBox(height: 12),
+                  separatorBuilder: (_, _) =>  SizedBox(height: 12),
                   itemBuilder: (context, index) {
                     return _CommentItem(
                       comment: state.comments[index],
@@ -126,17 +126,17 @@ class _CommentSectionState extends State<CommentSection> {
                 );
               }
 
-              return const SizedBox.shrink();
+              return  SizedBox.shrink();
             },
           ),
         ),
         // Input field
         Container(
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-          decoration: const BoxDecoration(
-            color: AppColors.surface,
+          padding:  EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+          decoration:  BoxDecoration(
+            color: Theme.of(context).colorScheme.surfaceContainerHighest,
             border: Border(
-              top: BorderSide(color: AppColors.border),
+              top: BorderSide(color: Theme.of(context).dividerColor),
             ),
           ),
           child: SafeArea(
@@ -145,16 +145,16 @@ class _CommentSectionState extends State<CommentSection> {
                 Expanded(
                   child: TextField(
                     controller: _commentController,
-                    decoration: const InputDecoration(
+                    decoration:  InputDecoration(
                       hintText: 'Tulis komentar...',
-                      hintStyle: TextStyle(color: AppColors.textTertiary),
+                      hintStyle: TextStyle(color: Theme.of(context).hintColor),
                       border: OutlineInputBorder(
                         borderRadius: BorderRadius.all(Radius.circular(8)),
-                        borderSide: BorderSide(color: AppColors.border),
+                        borderSide: BorderSide(color: Theme.of(context).dividerColor),
                       ),
                       enabledBorder: OutlineInputBorder(
                         borderRadius: BorderRadius.all(Radius.circular(8)),
-                        borderSide: BorderSide(color: AppColors.border),
+                        borderSide: BorderSide(color: Theme.of(context).dividerColor),
                       ),
                       contentPadding: EdgeInsets.symmetric(
                         horizontal: 12,
@@ -166,13 +166,13 @@ class _CommentSectionState extends State<CommentSection> {
                     minLines: 1,
                   ),
                 ),
-                const SizedBox(width: 8),
+                 SizedBox(width: 8),
                 SizedBox(
                   width: 44,
                   height: 44,
                   child: IconButton(
                     onPressed: _submitComment,
-                    icon: const Icon(
+                    icon:  Icon(
                       Icons.send,
                       color: AppColors.primary,
                       size: 20,
@@ -223,7 +223,7 @@ class _CommentItem extends StatelessWidget {
   final bool canDelete;
   final VoidCallback onDelete;
 
-  const _CommentItem({
+   _CommentItem({
     required this.comment,
     required this.canDelete,
     required this.onDelete,
@@ -238,24 +238,24 @@ class _CommentItem extends StatelessWidget {
         Container(
           width: 32,
           height: 32,
-          decoration: const BoxDecoration(
+          decoration:  BoxDecoration(
             shape: BoxShape.circle,
-            color: AppColors.surfaceVariant,
+            color: Theme.of(context).colorScheme.surfaceContainerHighest,
           ),
           child: Center(
             child: Text(
               comment.authorName.isNotEmpty
                   ? comment.authorName[0].toUpperCase()
                   : '?',
-              style: const TextStyle(
+              style:  TextStyle(
                 fontSize: 12,
                 fontWeight: FontWeight.w600,
-                color: AppColors.textSecondary,
+                color: Theme.of(context).colorScheme.onSurfaceVariant,
               ),
             ),
           ),
         ),
-        const SizedBox(width: 8),
+         SizedBox(width: 8),
         // Content
         Expanded(
           child: Column(
@@ -265,28 +265,28 @@ class _CommentItem extends StatelessWidget {
                 children: [
                   Text(
                     comment.authorName,
-                    style: const TextStyle(
+                    style:  TextStyle(
                       fontSize: 13,
                       fontWeight: FontWeight.w600,
-                      color: AppColors.textPrimary,
+                      color: Theme.of(context).colorScheme.onSurface,
                     ),
                   ),
-                  const SizedBox(width: 4),
+                   SizedBox(width: 4),
                   Text(
                     '· ${comment.authorUnit} · ${_formatRelativeTime(comment.createdAt)}',
-                    style: const TextStyle(
+                    style:  TextStyle(
                       fontSize: 11,
-                      color: AppColors.textTertiary,
+                      color: Theme.of(context).hintColor,
                     ),
                   ),
                 ],
               ),
-              const SizedBox(height: 4),
+               SizedBox(height: 4),
               Text(
                 comment.content,
-                style: const TextStyle(
+                style:  TextStyle(
                   fontSize: 14,
-                  color: AppColors.textPrimary,
+                  color: Theme.of(context).colorScheme.onSurface,
                   height: 1.4,
                 ),
               ),
@@ -300,10 +300,10 @@ class _CommentItem extends StatelessWidget {
             height: 44,
             child: IconButton(
               onPressed: onDelete,
-              icon: const Icon(
+              icon:  Icon(
                 Icons.delete_outline,
                 size: 18,
-                color: AppColors.textTertiary,
+                color: Theme.of(context).hintColor,
               ),
             ),
           ),

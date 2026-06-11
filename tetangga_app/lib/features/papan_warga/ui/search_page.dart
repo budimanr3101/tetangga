@@ -13,7 +13,7 @@ import 'package:tetangga_app/shell/theme/app_theme.dart';
 class SearchPage extends StatefulWidget {
   final List<String> availableTags;
 
-  const SearchPage({
+   SearchPage({
     super.key,
     this.availableTags = const [],
   });
@@ -50,13 +50,13 @@ class _SearchPageState extends State<SearchPage> {
       ),
       child: Builder(
         builder: (context) => Scaffold(
-          backgroundColor: AppColors.background,
+          backgroundColor: Theme.of(context).colorScheme.surface,
           body: SafeArea(
             child: Column(
               children: [
                 _buildSearchHeader(context),
                 if (widget.availableTags.isNotEmpty) _buildTagFilters(context),
-                const Divider(height: 1, indent: 16, endIndent: 16, color: Colors.transparent),
+                 Divider(height: 1, indent: 16, endIndent: 16, color: Colors.transparent),
                 Expanded(child: _buildResults(context)),
               ],
             ),
@@ -68,7 +68,7 @@ class _SearchPageState extends State<SearchPage> {
 
   Widget _buildSearchHeader(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
+      padding:  EdgeInsets.fromLTRB(16, 12, 16, 8),
       child: Row(
         children: [
           GestureDetector(
@@ -77,66 +77,66 @@ class _SearchPageState extends State<SearchPage> {
               width: 40,
               height: 40,
               decoration: BoxDecoration(
-                color: AppColors.surface.withValues(alpha: 0.5),
+                color: Theme.of(context).colorScheme.surfaceContainerHighest.withValues(alpha: 0.5),
                 borderRadius: BorderRadius.circular(12),
                 border: Border.all(
-                  color: Colors.white.withValues(alpha: 0.08),
+                  color: Theme.of(context).dividerColor.withValues(alpha: 0.08),
                 ),
               ),
-              child: const Icon(
+              child:  Icon(
                 Icons.arrow_back,
                 size: 20,
-                color: AppColors.textPrimary,
+                color: Theme.of(context).colorScheme.onSurface,
               ),
             ),
           ),
-          const SizedBox(width: 12),
+           SizedBox(width: 12),
           Expanded(
             child: Container(
               height: 46,
               decoration: BoxDecoration(
-                color: AppColors.surfaceVariant.withValues(alpha: 0.6),
+                color: Theme.of(context).colorScheme.surfaceContainerHighest.withValues(alpha: 0.6),
                 borderRadius: BorderRadius.circular(14),
                 border: Border.all(
-                  color: Colors.white.withValues(alpha: 0.08),
+                  color: Theme.of(context).dividerColor.withValues(alpha: 0.08),
                 ),
               ),
               child: TextField(
                 controller: _searchController,
                 focusNode: _focusNode,
-                style: const TextStyle(
+                style:  TextStyle(
                   fontSize: 15,
-                  color: AppColors.textPrimary,
+                  color: Theme.of(context).colorScheme.onSurface,
                 ),
                 textInputAction: TextInputAction.search,
                 decoration: InputDecoration(
                   hintText: 'Cari postingan...',
                   hintStyle: TextStyle(
                     fontSize: 15,
-                    color: AppColors.textTertiary.withValues(alpha: 0.7),
+                    color: Theme.of(context).hintColor.withValues(alpha: 0.7),
                   ),
-                  prefixIcon: const Icon(
+                  prefixIcon:  Icon(
                     Icons.search,
                     size: 20,
-                    color: AppColors.textTertiary,
+                    color: Theme.of(context).hintColor,
                   ),
                   suffixIcon: _searchController.text.isNotEmpty
                       ? IconButton(
                           onPressed: () {
                             _searchController.clear();
-                            context.read<SearchBloc>().add(const ClearFiltersEvent());
+                            context.read<SearchBloc>().add( ClearFiltersEvent());
                             setState(() {});
                           },
-                          icon: const Icon(
+                          icon:  Icon(
                             Icons.close,
                             size: 18,
-                            color: AppColors.textTertiary,
+                            color: Theme.of(context).hintColor,
                           ),
                           splashRadius: 16,
                         )
                       : null,
                   border: InputBorder.none,
-                  contentPadding: const EdgeInsets.symmetric(vertical: 12),
+                  contentPadding:  EdgeInsets.symmetric(vertical: 12),
                 ),
                 onChanged: (value) {
                   context.read<SearchBloc>().add(SearchQueryChanged(value.trim()));
@@ -155,9 +155,9 @@ class _SearchPageState extends State<SearchPage> {
       height: 52,
       child: ListView.separated(
         scrollDirection: Axis.horizontal,
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+        padding:  EdgeInsets.symmetric(horizontal: 16, vertical: 8),
         itemCount: widget.availableTags.length + 1,
-        separatorBuilder: (_, _) => const SizedBox(width: 8),
+        separatorBuilder: (_, _) =>  SizedBox(width: 8),
         itemBuilder: (_, index) {
           if (index == 0) {
             final isSelected = _selectedTag == null;
@@ -166,7 +166,7 @@ class _SearchPageState extends State<SearchPage> {
               isSelected: isSelected,
               onTap: () {
                 setState(() => _selectedTag = null);
-                context.read<SearchBloc>().add(const TagFilterChanged(null));
+                context.read<SearchBloc>().add( TagFilterChanged(null));
               },
             );
           }
@@ -192,7 +192,7 @@ class _SearchPageState extends State<SearchPage> {
           return _buildInitialState();
         }
         if (state is SearchLoading) {
-          return const Center(
+          return  Center(
             child: CircularProgressIndicator(
               strokeWidth: 2,
               color: AppColors.primary,
@@ -205,7 +205,7 @@ class _SearchPageState extends State<SearchPage> {
         if (state is SearchResults) {
           return _buildResultsList(state.posts);
         }
-        return const SizedBox.shrink();
+        return  SizedBox.shrink();
       },
     );
   }
@@ -213,13 +213,13 @@ class _SearchPageState extends State<SearchPage> {
   Widget _buildInitialState() {
     return Center(
       child: Container(
-        margin: const EdgeInsets.symmetric(horizontal: 32),
-        padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 32),
+        margin:  EdgeInsets.symmetric(horizontal: 32),
+        padding:  EdgeInsets.symmetric(horizontal: 24, vertical: 32),
         decoration: BoxDecoration(
-          color: AppColors.surface.withValues(alpha: 0.5),
+          color: Theme.of(context).colorScheme.surfaceContainerHighest.withValues(alpha: 0.5),
           borderRadius: BorderRadius.circular(24),
           border: Border.all(
-            color: Colors.white.withValues(alpha: 0.08),
+            color: Theme.of(context).dividerColor.withValues(alpha: 0.08),
           ),
         ),
         child: Column(
@@ -228,24 +228,24 @@ class _SearchPageState extends State<SearchPage> {
             Icon(
               Icons.search,
               size: 56,
-              color: AppColors.textTertiary.withValues(alpha: 0.4),
+              color: Theme.of(context).hintColor.withValues(alpha: 0.4),
             ),
-            const SizedBox(height: 16),
-            const Text(
+             SizedBox(height: 16),
+             Text(
               'Cari postingan warga',
               style: TextStyle(
                 fontSize: 16,
                 fontWeight: FontWeight.w700,
-                color: AppColors.textPrimary,
+                color: Theme.of(context).colorScheme.onSurface,
               ),
             ),
-            const SizedBox(height: 6),
+             SizedBox(height: 6),
             Text(
               'Ketik kata kunci atau pilih tag di atas',
               textAlign: TextAlign.center,
               style: TextStyle(
                 fontSize: 14,
-                color: AppColors.textSecondary.withValues(alpha: 0.9),
+                color: Theme.of(context).colorScheme.onSurfaceVariant.withValues(alpha: 0.9),
               ),
             ),
           ],
@@ -257,13 +257,13 @@ class _SearchPageState extends State<SearchPage> {
   Widget _buildEmptyState() {
     return Center(
       child: Container(
-        margin: const EdgeInsets.symmetric(horizontal: 32),
-        padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 32),
+        margin:  EdgeInsets.symmetric(horizontal: 32),
+        padding:  EdgeInsets.symmetric(horizontal: 24, vertical: 32),
         decoration: BoxDecoration(
-          color: AppColors.surface.withValues(alpha: 0.5),
+          color: Theme.of(context).colorScheme.surfaceContainerHighest.withValues(alpha: 0.5),
           borderRadius: BorderRadius.circular(24),
           border: Border.all(
-            color: Colors.white.withValues(alpha: 0.08),
+            color: Theme.of(context).dividerColor.withValues(alpha: 0.08),
           ),
         ),
         child: Column(
@@ -272,24 +272,24 @@ class _SearchPageState extends State<SearchPage> {
             Icon(
               Icons.search_off,
               size: 56,
-              color: AppColors.textTertiary.withValues(alpha: 0.4),
+              color: Theme.of(context).hintColor.withValues(alpha: 0.4),
             ),
-            const SizedBox(height: 16),
-            const Text(
+             SizedBox(height: 16),
+             Text(
               'Tidak ditemukan',
               style: TextStyle(
                 fontSize: 16,
                 fontWeight: FontWeight.w700,
-                color: AppColors.textPrimary,
+                color: Theme.of(context).colorScheme.onSurface,
               ),
             ),
-            const SizedBox(height: 6),
+             SizedBox(height: 6),
             Text(
               'Coba kata kunci lain atau ubah filter',
               textAlign: TextAlign.center,
               style: TextStyle(
                 fontSize: 14,
-                color: AppColors.textSecondary.withValues(alpha: 0.9),
+                color: Theme.of(context).colorScheme.onSurfaceVariant.withValues(alpha: 0.9),
               ),
             ),
           ],
@@ -300,25 +300,25 @@ class _SearchPageState extends State<SearchPage> {
 
   Widget _buildResultsList(List<PostModel> posts) {
     return ListView.builder(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+      padding:  EdgeInsets.symmetric(horizontal: 16, vertical: 4),
       itemCount: posts.length + 1,
       itemBuilder: (context, index) {
         if (index == 0) {
           return Padding(
-            padding: const EdgeInsets.fromLTRB(4, 4, 4, 12),
+            padding:  EdgeInsets.fromLTRB(4, 4, 4, 12),
             child: Text(
               '${posts.length} hasil ditemukan',
               style: TextStyle(
                 fontSize: 13,
                 fontWeight: FontWeight.w600,
-                color: AppColors.textTertiary.withValues(alpha: 0.8),
+                color: Theme.of(context).hintColor.withValues(alpha: 0.8),
               ),
             ),
           );
         }
         final post = posts[index - 1];
         return Padding(
-          padding: const EdgeInsets.only(bottom: 14),
+          padding:  EdgeInsets.only(bottom: 14),
           child: PostCard(
             post: post,
             onTap: () {
@@ -355,7 +355,7 @@ class _SearchTagChip extends StatefulWidget {
   final bool isSelected;
   final VoidCallback onTap;
 
-  const _SearchTagChip({
+   _SearchTagChip({
     required this.label,
     required this.isSelected,
     required this.onTap,
@@ -374,7 +374,7 @@ class _SearchTagChipState extends State<_SearchTagChip>
     super.initState();
     _pressController = AnimationController(
       vsync: this,
-      duration: const Duration(milliseconds: 100),
+      duration:  Duration(milliseconds: 100),
       lowerBound: 0.94,
       upperBound: 1.0,
       value: 1.0,
@@ -393,16 +393,16 @@ class _SearchTagChipState extends State<_SearchTagChip>
       onTap: widget.onTap,
       onTapDown: (_) => _pressController.animateTo(
         0.94,
-        duration: const Duration(milliseconds: 80),
+        duration:  Duration(milliseconds: 80),
       ),
       onTapUp: (_) => _pressController.animateTo(
         1.0,
-        duration: const Duration(milliseconds: 120),
+        duration:  Duration(milliseconds: 120),
         curve: Curves.easeOut,
       ),
       onTapCancel: () => _pressController.animateTo(
         1.0,
-        duration: const Duration(milliseconds: 120),
+        duration:  Duration(milliseconds: 120),
         curve: Curves.easeOut,
       ),
       child: AnimatedBuilder(
@@ -412,18 +412,18 @@ class _SearchTagChipState extends State<_SearchTagChip>
           child: child,
         ),
         child: AnimatedContainer(
-          duration: const Duration(milliseconds: 200),
+          duration:  Duration(milliseconds: 200),
           curve: Curves.easeOutCubic,
-          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
+          padding:  EdgeInsets.symmetric(horizontal: 14, vertical: 7),
           decoration: BoxDecoration(
             color: widget.isSelected
                 ? AppColors.primary.withValues(alpha: 0.12)
-                : AppColors.surface.withValues(alpha: 0.6),
+                : Theme.of(context).colorScheme.surfaceContainerHighest.withValues(alpha: 0.6),
             borderRadius: BorderRadius.circular(20),
             border: Border.all(
               color: widget.isSelected
                   ? AppColors.primary.withValues(alpha: 0.35)
-                  : Colors.white.withValues(alpha: 0.08),
+                  : Theme.of(context).dividerColor.withValues(alpha: 0.08),
             ),
             boxShadow: widget.isSelected
                 ? [
@@ -442,7 +442,7 @@ class _SearchTagChipState extends State<_SearchTagChip>
               fontWeight: widget.isSelected ? FontWeight.w700 : FontWeight.w500,
               color: widget.isSelected
                   ? AppColors.primary
-                  : AppColors.textSecondary,
+                  : Theme.of(context).colorScheme.onSurfaceVariant,
             ),
           ),
         ),

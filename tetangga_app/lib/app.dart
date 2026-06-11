@@ -18,6 +18,7 @@ import 'package:tetangga_app/core/tenant/tenant_config.dart';
 import 'package:tetangga_app/shell/auth/login_page.dart';
 import 'package:tetangga_app/shell/navigation/app_router.dart';
 import 'package:tetangga_app/shell/theme/app_theme.dart';
+import 'package:tetangga_app/shell/theme/theme_cubit.dart';
 
 /// Production entry point for the Tetangga App.
 ///
@@ -175,47 +176,58 @@ class _TetanggaProductionAppState extends State<TetanggaProductionApp> {
 
   @override
   Widget build(BuildContext context) {
-    return BlocProvider.value(
-      value: _authBloc,
+    return MultiBlocProvider(
+      providers: [
+        BlocProvider.value(value: _authBloc),
+        BlocProvider(create: (_) => ThemeCubit()),
+      ],
       child: _buildForPhase(),
     );
   }
 
   Widget _buildForPhase() {
-    switch (_phase) {
-      case _AppPhase.loading:
-        return const _SplashApp();
+    return BlocBuilder<ThemeCubit, ThemeMode>(
+      builder: (context, themeMode) {
+        switch (_phase) {
+          case _AppPhase.loading:
+            return _SplashApp(themeMode: themeMode);
 
-      case _AppPhase.unauthenticated:
-        return MaterialApp(
-          title: 'Tetangga',
-          debugShowCheckedModeBanner: false,
-          theme: AppTheme.buildDark(),
-          home: BlocProvider.value(
-            value: _authBloc,
-            child: BlocListener<AuthBloc, AuthState>(
-              listener: (context, state) {
-                if (state is AuthAuthenticated) {
-                  _initializeWithSession(state.session);
-                  setState(() => _phase = _AppPhase.loading);
-                } else if (state is AuthPending) {
-                  _initializeWithSession(state.session);
-                  setState(() => _phase = _AppPhase.loading);
-                }
-              },
-              child: const LoginPage(),
-            ),
-          ),
-        );
+          case _AppPhase.unauthenticated:
+            return MaterialApp(
+              title: 'Tetangga',
+              debugShowCheckedModeBanner: false,
+              themeMode: themeMode,
+              theme: AppTheme.buildLight(),
+              darkTheme: AppTheme.buildDark(),
+              home: BlocProvider.value(
+                value: _authBloc,
+                child: BlocListener<AuthBloc, AuthState>(
+                  listener: (context, state) {
+                    if (state is AuthAuthenticated) {
+                      _initializeWithSession(state.session);
+                      setState(() => _phase = _AppPhase.loading);
+                    } else if (state is AuthPending) {
+                      _initializeWithSession(state.session);
+                      setState(() => _phase = _AppPhase.loading);
+                    }
+                  },
+                  child: const LoginPage(),
+                ),
+              ),
+            );
 
-      case _AppPhase.ready:
-        return MaterialApp.router(
-          title: _tenantConfig?.name ?? 'Tetangga',
-          debugShowCheckedModeBanner: false,
-          theme: AppTheme.buildDark(branding: _tenantConfig?.branding),
-          routerConfig: _router!,
-        );
-    }
+          case _AppPhase.ready:
+            return MaterialApp.router(
+              title: _tenantConfig?.name ?? 'Tetangga',
+              debugShowCheckedModeBanner: false,
+              themeMode: themeMode,
+              theme: AppTheme.buildLight(branding: _tenantConfig?.branding),
+              darkTheme: AppTheme.buildDark(branding: _tenantConfig?.branding),
+              routerConfig: _router!,
+            );
+        }
+      },
+    );
   }
 }
 
@@ -223,13 +235,17 @@ enum _AppPhase { loading, unauthenticated, ready }
 
 /// Splash screen shown during app initialization.
 class _SplashApp extends StatelessWidget {
-  const _SplashApp();
+  final ThemeMode themeMode;
+
+  const _SplashApp({required this.themeMode});
 
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
       debugShowCheckedModeBanner: false,
-      theme: AppTheme.buildDark(),
+      themeMode: themeMode,
+      theme: AppTheme.buildLight(),
+      darkTheme: AppTheme.buildDark(),
       home: Scaffold(
         body: Center(
           child: Column(

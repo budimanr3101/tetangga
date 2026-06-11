@@ -12,7 +12,7 @@ import 'package:tetangga_app/shell/theme/app_theme.dart';
 class CreatePostPage extends StatefulWidget {
   final List<String> availableTags;
 
-  const CreatePostPage({
+   CreatePostPage({
     super.key,
     this.availableTags = const [
       'info',
@@ -92,7 +92,7 @@ class _CreatePostPageState extends State<CreatePostPage> {
           await client.storage.from('post-images').uploadBinary(
                 path,
                 bytes,
-                fileOptions: const FileOptions(upsert: true),
+                fileOptions:  FileOptions(upsert: true),
               );
           imageUrls
               .add(client.storage.from('post-images').getPublicUrl(path));
@@ -149,31 +149,31 @@ class _CreatePostPageState extends State<CreatePostPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppColors.background,
+      backgroundColor: Theme.of(context).colorScheme.surface,
       resizeToAvoidBottomInset: true,
       appBar: AppBar(
-        backgroundColor: AppColors.background,
+        backgroundColor: Theme.of(context).colorScheme.surface,
         elevation: 0,
         scrolledUnderElevation: 0,
         leading: IconButton(
           onPressed: () => Navigator.of(context).pop(),
-          icon: const Icon(Icons.close, color: AppColors.textPrimary),
+          icon:  Icon(Icons.close, color: Theme.of(context).colorScheme.onSurface),
         ),
         centerTitle: true,
-        title: const Text(
+        title:  Text(
           'Buat postingan',
           style: TextStyle(
             fontSize: 16,
             fontWeight: FontWeight.w700,
-            color: AppColors.textPrimary,
+            color: Theme.of(context).colorScheme.onSurface,
           ),
         ),
-        actions: const [SizedBox.shrink()],
+        actions:  [SizedBox.shrink()],
         bottom: PreferredSize(
-          preferredSize: const Size.fromHeight(1),
+          preferredSize:  Size.fromHeight(1),
           child: Container(
             height: 0.5,
-            color: AppColors.surfaceVariant.withValues(alpha: 0.3),
+            color: Theme.of(context).colorScheme.surfaceContainerHighest.withValues(alpha: 0.3),
           ),
         ),
       ),
@@ -184,23 +184,23 @@ class _CreatePostPageState extends State<CreatePostPage> {
           children: [
             // ─── Author header ───
             Padding(
-              padding: const EdgeInsets.fromLTRB(16, 14, 16, 0),
+              padding:  EdgeInsets.fromLTRB(16, 14, 16, 0),
               child: Row(
                 children: [
                   _buildAvatar(),
-                  const SizedBox(width: 12),
+                   SizedBox(width: 12),
                   Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
                         _displayName ?? 'Anda',
-                        style: const TextStyle(
+                        style:  TextStyle(
                           fontSize: 15,
                           fontWeight: FontWeight.w700,
-                          color: AppColors.textPrimary,
+                          color: Theme.of(context).colorScheme.onSurface,
                         ),
                       ),
-                      const SizedBox(height: 4),
+                       SizedBox(height: 4),
                       _PrivacyPill(),
                     ],
                   ),
@@ -210,11 +210,11 @@ class _CreatePostPageState extends State<CreatePostPage> {
 
             // ─── Big text field ───
             Padding(
-              padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
+              padding:  EdgeInsets.fromLTRB(16, 12, 16, 8),
               child: Container(
-                padding: const EdgeInsets.all(16),
+                padding:  EdgeInsets.all(16),
                 decoration: BoxDecoration(
-                  color: AppColors.surface.withValues(alpha: 0.3),
+                  color: Theme.of(context).colorScheme.surfaceContainerHighest.withValues(alpha: 0.3),
                   borderRadius: BorderRadius.circular(16),
                 ),
                 child: TextField(
@@ -223,9 +223,9 @@ class _CreatePostPageState extends State<CreatePostPage> {
                   maxLines: null,
                   minLines: 5,
                   textCapitalization: TextCapitalization.sentences,
-                  style: const TextStyle(
+                  style:  TextStyle(
                     fontSize: 16,
-                    color: AppColors.textPrimary,
+                    color: Theme.of(context).colorScheme.onSurface,
                     height: 1.5,
                   ),
                   cursorColor: AppColors.primary,
@@ -233,7 +233,7 @@ class _CreatePostPageState extends State<CreatePostPage> {
                     hintText: 'Apa yang sedang Anda pikirkan?',
                     hintStyle: TextStyle(
                       fontSize: 16,
-                      color: AppColors.textTertiary.withValues(alpha: 0.6),
+                      color: Theme.of(context).hintColor.withValues(alpha: 0.6),
                       height: 1.5,
                     ),
                     border: InputBorder.none,
@@ -246,34 +246,34 @@ class _CreatePostPageState extends State<CreatePostPage> {
 
             // ─── Inline media previews ───
             _buildMediaRow(),
-            const SizedBox(height: 8),
+             SizedBox(height: 8),
 
             // ─── Action rows (FB style) ───
             _ActionTile(
               icon: Icons.image,
               label: 'Foto/Video',
-              color: const Color(0xFF45BD62), // Facebook green
+              color:  Color(0xFF45BD62), // Facebook green
               onTap: _pickImages,
               trailing: _selectedImages.isNotEmpty
                   ? Text('${_selectedImages.length}/3',
                       style: TextStyle(
                         fontSize: 13,
-                        color: AppColors.textTertiary.withValues(alpha: 0.8),
+                        color: Theme.of(context).hintColor.withValues(alpha: 0.8),
                       ))
                   : null,
             ),
             Divider(
               height: 1,
               indent: 56,
-              color: AppColors.surfaceVariant.withValues(alpha: 0.25),
+              color: Theme.of(context).colorScheme.surfaceContainerHighest.withValues(alpha: 0.25),
             ),
             _ActionTile(
               icon: Icons.label,
               label: 'Kategori',
-              color: const Color(0xFFF5A623), // orange
+              color:  Color(0xFFF5A623), // orange
               onTap: () {},
               trailing: Container(
-                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
+                padding:  EdgeInsets.symmetric(horizontal: 10, vertical: 3),
                 decoration: BoxDecoration(
                   color: AppColors.primary.withValues(alpha: 0.12),
                   borderRadius: BorderRadius.circular(20),
@@ -283,7 +283,7 @@ class _CreatePostPageState extends State<CreatePostPage> {
                 ),
                 child: Text(
                   _selectedTag,
-                  style: const TextStyle(
+                  style:  TextStyle(
                     fontSize: 12,
                     fontWeight: FontWeight.w700,
                     color: AppColors.primary,
@@ -294,12 +294,12 @@ class _CreatePostPageState extends State<CreatePostPage> {
             Divider(
               height: 1,
               indent: 56,
-              color: AppColors.surfaceVariant.withValues(alpha: 0.25),
+              color: Theme.of(context).colorScheme.surfaceContainerHighest.withValues(alpha: 0.25),
             ),
 
             // ─── Tag chips (inline, compact) ───
             Padding(
-              padding: const EdgeInsets.fromLTRB(16, 12, 16, 20),
+              padding:  EdgeInsets.fromLTRB(16, 12, 16, 20),
               child: Wrap(
                 spacing: 8,
                 runSpacing: 8,
@@ -308,17 +308,17 @@ class _CreatePostPageState extends State<CreatePostPage> {
                   return GestureDetector(
                     onTap: () => setState(() => _selectedTag = tag),
                     child: AnimatedContainer(
-                      duration: const Duration(milliseconds: 200),
-                      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
+                      duration:  Duration(milliseconds: 200),
+                      padding:  EdgeInsets.symmetric(horizontal: 14, vertical: 7),
                       decoration: BoxDecoration(
                         color: isSelected
                             ? AppColors.primary.withValues(alpha: 0.12)
-                            : AppColors.surface.withValues(alpha: 0.5),
+                            : Theme.of(context).colorScheme.surfaceContainerHighest.withValues(alpha: 0.5),
                         borderRadius: BorderRadius.circular(20),
                         border: Border.all(
                           color: isSelected
                               ? AppColors.primary.withValues(alpha: 0.4)
-                              : Colors.white.withValues(alpha: 0.08),
+                              : Theme.of(context).dividerColor.withValues(alpha: 0.08),
                         ),
                       ),
                       child: Text(
@@ -326,7 +326,7 @@ class _CreatePostPageState extends State<CreatePostPage> {
                         style: TextStyle(
                           fontSize: 13,
                           fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
-                          color: isSelected ? AppColors.primary : AppColors.textSecondary,
+                          color: isSelected ? AppColors.primary : Theme.of(context).colorScheme.onSurfaceVariant,
                         ),
                       ),
                     ),
@@ -348,7 +348,7 @@ class _CreatePostPageState extends State<CreatePostPage> {
       height: 42,
       decoration: BoxDecoration(
         shape: BoxShape.circle,
-        color: AppColors.surfaceVariant,
+        color: Theme.of(context).colorScheme.surfaceContainerHighest,
         border: Border.all(
           color: AppColors.primary.withValues(alpha: 0.3),
           width: 2,
@@ -359,22 +359,22 @@ class _CreatePostPageState extends State<CreatePostPage> {
             : null,
       ),
       child: _avatarUrl == null || _avatarUrl!.isEmpty
-          ? const Icon(Icons.person,
-              size: 22, color: AppColors.textTertiary)
+          ?  Icon(Icons.person,
+              size: 22, color: Theme.of(context).hintColor)
           : null,
     );
   }
 
   Widget _buildMediaRow() {
-    if (_selectedImages.isEmpty) return const SizedBox.shrink();
+    if (_selectedImages.isEmpty) return  SizedBox.shrink();
 
     return SizedBox(
       height: 116,
       child: ListView.separated(
         scrollDirection: Axis.horizontal,
-        padding: const EdgeInsets.symmetric(horizontal: 16),
+        padding:  EdgeInsets.symmetric(horizontal: 16),
         itemCount: _selectedImages.length + (_selectedImages.length < 3 ? 1 : 0),
-        separatorBuilder: (_, __) => const SizedBox(width: 10),
+        separatorBuilder: (_, __) =>  SizedBox(width: 10),
         itemBuilder: (_, i) {
           if (i == _selectedImages.length) {
             return _AddPhotoThumb(onTap: _pickImages);
@@ -391,17 +391,17 @@ class _CreatePostPageState extends State<CreatePostPage> {
   Widget _buildSubmitBar() {
     return Container(
       decoration: BoxDecoration(
-        color: AppColors.background,
+        color: Theme.of(context).colorScheme.surface,
         border: Border(
           top: BorderSide(
-            color: AppColors.surfaceVariant.withValues(alpha: 0.3),
+            color: Theme.of(context).colorScheme.surfaceContainerHighest.withValues(alpha: 0.3),
           ),
         ),
       ),
       child: SafeArea(
         top: false,
         child: Padding(
-          padding: const EdgeInsets.fromLTRB(16, 10, 16, 16),
+          padding:  EdgeInsets.fromLTRB(16, 10, 16, 16),
           child: SizedBox(
             width: double.infinity,
             height: 48,
@@ -417,7 +417,7 @@ class _CreatePostPageState extends State<CreatePostPage> {
                 elevation: 0,
               ),
               child: _isSubmitting
-                  ? const SizedBox(
+                  ?  SizedBox(
                       width: 20,
                       height: 20,
                       child: CircularProgressIndicator(
@@ -425,7 +425,7 @@ class _CreatePostPageState extends State<CreatePostPage> {
                         color: Colors.white,
                       ),
                     )
-                  : const Text(
+                  :  Text(
                       'Kirim Postingan',
                       style: TextStyle(
                         fontSize: 15,
@@ -445,26 +445,26 @@ class _PrivacyPill extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+      padding:  EdgeInsets.symmetric(horizontal: 8, vertical: 3),
       decoration: BoxDecoration(
-        color: AppColors.surface.withValues(alpha: 0.6),
+        color: Theme.of(context).colorScheme.surfaceContainerHighest.withValues(alpha: 0.6),
         borderRadius: BorderRadius.circular(6),
         border: Border.all(
-          color: Colors.white.withValues(alpha: 0.1),
+          color: Theme.of(context).dividerColor.withValues(alpha: 0.1),
         ),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
           Icon(Icons.public,
-              size: 12, color: AppColors.textTertiary.withValues(alpha: 0.8)),
-          const SizedBox(width: 4),
+              size: 12, color: Theme.of(context).hintColor.withValues(alpha: 0.8)),
+           SizedBox(width: 4),
           Text(
             'Publik',
             style: TextStyle(
               fontSize: 12,
               fontWeight: FontWeight.w600,
-              color: AppColors.textTertiary.withValues(alpha: 0.9),
+              color: Theme.of(context).hintColor.withValues(alpha: 0.9),
             ),
           ),
         ],
@@ -480,7 +480,7 @@ class _ActionTile extends StatelessWidget {
   final VoidCallback onTap;
   final Widget? trailing;
 
-  const _ActionTile({
+   _ActionTile({
     required this.icon,
     required this.label,
     required this.color,
@@ -494,21 +494,21 @@ class _ActionTile extends StatelessWidget {
       color: Colors.transparent,
       child: InkWell(
         onTap: onTap,
-        splashColor: AppColors.surface.withValues(alpha: 0.5),
-        highlightColor: AppColors.surface.withValues(alpha: 0.3),
+        splashColor: Theme.of(context).colorScheme.surfaceContainerHighest.withValues(alpha: 0.5),
+        highlightColor: Theme.of(context).colorScheme.surfaceContainerHighest.withValues(alpha: 0.3),
         child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+          padding:  EdgeInsets.symmetric(horizontal: 16, vertical: 12),
           child: Row(
             children: [
               Icon(icon, size: 24, color: color),
-              const SizedBox(width: 14),
+               SizedBox(width: 14),
               Expanded(
                 child: Text(
                   label,
-                  style: const TextStyle(
+                  style:  TextStyle(
                     fontSize: 14,
                     fontWeight: FontWeight.w600,
-                    color: AppColors.textPrimary,
+                    color: Theme.of(context).colorScheme.onSurface,
                   ),
                 ),
               ),
@@ -517,7 +517,7 @@ class _ActionTile extends StatelessWidget {
                 Icon(
                   Icons.chevron_right,
                   size: 20,
-                  color: AppColors.textTertiary.withValues(alpha: 0.6),
+                  color: Theme.of(context).hintColor.withValues(alpha: 0.6),
                 ),
             ],
           ),
@@ -531,7 +531,7 @@ class _PhotoThumb extends StatelessWidget {
   final XFile image;
   final VoidCallback onRemove;
 
-  const _PhotoThumb({required this.image, required this.onRemove});
+   _PhotoThumb({required this.image, required this.onRemove});
 
   @override
   Widget build(BuildContext context) {
@@ -553,7 +553,7 @@ class _PhotoThumb extends StatelessWidget {
               return Container(
                 width: 116,
                 height: 116,
-                color: AppColors.surfaceVariant,
+                color: Theme.of(context).colorScheme.surfaceContainerHighest,
               );
             },
           ),
@@ -570,7 +570,7 @@ class _PhotoThumb extends StatelessWidget {
                 color: Colors.black.withValues(alpha: 0.65),
                 shape: BoxShape.circle,
               ),
-              child: const Icon(
+              child:  Icon(
                 Icons.close,
                 size: 14,
                 color: Colors.white,
@@ -586,7 +586,7 @@ class _PhotoThumb extends StatelessWidget {
 class _AddPhotoThumb extends StatelessWidget {
   final VoidCallback onTap;
 
-  const _AddPhotoThumb({required this.onTap});
+   _AddPhotoThumb({required this.onTap});
 
   @override
   Widget build(BuildContext context) {
@@ -596,10 +596,10 @@ class _AddPhotoThumb extends StatelessWidget {
         width: 116,
         height: 116,
         decoration: BoxDecoration(
-          color: AppColors.surface.withValues(alpha: 0.4),
+          color: Theme.of(context).colorScheme.surfaceContainerHighest.withValues(alpha: 0.4),
           borderRadius: BorderRadius.circular(14),
           border: Border.all(
-            color: AppColors.surfaceVariant.withValues(alpha: 0.6),
+            color: Theme.of(context).colorScheme.surfaceContainerHighest.withValues(alpha: 0.6),
             width: 1.5,
           ),
         ),
@@ -609,15 +609,15 @@ class _AddPhotoThumb extends StatelessWidget {
             Icon(
               Icons.add_photo_alternate_outlined,
               size: 28,
-              color: AppColors.textTertiary.withValues(alpha: 0.7),
+              color: Theme.of(context).hintColor.withValues(alpha: 0.7),
             ),
-            const SizedBox(height: 4),
+             SizedBox(height: 4),
             Text(
               'Tambah',
               style: TextStyle(
                 fontSize: 11,
                 fontWeight: FontWeight.w500,
-                color: AppColors.textTertiary.withValues(alpha: 0.7),
+                color: Theme.of(context).hintColor.withValues(alpha: 0.7),
               ),
             ),
           ],

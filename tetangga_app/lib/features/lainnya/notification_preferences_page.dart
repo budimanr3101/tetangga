@@ -8,7 +8,7 @@ import 'package:tetangga_app/shell/theme/app_theme.dart';
 /// Users can toggle push notifications on/off for each active module.
 /// Emergency notifications always bypass preferences.
 class NotificationPreferencesPage extends StatefulWidget {
-  const NotificationPreferencesPage({super.key});
+   NotificationPreferencesPage({super.key});
 
   @override
   State<NotificationPreferencesPage> createState() =>
@@ -21,7 +21,7 @@ class _NotificationPreferencesPageState
   bool _loading = true;
 
   // Module definitions with display info
-  static const _modules = [
+  static final _modules = [
     _ModuleInfo('papan_warga', 'Papan Warga', 'Komentar baru di postingan', Icons.forum_outlined, AppColors.info),
     _ModuleInfo('pengumuman', 'Pengumuman', 'Pengumuman baru dari admin', Icons.campaign_outlined, AppColors.warning),
     _ModuleInfo('iuran', 'Iuran', 'Pengingat pembayaran iuran', Icons.payments_outlined, AppColors.success),
@@ -109,41 +109,41 @@ class _NotificationPreferencesPageState
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppColors.background,
+      backgroundColor: Theme.of(context).colorScheme.surface,
       appBar: AppBar(
         backgroundColor: Colors.transparent,
         elevation: 0,
         centerTitle: true,
-        title: const Text(
+        title:  Text(
           'Pengaturan Notifikasi',
           style: TextStyle(fontWeight: FontWeight.w700, fontSize: 17),
         ),
         leading: IconButton(
           icon: Container(
-            padding: const EdgeInsets.all(6),
+            padding:  EdgeInsets.all(6),
             decoration: BoxDecoration(
-              color: AppColors.surface,
+              color: Theme.of(context).colorScheme.surfaceContainerHighest,
               borderRadius: BorderRadius.circular(10),
-              border: Border.all(color: AppColors.border),
+              border: Border.all(color: Theme.of(context).dividerColor),
             ),
-            child: const Icon(Icons.arrow_back_ios_new, size: 16),
+            child:  Icon(Icons.arrow_back_ios_new, size: 16),
           ),
           onPressed: () => Navigator.of(context).pop(),
         ),
       ),
       body: _loading
-          ? const Center(
+          ?  Center(
               child: CircularProgressIndicator(
                 strokeWidth: 2,
                 color: AppColors.primary,
               ),
             )
           : ListView(
-              padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
+              padding:  EdgeInsets.symmetric(horizontal: 20, vertical: 8),
               children: [
                 // Info card
                 _stagger(0, Container(
-                  padding: const EdgeInsets.all(16),
+                  padding:  EdgeInsets.all(16),
                   decoration: BoxDecoration(
                     gradient: LinearGradient(
                       colors: [
@@ -166,15 +166,15 @@ class _NotificationPreferencesPageState
                           color: AppColors.info.withValues(alpha: 0.12),
                           borderRadius: BorderRadius.circular(10),
                         ),
-                        child: const Icon(Icons.info_outline, size: 20, color: AppColors.info),
+                        child:  Icon(Icons.info_outline, size: 20, color: AppColors.info),
                       ),
-                      const SizedBox(width: 12),
-                      const Expanded(
+                       SizedBox(width: 12),
+                       Expanded(
                         child: Text(
                           'Notifikasi darurat akan selalu dikirim terlepas dari pengaturan ini.',
                           style: TextStyle(
                             fontSize: 13,
-                            color: AppColors.textSecondary,
+                            color: Theme.of(context).colorScheme.onSurfaceVariant,
                             height: 1.4,
                           ),
                         ),
@@ -182,7 +182,7 @@ class _NotificationPreferencesPageState
                     ],
                   ),
                 )),
-                const SizedBox(height: 24),
+                 SizedBox(height: 24),
                 // Section label
                 _stagger(1, Row(
                   children: [
@@ -194,25 +194,25 @@ class _NotificationPreferencesPageState
                         borderRadius: BorderRadius.circular(2),
                       ),
                     ),
-                    const SizedBox(width: 8),
-                    const Text(
+                     SizedBox(width: 8),
+                     Text(
                       'Modul Notifikasi',
                       style: TextStyle(
                         fontSize: 13,
                         fontWeight: FontWeight.w700,
-                        color: AppColors.textSecondary,
+                        color: Theme.of(context).colorScheme.onSurfaceVariant,
                         letterSpacing: 0.3,
                       ),
                     ),
                   ],
                 )),
-                const SizedBox(height: 8),
+                 SizedBox(height: 8),
                 // Module toggles
                 _stagger(2, Container(
                   decoration: BoxDecoration(
-                    color: AppColors.surface,
+                    color: Theme.of(context).colorScheme.surfaceContainerHighest,
                     borderRadius: BorderRadius.circular(20),
-                    border: Border.all(color: AppColors.border),
+                    border: Border.all(color: Theme.of(context).dividerColor),
                   ),
                   child: Column(
                     children: _modules.asMap().entries.map((entry) {
@@ -225,12 +225,12 @@ class _NotificationPreferencesPageState
                         decoration: BoxDecoration(
                           border: isLast
                               ? null
-                              : const Border(
-                                  bottom: BorderSide(color: AppColors.divider),
+                              :  Border(
+                                  bottom: BorderSide(color: Theme.of(context).dividerColor),
                                 ),
                         ),
                         child: ListTile(
-                          contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+                          contentPadding:  EdgeInsets.symmetric(horizontal: 16, vertical: 6),
                           leading: Container(
                             width: 40,
                             height: 40,
@@ -243,7 +243,7 @@ class _NotificationPreferencesPageState
                             child: Icon(
                               mod.icon,
                               size: 20,
-                              color: enabled ? mod.iconColor : AppColors.textTertiary,
+                              color: enabled ? mod.iconColor : Theme.of(context).hintColor,
                             ),
                           ),
                           title: Text(
@@ -251,14 +251,14 @@ class _NotificationPreferencesPageState
                             style: TextStyle(
                               fontSize: 15,
                               fontWeight: FontWeight.w700,
-                              color: enabled ? AppColors.textPrimary : AppColors.textTertiary,
+                              color: enabled ? Theme.of(context).colorScheme.onSurface : Theme.of(context).hintColor,
                             ),
                           ),
                           subtitle: Text(
                             mod.description,
-                            style: const TextStyle(
+                            style:  TextStyle(
                               fontSize: 12,
-                              color: AppColors.textSecondary,
+                              color: Theme.of(context).colorScheme.onSurfaceVariant,
                             ),
                           ),
                           trailing: SizedBox(
@@ -275,7 +275,7 @@ class _NotificationPreferencesPageState
                                   if (states.contains(WidgetState.selected)) {
                                     return Colors.white;
                                   }
-                                  return AppColors.textTertiary;
+                                  return Theme.of(context).hintColor;
                                 }),
                               ),
                             ),
@@ -285,7 +285,7 @@ class _NotificationPreferencesPageState
                     }).toList(),
                   ),
                 )),
-                const SizedBox(height: 32),
+                 SizedBox(height: 32),
               ],
             ),
     );
@@ -299,5 +299,5 @@ class _ModuleInfo {
   final IconData icon;
   final Color iconColor;
 
-  const _ModuleInfo(this.id, this.name, this.description, this.icon, this.iconColor);
+   _ModuleInfo(this.id, this.name, this.description, this.icon, this.iconColor);
 }

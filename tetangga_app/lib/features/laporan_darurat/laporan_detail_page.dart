@@ -18,7 +18,7 @@ class LaporanDetailPage extends StatefulWidget {
   final bool isAdmin;
   final void Function(Map<String, dynamic> report)? onRespond;
 
-  const LaporanDetailPage({
+   LaporanDetailPage({
     super.key,
     required this.report,
     this.isAdmin = false,
@@ -85,9 +85,9 @@ class _LaporanDetailPageState extends State<LaporanDetailPage> {
         : null;
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Detail Laporan')),
+      appBar: AppBar(title:  Text('Detail Laporan')),
       body: _isLoading
-          ? const Center(child: CircularProgressIndicator(strokeWidth: 2, color: AppColors.primary))
+          ?  Center(child: CircularProgressIndicator(strokeWidth: 2, color: AppColors.primary))
           : Column(
               children: [
                 Expanded(
@@ -95,8 +95,8 @@ class _LaporanDetailPageState extends State<LaporanDetailPage> {
                     onRefresh: _refreshReport,
                     color: AppColors.primary,
                     child: SingleChildScrollView(
-                      physics: const AlwaysScrollableScrollPhysics(),
-                      padding: const EdgeInsets.all(16),
+                      physics:  AlwaysScrollableScrollPhysics(),
+                      padding:  EdgeInsets.all(16),
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
@@ -104,14 +104,14 @@ class _LaporanDetailPageState extends State<LaporanDetailPage> {
                           if (status == 'selesai')
                             Container(
                               width: double.infinity,
-                              padding: const EdgeInsets.all(12),
-                              margin: const EdgeInsets.only(bottom: 16),
+                              padding:  EdgeInsets.all(12),
+                              margin:  EdgeInsets.only(bottom: 16),
                               decoration: BoxDecoration(
                                 color: AppColors.success.withValues(alpha: 0.1),
                                 borderRadius: BorderRadius.circular(8),
                                 border: Border.all(color: AppColors.success.withValues(alpha: 0.3)),
                               ),
-                              child: const Row(
+                              child:  Row(
                                 children: [
                                   Icon(Icons.check_circle, size: 18, color: AppColors.success),
                                   SizedBox(width: 8),
@@ -122,9 +122,9 @@ class _LaporanDetailPageState extends State<LaporanDetailPage> {
                             ),
                           // Report header card
                           Container(
-                            padding: const EdgeInsets.all(16),
+                            padding:  EdgeInsets.all(16),
                             decoration: BoxDecoration(
-                              color: AppColors.surface,
+                              color: Theme.of(context).colorScheme.surfaceContainerHighest,
                               borderRadius: BorderRadius.circular(12),
                               border: Border.all(color: AppColors.error.withValues(alpha: 0.3)),
                             ),
@@ -134,29 +134,29 @@ class _LaporanDetailPageState extends State<LaporanDetailPage> {
                                 Row(
                                   children: [
                                     Icon(_categoryIcon(category), size: 22, color: AppColors.error),
-                                    const SizedBox(width: 8),
+                                     SizedBox(width: 8),
                                     Text(category.toUpperCase(),
-                                        style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: AppColors.error, letterSpacing: 0.5)),
+                                        style:  TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: AppColors.error, letterSpacing: 0.5)),
                                   ],
                                 ),
-                                const SizedBox(height: 10),
-                                Text(description, style: const TextStyle(fontSize: 15, color: AppColors.textPrimary, height: 1.5)),
+                                 SizedBox(height: 10),
+                                Text(description, style:  TextStyle(fontSize: 15, color: Theme.of(context).colorScheme.onSurface, height: 1.5)),
                                 if (location.isNotEmpty) ...[
-                                  const SizedBox(height: 8),
+                                   SizedBox(height: 8),
                                   Row(children: [
-                                    const Icon(Icons.location_on_outlined, size: 14, color: AppColors.textTertiary),
-                                    const SizedBox(width: 4),
-                                    Text(location, style: const TextStyle(fontSize: 13, color: AppColors.textSecondary)),
+                                     Icon(Icons.location_on_outlined, size: 14, color: Theme.of(context).hintColor),
+                                     SizedBox(width: 4),
+                                    Text(location, style:  TextStyle(fontSize: 13, color: Theme.of(context).colorScheme.onSurfaceVariant)),
                                   ]),
                                 ],
                                 if (images.isNotEmpty) ...[
-                                  const SizedBox(height: 12),
+                                   SizedBox(height: 12),
                                   SizedBox(
                                     height: 100,
                                     child: ListView.separated(
                                       scrollDirection: Axis.horizontal,
                                       itemCount: images.length,
-                                      separatorBuilder: (_, __) => const SizedBox(width: 8),
+                                      separatorBuilder: (_, __) =>  SizedBox(width: 8),
                                       itemBuilder: (_, i) => GestureDetector(
                                         onTap: () => openImageViewer(
                                           context,
@@ -169,22 +169,22 @@ class _LaporanDetailPageState extends State<LaporanDetailPage> {
                                           child: Hero(
                                             tag: 'laporan-${_report['id']}-$i',
                                             child: Image.network(images[i], width: 100, height: 100, fit: BoxFit.cover,
-                                                errorBuilder: (_, __, ___) => Container(width: 100, height: 100, color: AppColors.surfaceVariant)),
+                                                errorBuilder: (_, __, ___) => Container(width: 100, height: 100, color: Theme.of(context).colorScheme.surfaceContainerHighest)),
                                           ),
                                         ),
                                       ),
                                     ),
                                   ),
                                 ],
-                                const SizedBox(height: 10),
-                                Text('Dilaporkan oleh $reporterName', style: const TextStyle(fontSize: 12, color: AppColors.textTertiary)),
+                                 SizedBox(height: 10),
+                                Text('Dilaporkan oleh $reporterName', style:  TextStyle(fontSize: 12, color: Theme.of(context).hintColor)),
                               ],
                             ),
                           ),
-                          const SizedBox(height: 24),
+                           SizedBox(height: 24),
                           // Timeline
-                          const Text('Timeline', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: AppColors.textPrimary)),
-                          const SizedBox(height: 16),
+                           Text('Timeline', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: Theme.of(context).colorScheme.onSurface)),
+                           SizedBox(height: 16),
                           _TimelineStep(
                             isFirst: true,
                             isLast: status == 'dilaporkan',
@@ -210,7 +210,7 @@ class _LaporanDetailPageState extends State<LaporanDetailPage> {
                               isFirst: false,
                               isLast: true,
                               isActive: false,
-                              color: AppColors.textTertiary,
+                              color: Theme.of(context).hintColor,
                               title: 'Menunggu Tanggapan',
                               subtitle: '',
                               description: 'Belum ada tindakan',
@@ -231,7 +231,7 @@ class _LaporanDetailPageState extends State<LaporanDetailPage> {
                               isFirst: false,
                               isLast: true,
                               isActive: false,
-                              color: AppColors.textTertiary,
+                              color: Theme.of(context).hintColor,
                               title: 'Menunggu Penyelesaian',
                               subtitle: '',
                               description: 'Proses masih berjalan',
@@ -244,7 +244,7 @@ class _LaporanDetailPageState extends State<LaporanDetailPage> {
                 // Response button (admin/security only, NOT reporter, and NOT already resolved)
                 if (_canRespond && status != 'selesai')
                   Padding(
-                    padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
+                    padding:  EdgeInsets.fromLTRB(16, 8, 16, 24),
                     child: SizedBox(
                       width: double.infinity,
                       height: 48,
@@ -256,13 +256,13 @@ class _LaporanDetailPageState extends State<LaporanDetailPage> {
                             // Handle response inline when no callback provided (e.g., from notifications)
                             await _showInlineResponseForm(context, status);
                           }
-                          await Future.delayed(const Duration(milliseconds: 500));
+                          await Future.delayed( Duration(milliseconds: 500));
                           await _refreshReport();
                         },
                         icon: Icon(status == 'dilaporkan' ? Icons.reply : Icons.check_circle_outline, size: 18),
                         label: Text(
                           status == 'dilaporkan' ? 'Tanggapi Laporan' : 'Selesaikan Laporan',
-                          style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600),
+                          style:  TextStyle(fontSize: 15, fontWeight: FontWeight.w600),
                         ),
                         style: FilledButton.styleFrom(
                           backgroundColor: status == 'dilaporkan' ? AppColors.primary : AppColors.success,
@@ -283,8 +283,8 @@ class _LaporanDetailPageState extends State<LaporanDetailPage> {
     final confirmed = await showModalBottomSheet<bool>(
       context: context,
       isScrollControlled: true,
-      backgroundColor: AppColors.surface,
-      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(16))),
+      backgroundColor: Theme.of(context).colorScheme.surfaceContainerHighest,
+      shape:  RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(16))),
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setSheetState) => Padding(
           padding: EdgeInsets.fromLTRB(16, 16, 16, MediaQuery.of(ctx).viewInsets.bottom + 16),
@@ -292,29 +292,29 @@ class _LaporanDetailPageState extends State<LaporanDetailPage> {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Center(child: Container(width: 36, height: 4, decoration: BoxDecoration(color: AppColors.border, borderRadius: BorderRadius.circular(2)))),
-              const SizedBox(height: 16),
+              Center(child: Container(width: 36, height: 4, decoration: BoxDecoration(color: Theme.of(context).dividerColor, borderRadius: BorderRadius.circular(2)))),
+               SizedBox(height: 16),
               Text(
                 newStatus == 'selesai' ? 'Selesaikan Laporan' : 'Tanggapi Laporan',
-                style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700, color: AppColors.textPrimary),
+                style:  TextStyle(fontSize: 18, fontWeight: FontWeight.w700, color: Theme.of(context).colorScheme.onSurface),
               ),
-              const SizedBox(height: 4),
+               SizedBox(height: 4),
               Text(
                 'Status akan diubah ke "${newStatus == 'selesai' ? 'Selesai' : 'Diproses'}"',
                 style: TextStyle(fontSize: 13, color: newStatus == 'selesai' ? AppColors.success : AppColors.secondary),
               ),
-              const SizedBox(height: 16),
+               SizedBox(height: 16),
               TextField(
                 controller: noteController,
                 maxLines: 3,
-                style: const TextStyle(color: AppColors.textPrimary),
+                style:  TextStyle(color: Theme.of(context).colorScheme.onSurface),
                 decoration: InputDecoration(
                   labelText: newStatus == 'selesai' ? 'Catatan Penyelesaian' : 'Catatan Tindakan',
                   hintText: 'Jelaskan tindakan yang diambil...',
                   alignLabelWithHint: true,
                 ),
               ),
-              const SizedBox(height: 12),
+               SizedBox(height: 12),
               // Optional photo attachment
               if (pickedImages.isNotEmpty) ...[
                 SizedBox(
@@ -322,7 +322,7 @@ class _LaporanDetailPageState extends State<LaporanDetailPage> {
                   child: ListView.separated(
                     scrollDirection: Axis.horizontal,
                     itemCount: pickedImages.length,
-                    separatorBuilder: (_, _) => const SizedBox(width: 8),
+                    separatorBuilder: (_, _) =>  SizedBox(width: 8),
                     itemBuilder: (_, i) => Stack(
                       children: [
                         ClipRRect(
@@ -331,21 +331,21 @@ class _LaporanDetailPageState extends State<LaporanDetailPage> {
                             future: pickedImages[i].readAsBytes(),
                             builder: (_, snap) => snap.hasData
                                 ? Image.memory(snap.data!, width: 64, height: 64, fit: BoxFit.cover)
-                                : Container(width: 64, height: 64, color: AppColors.surfaceVariant),
+                                : Container(width: 64, height: 64, color: Theme.of(context).colorScheme.surfaceContainerHighest),
                           ),
                         ),
                         Positioned(
                           top: 2, right: 2,
                           child: GestureDetector(
                             onTap: () => setSheetState(() => pickedImages.removeAt(i)),
-                            child: Container(width: 18, height: 18, decoration: const BoxDecoration(color: Colors.black54, shape: BoxShape.circle), child: const Icon(Icons.close, size: 11, color: Colors.white)),
+                            child: Container(width: 18, height: 18, decoration:  BoxDecoration(color: Colors.black54, shape: BoxShape.circle), child:  Icon(Icons.close, size: 11, color: Colors.white)),
                           ),
                         ),
                       ],
                     ),
                   ),
                 ),
-                const SizedBox(height: 12),
+                 SizedBox(height: 12),
               ],
               GestureDetector(
                 onTap: () async {
@@ -356,23 +356,23 @@ class _LaporanDetailPageState extends State<LaporanDetailPage> {
                   }
                 },
                 child: Container(
-                  padding: const EdgeInsets.symmetric(vertical: 10),
-                  decoration: BoxDecoration(border: Border.all(color: AppColors.border), borderRadius: BorderRadius.circular(8)),
+                  padding:  EdgeInsets.symmetric(vertical: 10),
+                  decoration: BoxDecoration(border: Border.all(color: Theme.of(context).dividerColor), borderRadius: BorderRadius.circular(8)),
                   child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-                    const Icon(Icons.camera_alt_outlined, size: 18, color: AppColors.primary),
-                    const SizedBox(width: 6),
+                     Icon(Icons.camera_alt_outlined, size: 18, color: AppColors.primary),
+                     SizedBox(width: 6),
                     Text(
                       pickedImages.isEmpty ? 'Lampirkan Foto (opsional)' : '${pickedImages.length}/3 foto',
-                      style: const TextStyle(fontSize: 13, color: AppColors.primary, fontWeight: FontWeight.w500),
+                      style:  TextStyle(fontSize: 13, color: AppColors.primary, fontWeight: FontWeight.w500),
                     ),
                   ]),
                 ),
               ),
-              const SizedBox(height: 16),
+               SizedBox(height: 16),
               FilledButton(
                 onPressed: () {
                   if (noteController.text.trim().isEmpty) {
-                    ScaffoldMessenger.of(ctx).showSnackBar(const SnackBar(content: Text('Tulis catatan'), behavior: SnackBarBehavior.floating));
+                    ScaffoldMessenger.of(ctx).showSnackBar( SnackBar(content: Text('Tulis catatan'), behavior: SnackBarBehavior.floating));
                     return;
                   }
                   Navigator.of(ctx).pop(true);
@@ -397,7 +397,7 @@ class _LaporanDetailPageState extends State<LaporanDetailPage> {
           final bytes = await img.readAsBytes();
           final ext = img.name.split('.').last;
           final path = 'reports/responses/$userId/${DateTime.now().millisecondsSinceEpoch}_${imageUrls.length}.$ext';
-          await client.storage.from('post-images').uploadBinary(path, bytes, fileOptions: const FileOptions(upsert: true));
+          await client.storage.from('post-images').uploadBinary(path, bytes, fileOptions:  FileOptions(upsert: true));
           imageUrls.add(client.storage.from('post-images').getPublicUrl(path));
         }
 
@@ -469,7 +469,7 @@ class _TimelineStep extends StatelessWidget {
   final String description;
   final List<String> images;
 
-  const _TimelineStep({
+   _TimelineStep({
     required this.isFirst,
     required this.isLast,
     required this.isActive,
@@ -492,41 +492,41 @@ class _TimelineStep extends StatelessWidget {
             child: Column(
               children: [
                 if (!isFirst)
-                  Container(width: 2, height: 8, color: isActive ? color : AppColors.border),
+                  Container(width: 2, height: 8, color: isActive ? color  : Theme.of(context).dividerColor),
                 Container(
                   width: 12,
                   height: 12,
                   decoration: BoxDecoration(
                     shape: BoxShape.circle,
-                    color: isActive ? color : AppColors.border,
+                    color: isActive ? color  : Theme.of(context).dividerColor,
                   ),
                 ),
                 if (!isLast)
-                  Expanded(child: Container(width: 2, color: AppColors.border)),
+                  Expanded(child: Container(width: 2, color: Theme.of(context).dividerColor)),
               ],
             ),
           ),
-          const SizedBox(width: 12),
+           SizedBox(width: 12),
           // Content
           Expanded(
             child: Padding(
-              padding: const EdgeInsets.only(bottom: 24),
+              padding:  EdgeInsets.only(bottom: 24),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(title, style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: isActive ? color : AppColors.textTertiary)),
+                  Text(title, style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: isActive ? color : Theme.of(context).hintColor)),
                   if (subtitle.isNotEmpty)
-                    Text(subtitle, style: const TextStyle(fontSize: 11, color: AppColors.textTertiary)),
-                  const SizedBox(height: 4),
-                  Text(description, style: TextStyle(fontSize: 13, color: isActive ? AppColors.textSecondary : AppColors.textTertiary)),
+                    Text(subtitle, style:  TextStyle(fontSize: 11, color: Theme.of(context).hintColor)),
+                   SizedBox(height: 4),
+                  Text(description, style: TextStyle(fontSize: 13, color: isActive ? Theme.of(context).colorScheme.onSurfaceVariant : Theme.of(context).hintColor)),
                   if (images.isNotEmpty) ...[
-                    const SizedBox(height: 8),
+                     SizedBox(height: 8),
                     SizedBox(
                       height: 60,
                       child: ListView.separated(
                         scrollDirection: Axis.horizontal,
                         itemCount: images.length,
-                        separatorBuilder: (_, __) => const SizedBox(width: 6),
+                        separatorBuilder: (_, __) =>  SizedBox(width: 6),
                         itemBuilder: (_, i) => GestureDetector(
                           onTap: () => openImageViewer(
                             context,
@@ -539,7 +539,7 @@ class _TimelineStep extends StatelessWidget {
                             child: Hero(
                               tag: 'timeline-${title.toLowerCase()}-$i',
                               child: Image.network(images[i], width: 60, height: 60, fit: BoxFit.cover,
-                                  errorBuilder: (_, __, ___) => Container(width: 60, height: 60, color: AppColors.surfaceVariant)),
+                                  errorBuilder: (_, __, ___) => Container(width: 60, height: 60, color: Theme.of(context).colorScheme.surfaceContainerHighest)),
                             ),
                           ),
                         ),

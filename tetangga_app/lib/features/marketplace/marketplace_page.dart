@@ -122,32 +122,32 @@ class _MarketplacePageState extends State<MarketplacePage> {
           elevation: 0,
           scrolledUnderElevation: 0,
           centerTitle: true,
-          title: const Text(
+          title:  Text(
             'Marketplace',
             style: TextStyle(
               fontSize: 16,
               fontWeight: FontWeight.w700,
-              color: AppColors.textPrimary,
+              color: Theme.of(context).colorScheme.onSurface,
             ),
           ),
-          leading: const SizedBox.shrink(),
+          leading:  SizedBox.shrink(),
           actions: [
             IconButton(
-              icon: const Icon(Icons.inventory_2_outlined,
-                  color: AppColors.textPrimary),
+              icon:  Icon(Icons.inventory_2_outlined,
+                  color: Theme.of(context).colorScheme.onSurface),
               tooltip: 'Dagangan Saya',
               onPressed: () {
                 Navigator.of(context).push(
-                  MaterialPageRoute(builder: (_) => const MyItemsPage()),
+                  MaterialPageRoute(builder: (_) =>  MyItemsPage()),
                 );
               },
             ),
           ],
           bottom: PreferredSize(
-            preferredSize: const Size.fromHeight(1),
+            preferredSize:  Size.fromHeight(1),
             child: Container(
               height: 0.5,
-              color: AppColors.surfaceVariant.withValues(alpha: 0.3),
+              color: Theme.of(context).colorScheme.surfaceContainerHighest.withValues(alpha: 0.3),
             ),
           ),
         ),
@@ -155,31 +155,31 @@ class _MarketplacePageState extends State<MarketplacePage> {
           children: [
             // Search
             Padding(
-              padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
+              padding:  EdgeInsets.fromLTRB(16, 8, 16, 12),
               child: Container(
                 height: 46,
                 decoration: BoxDecoration(
-                  color: AppColors.surface.withValues(alpha: 0.55),
+                  color: Theme.of(context).colorScheme.surfaceContainerHighest.withValues(alpha: 0.55),
                   borderRadius: BorderRadius.circular(16),
                   border: Border.all(
-                    color: Colors.white.withValues(alpha: 0.08),
+                    color: Theme.of(context).dividerColor.withValues(alpha: 0.08),
                   ),
                 ),
                 child: TextField(
                   controller: _searchController,
-                  style: const TextStyle(
-                      fontSize: 14, color: AppColors.textPrimary),
+                  style:  TextStyle(
+                      fontSize: 14, color: Theme.of(context).colorScheme.onSurface),
                   decoration: InputDecoration(
                     hintText: 'Cari barang...',
                     hintStyle: TextStyle(
                         fontSize: 14,
-                        color: AppColors.textTertiary.withValues(alpha: 0.7)),
-                    prefixIcon: const Icon(Icons.search,
-                        size: 20, color: AppColors.textTertiary),
+                        color: Theme.of(context).hintColor.withValues(alpha: 0.7)),
+                    prefixIcon:  Icon(Icons.search,
+                        size: 20, color: Theme.of(context).hintColor),
                     suffixIcon: _searchQuery.isNotEmpty
                         ? IconButton(
-                            icon: const Icon(Icons.close,
-                                size: 18, color: AppColors.textTertiary),
+                            icon:  Icon(Icons.close,
+                                size: 18, color: Theme.of(context).hintColor),
                             onPressed: () {
                               _searchController.clear();
                               setState(() => _searchQuery = '');
@@ -188,7 +188,7 @@ class _MarketplacePageState extends State<MarketplacePage> {
                         : null,
                     border: InputBorder.none,
                     contentPadding:
-                        const EdgeInsets.symmetric(vertical: 12),
+                         EdgeInsets.symmetric(vertical: 12),
                   ),
                   onChanged: (value) =>
                       setState(() => _searchQuery = value.trim()),
@@ -200,9 +200,9 @@ class _MarketplacePageState extends State<MarketplacePage> {
               height: 44,
               child: ListView.separated(
                 scrollDirection: Axis.horizontal,
-                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+                padding:  EdgeInsets.symmetric(horizontal: 16, vertical: 4),
                 itemCount: _categories.length + 1,
-                separatorBuilder: (_, __) => const SizedBox(width: 8),
+                separatorBuilder: (_, __) =>  SizedBox(width: 8),
                 itemBuilder: (_, i) {
                   if (i == 0) {
                     final isSelected = _filterCategory == null;
@@ -225,7 +225,7 @@ class _MarketplacePageState extends State<MarketplacePage> {
             // Items grid
             Expanded(
               child: _isLoading
-                  ? const Center(
+                  ?  Center(
                       child: CircularProgressIndicator(
                         strokeWidth: 2,
                         color: AppColors.primary,
@@ -236,12 +236,12 @@ class _MarketplacePageState extends State<MarketplacePage> {
                       : RefreshIndicator(
                           onRefresh: _loadItems,
                           color: AppColors.primary,
-                          backgroundColor: AppColors.surface,
+                          backgroundColor: Theme.of(context).colorScheme.surfaceContainerHighest,
                           child: GridView.builder(
                             controller: _scrollController,
-                            padding: const EdgeInsets.all(16),
+                            padding:  EdgeInsets.all(16),
                             gridDelegate:
-                                const SliverGridDelegateWithFixedCrossAxisCount(
+                                 SliverGridDelegateWithFixedCrossAxisCount(
                               crossAxisCount: 2,
                               mainAxisSpacing: 12,
                               crossAxisSpacing: 12,
@@ -251,7 +251,7 @@ class _MarketplacePageState extends State<MarketplacePage> {
                                 (_hasMore ? 1 : 0),
                             itemBuilder: (_, i) {
                               if (i >= filteredItems.length) {
-                                return const Center(
+                                return  Center(
                                   child: Padding(
                                     padding: EdgeInsets.all(16),
                                     child: CircularProgressIndicator(
@@ -274,14 +274,14 @@ class _MarketplacePageState extends State<MarketplacePage> {
         floatingActionButton: FloatingActionButton(
           onPressed: () async {
             final result = await Navigator.of(context).push<bool>(
-              MaterialPageRoute(builder: (_) => const _CreateItemPage()),
+              MaterialPageRoute(builder: (_) =>  _CreateItemPage()),
             );
             if (result == true) _loadItems();
           },
           backgroundColor: AppColors.primary,
-          shape: const CircleBorder(),
+          shape:  CircleBorder(),
           elevation: 6,
-          child: const Icon(Icons.add, color: Colors.white, size: 28),
+          child:  Icon(Icons.add, color: Colors.white, size: 28),
         ),
       ),
     );
@@ -308,9 +308,9 @@ class _MarketplacePageState extends State<MarketplacePage> {
         minChildSize: 0.5,
         expand: false,
         builder: (_, scrollController) => ClipRRect(
-          borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
+          borderRadius:  BorderRadius.vertical(top: Radius.circular(24)),
           child: Container(
-            color: AppColors.background,
+            color: Theme.of(context).colorScheme.surface,
             child: SingleChildScrollView(
               controller: scrollController,
               child: Column(
@@ -319,11 +319,11 @@ class _MarketplacePageState extends State<MarketplacePage> {
                   // Handle bar
                   Center(
                     child: Container(
-                      margin: const EdgeInsets.only(top: 12, bottom: 8),
+                      margin:  EdgeInsets.only(top: 12, bottom: 8),
                       width: 36,
                       height: 4,
                       decoration: BoxDecoration(
-                        color: AppColors.surfaceVariant,
+                        color: Theme.of(context).colorScheme.surfaceContainerHighest,
                         borderRadius: BorderRadius.circular(2),
                       ),
                     ),
@@ -338,77 +338,77 @@ class _MarketplacePageState extends State<MarketplacePage> {
                           images[0],
                           fit: BoxFit.cover,
                           errorBuilder: (_, __, ___) => Container(
-                            color: AppColors.surfaceVariant,
-                            child: const Center(
+                            color: Theme.of(context).colorScheme.surfaceContainerHighest,
+                            child:  Center(
                               child: Icon(Icons.image,
-                                  size: 48, color: AppColors.textTertiary),
+                                  size: 48, color: Theme.of(context).hintColor),
                             ),
                           ),
                         ),
                       ),
                     ),
-                  const SizedBox(height: 16),
+                   SizedBox(height: 16),
                   Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 20),
+                    padding:  EdgeInsets.symmetric(horizontal: 20),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
                           title,
-                          style: const TextStyle(
+                          style:  TextStyle(
                             fontSize: 20,
                             fontWeight: FontWeight.w800,
-                            color: AppColors.textPrimary,
+                            color: Theme.of(context).colorScheme.onSurface,
                             letterSpacing: -0.3,
                           ),
                         ),
-                        const SizedBox(height: 6),
+                         SizedBox(height: 6),
                         Text(
                           _formatPrice(price),
-                          style: const TextStyle(
+                          style:  TextStyle(
                             fontSize: 24,
                             fontWeight: FontWeight.w900,
                             color: AppColors.primary,
                           ),
                         ),
-                        const SizedBox(height: 10),
+                         SizedBox(height: 10),
                         Row(
                           children: [
                             Container(
-                              padding: const EdgeInsets.symmetric(
+                              padding:  EdgeInsets.symmetric(
                                   horizontal: 10, vertical: 4),
                               decoration: BoxDecoration(
-                                color: AppColors.surface,
+                                color: Theme.of(context).colorScheme.surfaceContainerHighest,
                                 borderRadius: BorderRadius.circular(8),
                                 border: Border.all(
                                   color:
-                                      Colors.white.withValues(alpha: 0.08),
+                                      Theme.of(context).dividerColor.withValues(alpha: 0.08),
                                 ),
                               ),
                               child: Text(
                                 _conditionLabel(condition),
-                                style: const TextStyle(
+                                style:  TextStyle(
                                   fontSize: 12,
                                   fontWeight: FontWeight.w600,
-                                  color: AppColors.textSecondary,
+                                  color: Theme.of(context).colorScheme.onSurfaceVariant,
                                 ),
                               ),
                             ),
                           ],
                         ),
                         if (description.isNotEmpty) ...[
-                          const SizedBox(height: 16),
+                           SizedBox(height: 16),
                           Text(
                             description,
                             style: TextStyle(
                               fontSize: 15,
-                              color: AppColors.textPrimary
+                              color: Theme.of(context).colorScheme.onSurface
                                   .withValues(alpha: 0.85),
                               height: 1.6,
                             ),
                           ),
                         ],
-                        const SizedBox(height: 16),
+                         SizedBox(height: 16),
                         Row(
                           children: [
                             Container(
@@ -416,35 +416,35 @@ class _MarketplacePageState extends State<MarketplacePage> {
                               height: 32,
                               decoration: BoxDecoration(
                                 shape: BoxShape.circle,
-                                color: AppColors.surfaceVariant,
+                                color: Theme.of(context).colorScheme.surfaceContainerHighest,
                                 border: Border.all(
                                   color: AppColors.primary
                                       .withValues(alpha: 0.25),
                                   width: 2,
                                 ),
                               ),
-                              child: const Icon(Icons.person,
+                              child:  Icon(Icons.person,
                                   size: 16,
-                                  color: AppColors.textTertiary),
+                                  color: Theme.of(context).hintColor),
                             ),
-                            const SizedBox(width: 10),
+                             SizedBox(width: 10),
                             Column(
                               crossAxisAlignment:
                                   CrossAxisAlignment.start,
                               children: [
                                 Text(
                                   sellerName,
-                                  style: const TextStyle(
+                                  style:  TextStyle(
                                     fontSize: 14,
                                     fontWeight: FontWeight.w700,
-                                    color: AppColors.textPrimary,
+                                    color: Theme.of(context).colorScheme.onSurface,
                                   ),
                                 ),
                                 Text(
                                   sellerUnit,
                                   style: TextStyle(
                                     fontSize: 12,
-                                    color: AppColors.textTertiary
+                                    color: Theme.of(context).hintColor
                                         .withValues(alpha: 0.8),
                                   ),
                                 ),
@@ -452,7 +452,7 @@ class _MarketplacePageState extends State<MarketplacePage> {
                             ),
                           ],
                         ),
-                        const SizedBox(height: 24),
+                         SizedBox(height: 24),
                         SizedBox(
                           width: double.infinity,
                           height: 52,
@@ -466,15 +466,15 @@ class _MarketplacePageState extends State<MarketplacePage> {
                                 );
                               } else {
                                 ScaffoldMessenger.of(context)
-                                    .showSnackBar(const SnackBar(
+                                    .showSnackBar( SnackBar(
                                   content: Text(
                                       'Penjual belum set nomor WA'),
                                   behavior: SnackBarBehavior.floating,
                                 ));
                               }
                             },
-                            icon: const Icon(Icons.chat, size: 20),
-                            label: const Text('Hubungi via WhatsApp'),
+                            icon:  Icon(Icons.chat, size: 20),
+                            label:  Text('Hubungi via WhatsApp'),
                             style: FilledButton.styleFrom(
                               backgroundColor: AppColors.primary,
                               shape: RoundedRectangleBorder(
@@ -484,7 +484,7 @@ class _MarketplacePageState extends State<MarketplacePage> {
                             ),
                           ),
                         ),
-                        const SizedBox(height: 32),
+                         SizedBox(height: 32),
                       ],
                     ),
                   ),
@@ -540,13 +540,13 @@ class _EmptyMarketplace extends StatelessWidget {
   Widget build(BuildContext context) {
     return Center(
       child: Container(
-        margin: const EdgeInsets.symmetric(horizontal: 32),
-        padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 32),
+        margin:  EdgeInsets.symmetric(horizontal: 32),
+        padding:  EdgeInsets.symmetric(horizontal: 24, vertical: 32),
         decoration: BoxDecoration(
-          color: AppColors.surface.withValues(alpha: 0.5),
+          color: Theme.of(context).colorScheme.surfaceContainerHighest.withValues(alpha: 0.5),
           borderRadius: BorderRadius.circular(24),
           border: Border.all(
-            color: Colors.white.withValues(alpha: 0.08),
+            color: Theme.of(context).dividerColor.withValues(alpha: 0.08),
           ),
         ),
         child: Column(
@@ -555,24 +555,24 @@ class _EmptyMarketplace extends StatelessWidget {
             Icon(
               Icons.storefront_outlined,
               size: 56,
-              color: AppColors.textTertiary.withValues(alpha: 0.4),
+              color: Theme.of(context).hintColor.withValues(alpha: 0.4),
             ),
-            const SizedBox(height: 16),
-            const Text(
+             SizedBox(height: 16),
+             Text(
               'Belum ada barang',
               style: TextStyle(
                 fontSize: 16,
                 fontWeight: FontWeight.w700,
-                color: AppColors.textPrimary,
+                color: Theme.of(context).colorScheme.onSurface,
               ),
             ),
-            const SizedBox(height: 6),
+             SizedBox(height: 6),
             Text(
               'Jadilah yang pertama berjualan!',
               textAlign: TextAlign.center,
               style: TextStyle(
                 fontSize: 14,
-                color: AppColors.textSecondary.withValues(alpha: 0.9),
+                color: Theme.of(context).colorScheme.onSurfaceVariant.withValues(alpha: 0.9),
               ),
             ),
           ],
@@ -588,7 +588,7 @@ class _CategoryChip extends StatelessWidget {
   final bool isSelected;
   final VoidCallback onTap;
 
-  const _CategoryChip({
+   _CategoryChip({
     required this.label,
     required this.isSelected,
     required this.onTap,
@@ -596,20 +596,28 @@ class _CategoryChip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final bgUnselected = isDark
+        ? Theme.of(context).colorScheme.surfaceContainerHighest.withValues(alpha: 0.5)
+        :  Color(0xFFE2E8F0).withValues(alpha: 0.5);
+    final borderUnselected = isDark
+        ? Theme.of(context).dividerColor.withValues(alpha: 0.08)
+        : Colors.black.withValues(alpha: 0.08);
+
     return GestureDetector(
       onTap: onTap,
       child: AnimatedContainer(
-        duration: const Duration(milliseconds: 200),
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
+        duration:  Duration(milliseconds: 200),
+        padding:  EdgeInsets.symmetric(horizontal: 14, vertical: 7),
         decoration: BoxDecoration(
           color: isSelected
               ? AppColors.primary.withValues(alpha: 0.12)
-              : AppColors.surface.withValues(alpha: 0.5),
+              : bgUnselected,
           borderRadius: BorderRadius.circular(20),
           border: Border.all(
             color: isSelected
                 ? AppColors.primary.withValues(alpha: 0.4)
-                : Colors.white.withValues(alpha: 0.08),
+                : borderUnselected,
           ),
         ),
         child: Text(
@@ -617,7 +625,7 @@ class _CategoryChip extends StatelessWidget {
           style: TextStyle(
             fontSize: 12,
             fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
-            color: isSelected ? AppColors.primary : AppColors.textSecondary,
+            color: isSelected ? AppColors.primary : Theme.of(context).colorScheme.onSurfaceVariant,
           ),
         ),
       ),
@@ -630,7 +638,7 @@ class _ItemCard extends StatelessWidget {
   final Map<String, dynamic> item;
   final VoidCallback onTap;
 
-  const _ItemCard({required this.item, required this.onTap});
+   _ItemCard({required this.item, required this.onTap});
 
   @override
   Widget build(BuildContext context) {
@@ -645,17 +653,17 @@ class _ItemCard extends StatelessWidget {
       onTap: onTap,
       child: Container(
         decoration: BoxDecoration(
-          color: AppColors.surface.withValues(alpha: 0.45),
+          color: Theme.of(context).colorScheme.surfaceContainerHighest.withValues(alpha: 0.45),
           borderRadius: BorderRadius.circular(16),
           border: Border.all(
-            color: Colors.white.withValues(alpha: 0.08),
+            color: Theme.of(context).dividerColor.withValues(alpha: 0.08),
           ),
           boxShadow: [
             BoxShadow(
               color: Colors.black.withValues(alpha: 0.18),
               blurRadius: 16,
               spreadRadius: -4,
-              offset: const Offset(0, 4),
+              offset:  Offset(0, 4),
             ),
           ],
         ),
@@ -670,23 +678,23 @@ class _ItemCard extends StatelessWidget {
                 fit: StackFit.expand,
                 children: [
                   Container(
-                    color: AppColors.surfaceVariant,
+                    color: Theme.of(context).colorScheme.surfaceContainerHighest,
                     child: images.isNotEmpty
                         ? Image.network(
                             images[0],
                             fit: BoxFit.cover,
-                            errorBuilder: (_, __, ___) => const Center(
+                            errorBuilder: (_, __, ___) =>  Center(
                               child: Icon(
                                 Icons.image_outlined,
-                                color: AppColors.textTertiary,
+                                color: Theme.of(context).hintColor,
                               ),
                             ),
                           )
-                        : const Center(
+                        :  Center(
                             child: Icon(
                               Icons.storefront_outlined,
                               size: 32,
-                              color: AppColors.textTertiary,
+                              color: Theme.of(context).hintColor,
                             ),
                           ),
                   ),
@@ -695,17 +703,17 @@ class _ItemCard extends StatelessWidget {
                       top: 8,
                       left: 8,
                       child: Container(
-                        padding: const EdgeInsets.symmetric(
+                        padding:  EdgeInsets.symmetric(
                             horizontal: 8, vertical: 3),
                         decoration: BoxDecoration(
                           color: status == 'dipesan'
                               ? AppColors.warning
-                              : AppColors.textTertiary,
+                              : Theme.of(context).hintColor,
                           borderRadius: BorderRadius.circular(10),
                         ),
                         child: Text(
                           status == 'dipesan' ? 'Dipesan' : 'Terjual',
-                          style: const TextStyle(
+                          style:  TextStyle(
                             fontSize: 10,
                             fontWeight: FontWeight.w800,
                             color: Colors.white,
@@ -720,35 +728,35 @@ class _ItemCard extends StatelessWidget {
             Expanded(
               flex: 2,
               child: Padding(
-                padding: const EdgeInsets.all(12),
+                padding:  EdgeInsets.all(12),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
                       title,
-                      style: const TextStyle(
+                      style:  TextStyle(
                         fontSize: 13,
                         fontWeight: FontWeight.w700,
-                        color: AppColors.textPrimary,
+                        color: Theme.of(context).colorScheme.onSurface,
                       ),
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
                     ),
-                    const SizedBox(height: 4),
+                     SizedBox(height: 4),
                     Text(
                       _formatPrice(price),
-                      style: const TextStyle(
+                      style:  TextStyle(
                         fontSize: 14,
                         fontWeight: FontWeight.w800,
                         color: AppColors.primary,
                       ),
                     ),
-                    const Spacer(),
+                     Spacer(),
                     Text(
                       sellerName,
                       style: TextStyle(
                         fontSize: 11,
-                        color: AppColors.textTertiary.withValues(alpha: 0.8),
+                        color: Theme.of(context).hintColor.withValues(alpha: 0.8),
                       ),
                     ),
                   ],
@@ -767,7 +775,7 @@ class _ItemCard extends StatelessWidget {
 // ═══════════════════════════════════════════════════════════════════════════
 
 class _CreateItemPage extends StatefulWidget {
-  const _CreateItemPage();
+   _CreateItemPage();
 
   @override
   State<_CreateItemPage> createState() => _CreateItemPageState();
@@ -838,7 +846,7 @@ class _CreateItemPageState extends State<_CreateItemPage> {
             'marketplace/$userId/${DateTime.now().millisecondsSinceEpoch}_${imageUrls.length}.$ext';
         await client.storage
             .from('post-images')
-            .uploadBinary(path, bytes, fileOptions: const FileOptions(upsert: true));
+            .uploadBinary(path, bytes, fileOptions:  FileOptions(upsert: true));
         imageUrls
             .add(client.storage.from('post-images').getPublicUrl(path));
       }
@@ -884,29 +892,29 @@ class _CreateItemPageState extends State<_CreateItemPage> {
     final primary = Theme.of(context).colorScheme.primary;
 
     return Scaffold(
-      backgroundColor: AppColors.background,
+      backgroundColor: Theme.of(context).colorScheme.surface,
       appBar: AppBar(
-        backgroundColor: AppColors.background,
+        backgroundColor: Theme.of(context).colorScheme.surface,
         elevation: 0,
         scrolledUnderElevation: 0,
         leading: IconButton(
           onPressed: () => Navigator.of(context).pop(),
-          icon: const Icon(Icons.close, color: AppColors.textPrimary),
+          icon:  Icon(Icons.close, color: Theme.of(context).colorScheme.onSurface),
         ),
         centerTitle: true,
-        title: const Text(
+        title:  Text(
           'Jual Barang',
           style: TextStyle(
             fontSize: 16,
             fontWeight: FontWeight.w700,
-            color: AppColors.textPrimary,
+            color: Theme.of(context).colorScheme.onSurface,
           ),
         ),
         bottom: PreferredSize(
-          preferredSize: const Size.fromHeight(1),
+          preferredSize:  Size.fromHeight(1),
           child: Container(
             height: 0.5,
-            color: AppColors.surfaceVariant.withValues(alpha: 0.3),
+            color: Theme.of(context).colorScheme.surfaceContainerHighest.withValues(alpha: 0.3),
           ),
         ),
       ),
@@ -914,56 +922,56 @@ class _CreateItemPageState extends State<_CreateItemPage> {
         children: [
           Expanded(
             child: SingleChildScrollView(
-              padding: const EdgeInsets.all(24),
+              padding:  EdgeInsets.all(24),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   _buildLabel('Nama Barang'),
-                  const SizedBox(height: 8),
+                   SizedBox(height: 8),
                   _buildInput(
                     controller: _titleController,
                     hint: 'Sofa L bekas ...',
                     primary: primary,
-                    prefixIcon: const Icon(Icons.inventory_2_outlined, size: 20, color: AppColors.textTertiary),
+                    prefixIcon:  Icon(Icons.inventory_2_outlined, size: 20, color: Theme.of(context).hintColor),
                   ),
-                  const SizedBox(height: 20),
+                   SizedBox(height: 20),
                   _buildLabel('Harga'),
-                  const SizedBox(height: 8),
+                   SizedBox(height: 8),
                   _buildInput(
                     controller: _priceController,
                     hint: 'Rp 1.500.000',
                     primary: primary,
-                    prefixIcon: const Icon(Icons.payments_outlined, size: 20, color: AppColors.textTertiary),
+                    prefixIcon:  Icon(Icons.payments_outlined, size: 20, color: Theme.of(context).hintColor),
                     keyboard: TextInputType.number,
                     inputFormatters: [
                       ThousandsSeparatorFormatter(),
                     ],
                   ),
-                  const SizedBox(height: 20),
+                   SizedBox(height: 20),
                   _buildLabel('Deskripsi (opsional)'),
-                  const SizedBox(height: 8),
+                   SizedBox(height: 8),
                   _buildInput(
                     controller: _descController,
                     hint:
                         'Ceritakan kondisi barang, ukuran, warna, dll.',
                     primary: primary,
-                    prefixIcon: const Icon(Icons.notes, size: 20, color: AppColors.textTertiary),
+                    prefixIcon:  Icon(Icons.notes, size: 20, color: Theme.of(context).hintColor),
                     maxLines: 4,
                   ),
-                  const SizedBox(height: 20),
+                   SizedBox(height: 20),
                   _buildLabel('Nomor WhatsApp'),
-                  const SizedBox(height: 8),
+                   SizedBox(height: 8),
                   _buildInput(
                     controller: _waController,
                     hint: '08123456789',
                     primary: primary,
-                    prefixIcon: const Icon(Icons.chat_outlined, size: 20, color: AppColors.textTertiary),
+                    prefixIcon:  Icon(Icons.chat_outlined, size: 20, color: Theme.of(context).hintColor),
                     keyboard: TextInputType.phone,
                   ),
-                  const SizedBox(height: 24),
+                   SizedBox(height: 24),
                   // Condition
                   _buildLabel('Kondisi'),
-                  const SizedBox(height: 10),
+                   SizedBox(height: 10),
                   Wrap(
                     spacing: 8,
                     runSpacing: 8,
@@ -983,10 +991,10 @@ class _CreateItemPageState extends State<_CreateItemPage> {
                       );
                     }).toList(),
                   ),
-                  const SizedBox(height: 24),
+                   SizedBox(height: 24),
                   // Category
                   _buildLabel('Kategori'),
-                  const SizedBox(height: 10),
+                   SizedBox(height: 10),
                   Wrap(
                     spacing: 8,
                     runSpacing: 8,
@@ -1007,10 +1015,10 @@ class _CreateItemPageState extends State<_CreateItemPage> {
                       );
                     }).toList(),
                   ),
-                  const SizedBox(height: 24),
+                   SizedBox(height: 24),
                   // Photos
                   _buildPhotoSection(),
-                  const SizedBox(height: 24),
+                   SizedBox(height: 24),
                 ],
               ),
             ),
@@ -1018,17 +1026,17 @@ class _CreateItemPageState extends State<_CreateItemPage> {
           // Submit button
           Container(
             decoration: BoxDecoration(
-              color: AppColors.background,
+              color: Theme.of(context).colorScheme.surface,
               border: Border(
                 top: BorderSide(
-                  color: AppColors.surfaceVariant.withValues(alpha: 0.3),
+                  color: Theme.of(context).colorScheme.surfaceContainerHighest.withValues(alpha: 0.3),
                 ),
               ),
             ),
             child: SafeArea(
               top: false,
               child: Padding(
-                padding: const EdgeInsets.fromLTRB(24, 10, 24, 16),
+                padding:  EdgeInsets.fromLTRB(24, 10, 24, 16),
                 child: SizedBox(
                   width: double.infinity,
                   height: 52,
@@ -1044,7 +1052,7 @@ class _CreateItemPageState extends State<_CreateItemPage> {
                       elevation: 0,
                     ),
                     child: _isSubmitting
-                        ? const SizedBox(
+                        ?  SizedBox(
                             width: 22,
                             height: 22,
                             child: CircularProgressIndicator(
@@ -1052,7 +1060,7 @@ class _CreateItemPageState extends State<_CreateItemPage> {
                               color: Colors.white,
                             ),
                           )
-                        : const Text(
+                        :  Text(
                             'Pasang Iklan',
                             style: TextStyle(
                               fontSize: 16,
@@ -1076,10 +1084,10 @@ class _CreateItemPageState extends State<_CreateItemPage> {
   Widget _buildLabel(String text) {
     return Text(
       text,
-      style: const TextStyle(
+      style:  TextStyle(
         fontSize: 13,
         fontWeight: FontWeight.w600,
-        color: AppColors.textSecondary,
+        color: Theme.of(context).colorScheme.onSurfaceVariant,
         letterSpacing: 0.2,
       ),
     );
@@ -1099,30 +1107,30 @@ class _CreateItemPageState extends State<_CreateItemPage> {
       keyboardType: keyboard,
       inputFormatters: inputFormatters,
       maxLines: maxLines,
-      style: const TextStyle(
+      style:  TextStyle(
         fontSize: 15,
-        color: AppColors.textPrimary,
+        color: Theme.of(context).colorScheme.onSurface,
         fontWeight: FontWeight.w500,
         letterSpacing: 0.2,
       ),
       decoration: InputDecoration(
         hintText: hint,
-        hintStyle: const TextStyle(
-          color: AppColors.textTertiary,
+        hintStyle:  TextStyle(
+          color: Theme.of(context).hintColor,
           fontSize: 14,
         ),
         prefixIcon: prefixIcon,
         filled: true,
-        fillColor: AppColors.background.withValues(alpha: 0.6),
+        fillColor: Theme.of(context).colorScheme.surfaceContainerHighest.withValues(alpha: 0.6),
         contentPadding:
-            const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
+             EdgeInsets.symmetric(horizontal: 16, vertical: 16),
         border: OutlineInputBorder(
           borderRadius: BorderRadius.circular(14),
-          borderSide: const BorderSide(color: AppColors.border),
+          borderSide:  BorderSide(color: Theme.of(context).dividerColor),
         ),
         enabledBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(14),
-          borderSide: const BorderSide(color: AppColors.border),
+          borderSide:  BorderSide(color: Theme.of(context).dividerColor),
         ),
         focusedBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(14),
@@ -1140,14 +1148,14 @@ class _CreateItemPageState extends State<_CreateItemPage> {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         _buildLabel('Foto'),
-        const SizedBox(height: 10),
+         SizedBox(height: 10),
         SizedBox(
           height: 88,
           child: ListView.separated(
             scrollDirection: Axis.horizontal,
             itemCount:
                 _images.length + (_images.length < 3 ? 1 : 0),
-            separatorBuilder: (_, __) => const SizedBox(width: 10),
+            separatorBuilder: (_, __) =>  SizedBox(width: 10),
             itemBuilder: (_, i) {
               if (i == _images.length) {
                 return _PhotoAddBox(onTap: _pickPhotos);
@@ -1181,7 +1189,7 @@ class _OptionChip extends StatelessWidget {
   final bool isSelected;
   final VoidCallback onTap;
 
-  const _OptionChip({
+   _OptionChip({
     required this.label,
     required this.isSelected,
     required this.onTap,
@@ -1189,20 +1197,28 @@ class _OptionChip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final bgUnselected = isDark
+        ? Theme.of(context).colorScheme.surfaceContainerHighest.withValues(alpha: 0.5)
+        :  Color(0xFFE2E8F0).withValues(alpha: 0.5);
+    final borderUnselected = isDark
+        ? Theme.of(context).dividerColor.withValues(alpha: 0.08)
+        : Colors.black.withValues(alpha: 0.08);
+
     return GestureDetector(
       onTap: onTap,
       child: AnimatedContainer(
-        duration: const Duration(milliseconds: 200),
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
+        duration:  Duration(milliseconds: 200),
+        padding:  EdgeInsets.symmetric(horizontal: 14, vertical: 7),
         decoration: BoxDecoration(
           color: isSelected
               ? AppColors.primary.withValues(alpha: 0.12)
-              : AppColors.surface.withValues(alpha: 0.5),
+              : bgUnselected,
           borderRadius: BorderRadius.circular(20),
           border: Border.all(
             color: isSelected
                 ? AppColors.primary.withValues(alpha: 0.4)
-                : Colors.white.withValues(alpha: 0.08),
+                : borderUnselected,
           ),
         ),
         child: Text(
@@ -1210,7 +1226,7 @@ class _OptionChip extends StatelessWidget {
           style: TextStyle(
             fontSize: 12,
             fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
-            color: isSelected ? AppColors.primary : AppColors.textSecondary,
+            color: isSelected ? AppColors.primary : Theme.of(context).colorScheme.onSurfaceVariant,
           ),
         ),
       ),
@@ -1221,7 +1237,7 @@ class _OptionChip extends StatelessWidget {
 class _PhotoAddBox extends StatelessWidget {
   final VoidCallback onTap;
 
-  const _PhotoAddBox({required this.onTap});
+   _PhotoAddBox({required this.onTap});
 
   @override
   Widget build(BuildContext context) {
@@ -1231,10 +1247,10 @@ class _PhotoAddBox extends StatelessWidget {
         width: 88,
         height: 88,
         decoration: BoxDecoration(
-          color: AppColors.surface.withValues(alpha: 0.4),
+          color: Theme.of(context).colorScheme.surfaceContainerHighest.withValues(alpha: 0.4),
           borderRadius: BorderRadius.circular(14),
           border: Border.all(
-            color: AppColors.surfaceVariant.withValues(alpha: 0.6),
+            color: Theme.of(context).colorScheme.surfaceContainerHighest.withValues(alpha: 0.6),
             width: 1.5,
           ),
         ),
@@ -1244,15 +1260,15 @@ class _PhotoAddBox extends StatelessWidget {
             Icon(
               Icons.add_photo_alternate_outlined,
               size: 26,
-              color: AppColors.textTertiary.withValues(alpha: 0.7),
+              color: Theme.of(context).hintColor.withValues(alpha: 0.7),
             ),
-            const SizedBox(height: 4),
+             SizedBox(height: 4),
             Text(
               'Tambah',
               style: TextStyle(
                 fontSize: 11,
                 fontWeight: FontWeight.w500,
-                color: AppColors.textTertiary.withValues(alpha: 0.7),
+                color: Theme.of(context).hintColor.withValues(alpha: 0.7),
               ),
             ),
           ],
@@ -1266,7 +1282,7 @@ class _PhotoThumb extends StatelessWidget {
   final XFile image;
   final VoidCallback onRemove;
 
-  const _PhotoThumb({required this.image, required this.onRemove});
+   _PhotoThumb({required this.image, required this.onRemove});
 
   @override
   Widget build(BuildContext context) {
@@ -1288,7 +1304,7 @@ class _PhotoThumb extends StatelessWidget {
               return Container(
                 width: 88,
                 height: 88,
-                color: AppColors.surfaceVariant,
+                color: Theme.of(context).colorScheme.surfaceContainerHighest,
               );
             },
           ),
@@ -1301,11 +1317,11 @@ class _PhotoThumb extends StatelessWidget {
             child: Container(
               width: 22,
               height: 22,
-              decoration: const BoxDecoration(
+              decoration:  BoxDecoration(
                 color: Colors.black87,
                 shape: BoxShape.circle,
               ),
-              child: const Icon(
+              child:  Icon(
                 Icons.close,
                 size: 13,
                 color: Colors.white,

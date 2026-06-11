@@ -12,7 +12,7 @@ import 'package:tetangga_app/shell/theme/app_theme.dart';
 class EditAnnouncementPage extends StatefulWidget {
   final AnnouncementModel announcement;
 
-  const EditAnnouncementPage({super.key, required this.announcement});
+   EditAnnouncementPage({super.key, required this.announcement});
 
   @override
   State<EditAnnouncementPage> createState() => _EditAnnouncementPageState();
@@ -75,7 +75,7 @@ class _EditAnnouncementPageState extends State<EditAnnouncementPage> {
         final bytes = await img.readAsBytes();
         final ext = img.name.split('.').last;
         final path = 'announcements/$userId/${DateTime.now().millisecondsSinceEpoch}_${allAttachments.length}.$ext';
-        await client.storage.from('post-images').uploadBinary(path, bytes, fileOptions: const FileOptions(upsert: true));
+        await client.storage.from('post-images').uploadBinary(path, bytes, fileOptions:  FileOptions(upsert: true));
         final url = client.storage.from('post-images').getPublicUrl(path);
         allAttachments.add({'url': url, 'filename': img.name, 'type': 'image'});
       }
@@ -100,53 +100,53 @@ class _EditAnnouncementPageState extends State<EditAnnouncementPage> {
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(
       content: Text(msg),
       behavior: SnackBarBehavior.floating,
-      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.all(Radius.circular(10))),
-      backgroundColor: AppColors.surface,
-      duration: const Duration(seconds: 2),
+      shape:  RoundedRectangleBorder(borderRadius: BorderRadius.all(Radius.circular(10))),
+      backgroundColor: Theme.of(context).colorScheme.surfaceContainerHighest,
+      duration:  Duration(seconds: 2),
     ));
   }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppColors.background,
+      backgroundColor: Theme.of(context).colorScheme.surface,
       appBar: AppBar(
-        backgroundColor: AppColors.background,
+        backgroundColor: Theme.of(context).colorScheme.surface,
         elevation: 0,
         scrolledUnderElevation: 0,
         surfaceTintColor: Colors.transparent,
-        title: const Text(
+        title:  Text(
           'Edit Pengumuman',
-          style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700, color: AppColors.textPrimary, letterSpacing: 0.2),
+          style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700, color: Theme.of(context).colorScheme.onSurface, letterSpacing: 0.2),
         ),
-        iconTheme: const IconThemeData(color: AppColors.textPrimary),
+        iconTheme:  IconThemeData(color: Theme.of(context).colorScheme.onSurface),
       ),
       body: Column(
         children: [
           Expanded(
             child: SingleChildScrollView(
-              padding: const EdgeInsets.all(16),
+              padding:  EdgeInsets.all(16),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   // Title
                   TextField(
                     controller: _titleController,
-                    style: const TextStyle(fontSize: 16, color: AppColors.textPrimary, fontWeight: FontWeight.w600),
+                    style:  TextStyle(fontSize: 16, color: Theme.of(context).colorScheme.onSurface, fontWeight: FontWeight.w600),
                     decoration: _inputDecoration('Judul Pengumuman'),
                   ),
-                  const SizedBox(height: 14),
+                   SizedBox(height: 14),
                   // Body
                   TextField(
                     controller: _bodyController,
                     maxLines: 6,
-                    style: const TextStyle(fontSize: 15, color: AppColors.textPrimary, height: 1.6),
+                    style:  TextStyle(fontSize: 15, color: Theme.of(context).colorScheme.onSurface, height: 1.6),
                     decoration: _inputDecoration('Isi Pengumuman').copyWith(alignLabelWithHint: true),
                   ),
-                  const SizedBox(height: 20),
+                   SizedBox(height: 20),
                   // Priority
-                  const Text('Prioritas', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: AppColors.textPrimary)),
-                  const SizedBox(height: 10),
+                   Text('Prioritas', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: Theme.of(context).colorScheme.onSurface)),
+                   SizedBox(height: 10),
                   Wrap(
                     spacing: 10,
                     runSpacing: 10,
@@ -156,30 +156,30 @@ class _EditAnnouncementPageState extends State<EditAnnouncementPage> {
                       _priorityChip('urgent', 'Darurat', AppColors.error),
                     ],
                   ),
-                  const SizedBox(height: 20),
+                   SizedBox(height: 20),
                   // Photos
                   Row(
                     children: [
-                      const Text('Foto', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: AppColors.textPrimary)),
-                      const SizedBox(width: 6),
-                      Text('($_totalImageCount/3)', style: const TextStyle(fontSize: 12, color: AppColors.textTertiary)),
+                       Text('Foto', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: Theme.of(context).colorScheme.onSurface)),
+                       SizedBox(width: 6),
+                      Text('($_totalImageCount/3)', style:  TextStyle(fontSize: 12, color: Theme.of(context).hintColor)),
                     ],
                   ),
-                  const SizedBox(height: 10),
+                   SizedBox(height: 10),
                   if (_totalImageCount > 0) ...[
                     SizedBox(
                       height: 88,
                       child: ListView.separated(
                         scrollDirection: Axis.horizontal,
                         itemCount: _totalImageCount,
-                        separatorBuilder: (_, _) => const SizedBox(width: 8),
+                        separatorBuilder: (_, _) =>  SizedBox(width: 8),
                         itemBuilder: (_, i) {
                           if (i < _existingImages.length) return _buildExistingImageTile(i);
                           return _buildNewImageTile(i - _existingImages.length);
                         },
                       ),
                     ),
-                    const SizedBox(height: 12),
+                     SizedBox(height: 12),
                   ],
                   if (_totalImageCount < 3)
                     GestureDetector(
@@ -190,26 +190,26 @@ class _EditAnnouncementPageState extends State<EditAnnouncementPage> {
                         if (imgs.isNotEmpty) setState(() => _newImages.addAll(imgs.take(remaining)));
                       },
                       child: Container(
-                        padding: const EdgeInsets.symmetric(vertical: 14),
+                        padding:  EdgeInsets.symmetric(vertical: 14),
                         decoration: BoxDecoration(
-                          color: AppColors.surface,
+                          color: Theme.of(context).colorScheme.surfaceContainerHighest,
                           borderRadius: BorderRadius.circular(14),
-                          border: Border.all(color: AppColors.border),
+                          border: Border.all(color: Theme.of(context).dividerColor),
                         ),
                         child: Row(
                           mainAxisAlignment: MainAxisAlignment.center,
                           children: [
                             Icon(Icons.camera_alt_outlined, size: 20, color: AppColors.primary),
-                            const SizedBox(width: 8),
+                             SizedBox(width: 8),
                             Text(
                               _totalImageCount == 0 ? 'Tambah Foto' : 'Tambah Foto Lagi',
-                              style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: AppColors.primary),
+                              style:  TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: AppColors.primary),
                             ),
                           ],
                         ),
                       ),
                     ),
-                  const SizedBox(height: 24),
+                   SizedBox(height: 24),
                 ],
               ),
             ),
@@ -217,12 +217,12 @@ class _EditAnnouncementPageState extends State<EditAnnouncementPage> {
           // Save bar
           Container(
             decoration: BoxDecoration(
-              color: AppColors.background,
-              border: Border(top: BorderSide(color: AppColors.surfaceVariant.withValues(alpha: 0.3))),
+              color: Theme.of(context).colorScheme.surface,
+              border: Border(top: BorderSide(color: Theme.of(context).colorScheme.surfaceContainerHighest.withValues(alpha: 0.3))),
             ),
             child: SafeArea(
               child: Padding(
-                padding: const EdgeInsets.fromLTRB(16, 10, 16, 16),
+                padding:  EdgeInsets.fromLTRB(16, 10, 16, 16),
                 child: SizedBox(
                   width: double.infinity,
                   height: 52,
@@ -236,8 +236,8 @@ class _EditAnnouncementPageState extends State<EditAnnouncementPage> {
                       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
                     ),
                     child: _isSubmitting
-                        ? const SizedBox(width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2.5, color: Colors.white))
-                        : const Text('Simpan Perubahan', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
+                        ?  SizedBox(width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2.5, color: Colors.white))
+                        :  Text('Simpan Perubahan', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
                   ),
                 ),
               ),
@@ -251,16 +251,16 @@ class _EditAnnouncementPageState extends State<EditAnnouncementPage> {
   InputDecoration _inputDecoration(String label) {
     return InputDecoration(
       labelText: label,
-      labelStyle: const TextStyle(color: AppColors.textSecondary, fontSize: 13),
+      labelStyle:  TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant, fontSize: 13),
       filled: true,
-      fillColor: AppColors.surface,
-      border: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: const BorderSide(color: AppColors.border)),
-      enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: const BorderSide(color: AppColors.border)),
+      fillColor: Theme.of(context).colorScheme.surfaceContainerHighest,
+      border: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide:  BorderSide(color: Theme.of(context).dividerColor)),
+      enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide:  BorderSide(color: Theme.of(context).dividerColor)),
       focusedBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(14),
-        borderSide: const BorderSide(color: AppColors.primary, width: 1.5),
+        borderSide:  BorderSide(color: AppColors.primary, width: 1.5),
       ),
-      contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
+      contentPadding:  EdgeInsets.symmetric(horizontal: 14, vertical: 14),
     );
   }
 
@@ -269,24 +269,24 @@ class _EditAnnouncementPageState extends State<EditAnnouncementPage> {
     return GestureDetector(
       onTap: () => setState(() => _priority = value),
       child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-        constraints: const BoxConstraints(minHeight: 44),
+        padding:  EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+        constraints:  BoxConstraints(minHeight: 44),
         decoration: BoxDecoration(
-          color: isSelected ? color.withValues(alpha: 0.12) : AppColors.surface,
+          color: isSelected ? color.withValues(alpha: 0.12)  : Theme.of(context).colorScheme.surfaceContainerHighest,
           borderRadius: BorderRadius.circular(12),
-          border: Border.all(color: isSelected ? color : AppColors.border, width: isSelected ? 1.5 : 1),
+          border: Border.all(color: isSelected ? color  : Theme.of(context).dividerColor, width: isSelected ? 1.5 : 1),
         ),
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
             Container(width: 6, height: 6, decoration: BoxDecoration(color: color, shape: BoxShape.circle)),
-            const SizedBox(width: 8),
+             SizedBox(width: 8),
             Text(
               label,
               style: TextStyle(
                 fontSize: 13,
                 fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
-                color: isSelected ? color : AppColors.textSecondary,
+                color: isSelected ? color : Theme.of(context).colorScheme.onSurfaceVariant,
               ),
             ),
           ],
@@ -308,8 +308,8 @@ class _EditAnnouncementPageState extends State<EditAnnouncementPage> {
             errorBuilder: (context, error, stackTrace) => Container(
               width: 88,
               height: 88,
-              color: AppColors.surfaceVariant,
-              child: const Icon(Icons.image_outlined, color: AppColors.textTertiary),
+              color: Theme.of(context).colorScheme.surfaceContainerHighest,
+              child:  Icon(Icons.image_outlined, color: Theme.of(context).hintColor),
             ),
           ),
         ),
@@ -321,8 +321,8 @@ class _EditAnnouncementPageState extends State<EditAnnouncementPage> {
             child: Container(
               width: 22,
               height: 22,
-              decoration: const BoxDecoration(color: Colors.black54, shape: BoxShape.circle),
-              child: const Icon(Icons.close, size: 12, color: Colors.white),
+              decoration:  BoxDecoration(color: Colors.black54, shape: BoxShape.circle),
+              child:  Icon(Icons.close, size: 12, color: Colors.white),
             ),
           ),
         ),
@@ -339,7 +339,7 @@ class _EditAnnouncementPageState extends State<EditAnnouncementPage> {
             future: _newImages[index].readAsBytes(),
             builder: (_, snap) => snap.hasData
                 ? Image.memory(snap.data!, width: 88, height: 88, fit: BoxFit.cover)
-                : Container(width: 88, height: 88, color: AppColors.surfaceVariant),
+                : Container(width: 88, height: 88, color: Theme.of(context).colorScheme.surfaceContainerHighest),
           ),
         ),
         Positioned(
@@ -350,8 +350,8 @@ class _EditAnnouncementPageState extends State<EditAnnouncementPage> {
             child: Container(
               width: 22,
               height: 22,
-              decoration: const BoxDecoration(color: Colors.black54, shape: BoxShape.circle),
-              child: const Icon(Icons.close, size: 12, color: Colors.white),
+              decoration:  BoxDecoration(color: Colors.black54, shape: BoxShape.circle),
+              child:  Icon(Icons.close, size: 12, color: Colors.white),
             ),
           ),
         ),
@@ -359,9 +359,9 @@ class _EditAnnouncementPageState extends State<EditAnnouncementPage> {
           bottom: 4,
           left: 4,
           child: Container(
-            padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 2),
+            padding:  EdgeInsets.symmetric(horizontal: 5, vertical: 2),
             decoration: BoxDecoration(color: AppColors.primary, borderRadius: BorderRadius.circular(4)),
-            child: const Text('BARU', style: TextStyle(fontSize: 8, fontWeight: FontWeight.w700, color: Colors.white)),
+            child:  Text('BARU', style: TextStyle(fontSize: 8, fontWeight: FontWeight.w700, color: Colors.white)),
           ),
         ),
       ],

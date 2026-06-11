@@ -12,7 +12,7 @@ class PaymentWebViewPage extends StatefulWidget {
   final int year;
   final int month;
 
-  const PaymentWebViewPage({
+   PaymentWebViewPage({
     super.key,
     required this.bills,
     required this.year,
@@ -48,7 +48,7 @@ class PaymentBill {
   final String categoryName;
   final int amount;
 
-  const PaymentBill({
+   PaymentBill({
     required this.categoryId,
     required this.categoryName,
     required this.amount,
@@ -88,7 +88,7 @@ class _PaymentWebViewPageState extends State<PaymentWebViewPage>
   }
 
   String get _monthName {
-    const months = [
+  final months = [
       '', 'Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni',
       'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'
     ];
@@ -152,7 +152,7 @@ class _PaymentWebViewPageState extends State<PaymentWebViewPage>
   }
 
   void _startPolling() {
-    _pollTimer = Timer.periodic(const Duration(seconds: 4), (_) {
+    _pollTimer = Timer.periodic( Duration(seconds: 4), (_) {
       _checkPaymentStatus();
     });
   }
@@ -184,24 +184,24 @@ class _PaymentWebViewPageState extends State<PaymentWebViewPage>
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppColors.background,
+      backgroundColor: Theme.of(context).colorScheme.surface,
       appBar: AppBar(
-        backgroundColor: AppColors.background,
+        backgroundColor: Theme.of(context).colorScheme.surface,
         elevation: 0,
         scrolledUnderElevation: 0,
         surfaceTintColor: Colors.transparent,
-        title: const Text(
+        title:  Text(
           'Bayar Iuran',
           style: TextStyle(
             fontSize: 18,
             fontWeight: FontWeight.w700,
-            color: AppColors.textPrimary,
+            color: Theme.of(context).colorScheme.onSurface,
             letterSpacing: 0.2,
           ),
         ),
-        iconTheme: const IconThemeData(color: AppColors.textPrimary),
+        iconTheme:  IconThemeData(color: Theme.of(context).colorScheme.onSurface),
         leading: IconButton(
-          icon: const Icon(Icons.close),
+          icon:  Icon(Icons.close),
           onPressed: () => Navigator.of(context).pop(_phase == _PaymentPhase.success),
         ),
       ),
@@ -225,17 +225,17 @@ class _PaymentWebViewPageState extends State<PaymentWebViewPage>
     final isMulti = bills.length > 1;
 
     return Padding(
-      padding: const EdgeInsets.all(20),
+      padding:  EdgeInsets.all(20),
       child: Column(
         children: [
-          const SizedBox(height: 16),
+           SizedBox(height: 16),
           Container(
             width: double.infinity,
-            padding: const EdgeInsets.all(20),
+            padding:  EdgeInsets.all(20),
             decoration: BoxDecoration(
-              color: AppColors.surface,
+              color: Theme.of(context).colorScheme.surfaceContainerHighest,
               borderRadius: BorderRadius.circular(14),
-              border: Border.all(color: AppColors.border),
+              border: Border.all(color: Theme.of(context).dividerColor),
             ),
             child: Column(
               children: [
@@ -246,77 +246,77 @@ class _PaymentWebViewPageState extends State<PaymentWebViewPage>
                     color: AppColors.primary.withValues(alpha: 0.12),
                     shape: BoxShape.circle,
                   ),
-                  child: const Icon(Icons.receipt_long,
+                  child:  Icon(Icons.receipt_long,
                       size: 28, color: AppColors.primary),
                 ),
-                const SizedBox(height: 16),
+                 SizedBox(height: 16),
                 Text(
                   isMulti ? '${bills.length} Tagihan Iuran' : 'Tagihan Iuran',
-                  style: const TextStyle(
+                  style:  TextStyle(
                       fontSize: 13,
                       fontWeight: FontWeight.w500,
-                      color: AppColors.textSecondary),
+                      color: Theme.of(context).colorScheme.onSurfaceVariant),
                 ),
-                const SizedBox(height: 4),
+                 SizedBox(height: 4),
                 Text(
                   _formattedAmount,
-                  style: const TextStyle(
+                  style:  TextStyle(
                       fontSize: 32,
                       fontWeight: FontWeight.w800,
-                      color: AppColors.textPrimary,
+                      color: Theme.of(context).colorScheme.onSurface,
                       letterSpacing: -1),
                 ),
-                const SizedBox(height: 4),
+                 SizedBox(height: 4),
                 Text(
                   '$_monthName ${widget.year}',
-                  style: const TextStyle(
-                      fontSize: 13, color: AppColors.textSecondary),
+                  style:  TextStyle(
+                      fontSize: 13, color: Theme.of(context).colorScheme.onSurfaceVariant),
                 ),
-                const SizedBox(height: 20),
+                 SizedBox(height: 20),
                 if (isMulti) ...[
                   ...bills.map((bill) => Padding(
-                        padding: const EdgeInsets.only(bottom: 10),
+                        padding:  EdgeInsets.only(bottom: 10),
                         child: _detailRow(
                           bill.categoryName,
                           'Rp ${bill.amount.toString().replaceAllMapped(RegExp(r'(\d)(?=(\d{3})+(?!\d))'), (m) => '${m[1]}.')}',
                         ),
                       )),
                   Divider(
-                      height: 1, color: AppColors.border.withValues(alpha: 0.6)),
-                  const SizedBox(height: 10),
+                      height: 1, color: Theme.of(context).dividerColor.withValues(alpha: 0.6)),
+                   SizedBox(height: 10),
                   _detailRow('Total', _formattedAmount, isBold: true),
-                  const SizedBox(height: 10),
+                   SizedBox(height: 10),
                   _detailRow('Batas Waktu', '24 jam setelah dibuat'),
                 ] else ...[
                   _detailRow('Kategori', bills.first.categoryName),
-                  const SizedBox(height: 10),
+                   SizedBox(height: 10),
                   _detailRow('Periode', '$_monthName ${widget.year}'),
-                  const SizedBox(height: 10),
+                   SizedBox(height: 10),
                   _detailRow('Batas Waktu', '24 jam setelah dibuat'),
                 ],
               ],
             ),
           ),
-          const SizedBox(height: 16),
+           SizedBox(height: 16),
           Container(
             width: double.infinity,
-            padding: const EdgeInsets.all(16),
+            padding:  EdgeInsets.all(16),
             decoration: BoxDecoration(
-              color: AppColors.surface,
+              color: Theme.of(context).colorScheme.surfaceContainerHighest,
               borderRadius: BorderRadius.circular(14),
-              border: Border.all(color: AppColors.border),
+              border: Border.all(color: Theme.of(context).dividerColor),
             ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Text(
+                 Text(
                   'Metode Pembayaran',
                   style: TextStyle(
                       fontSize: 13,
                       fontWeight: FontWeight.w600,
-                      color: AppColors.textPrimary),
+                      color: Theme.of(context).colorScheme.onSurface),
                 ),
-                const SizedBox(height: 10),
+                 SizedBox(height: 10),
                 Wrap(
                   spacing: 8,
                   runSpacing: 8,
@@ -331,7 +331,7 @@ class _PaymentWebViewPageState extends State<PaymentWebViewPage>
               ],
             ),
           ),
-          const Spacer(),
+           Spacer(),
           SizedBox(
             width: double.infinity,
             height: 52,
@@ -344,7 +344,7 @@ class _PaymentWebViewPageState extends State<PaymentWebViewPage>
                     borderRadius: BorderRadius.circular(14)),
                 elevation: 0,
               ),
-              child: const Row(
+              child:  Row(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
                   Icon(Icons.lock_outline, size: 18),
@@ -358,10 +358,10 @@ class _PaymentWebViewPageState extends State<PaymentWebViewPage>
               ),
             ),
           ),
-          const SizedBox(height: 8),
-          const Text(
+           SizedBox(height: 8),
+           Text(
             'Pembayaran diproses secara aman oleh Midtrans',
-            style: TextStyle(fontSize: 11, color: AppColors.textTertiary),
+            style: TextStyle(fontSize: 11, color: Theme.of(context).hintColor),
             textAlign: TextAlign.center,
           ),
         ],
@@ -372,7 +372,7 @@ class _PaymentWebViewPageState extends State<PaymentWebViewPage>
   // ─── Phase: Creating ──────────────────────────────────────────────────────
 
   Widget _buildCreatingPhase() {
-    return const Center(
+    return  Center(
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
@@ -386,7 +386,7 @@ class _PaymentWebViewPageState extends State<PaymentWebViewPage>
           Text(
             'Menyiapkan pembayaran...',
             style: TextStyle(
-                fontSize: 15, color: AppColors.textSecondary),
+                fontSize: 15, color: Theme.of(context).colorScheme.onSurfaceVariant),
           ),
         ],
       ),
@@ -397,10 +397,10 @@ class _PaymentWebViewPageState extends State<PaymentWebViewPage>
 
   Widget _buildWaitingPhase() {
     return Padding(
-      padding: const EdgeInsets.all(20),
+      padding:  EdgeInsets.all(20),
       child: Column(
         children: [
-          const Spacer(),
+           Spacer(),
           Container(
             width: 80,
             height: 80,
@@ -408,41 +408,41 @@ class _PaymentWebViewPageState extends State<PaymentWebViewPage>
               color: AppColors.secondary.withValues(alpha: 0.12),
               shape: BoxShape.circle,
             ),
-            child: const Icon(Icons.hourglass_top,
+            child:  Icon(Icons.hourglass_top,
                 size: 36, color: AppColors.secondary),
           ),
-          const SizedBox(height: 24),
-          const Text(
+           SizedBox(height: 24),
+           Text(
             'Menunggu Pembayaran',
             style: TextStyle(
                 fontSize: 20,
                 fontWeight: FontWeight.w700,
-                color: AppColors.textPrimary),
+                color: Theme.of(context).colorScheme.onSurface),
           ),
-          const SizedBox(height: 8),
-          const Text(
+           SizedBox(height: 8),
+           Text(
             'Selesaikan pembayaran di browser.\nHalaman ini akan otomatis update.',
             style: TextStyle(
-                fontSize: 14, color: AppColors.textSecondary, height: 1.5),
+                fontSize: 14, color: Theme.of(context).colorScheme.onSurfaceVariant, height: 1.5),
             textAlign: TextAlign.center,
           ),
-          const SizedBox(height: 24),
+           SizedBox(height: 24),
           Container(
-            padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
+            padding:  EdgeInsets.symmetric(horizontal: 20, vertical: 14),
             decoration: BoxDecoration(
-              color: AppColors.surface,
+              color: Theme.of(context).colorScheme.surfaceContainerHighest,
               borderRadius: BorderRadius.circular(14),
-              border: Border.all(color: AppColors.border),
+              border: Border.all(color: Theme.of(context).dividerColor),
             ),
             child: Text(
               _formattedAmount,
-              style: const TextStyle(
+              style:  TextStyle(
                   fontSize: 22,
                   fontWeight: FontWeight.w800,
                   color: AppColors.primary),
             ),
           ),
-          const Spacer(),
+           Spacer(),
           SizedBox(
             width: double.infinity,
             height: 52,
@@ -460,36 +460,36 @@ class _PaymentWebViewPageState extends State<PaymentWebViewPage>
                     borderRadius: BorderRadius.circular(14)),
                 elevation: 0,
               ),
-              icon: const Icon(Icons.open_in_browser, size: 18),
-              label: const Text('Buka Halaman Pembayaran',
+              icon:  Icon(Icons.open_in_browser, size: 18),
+              label:  Text('Buka Halaman Pembayaran',
                   style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600)),
             ),
           ),
-          const SizedBox(height: 12),
+           SizedBox(height: 12),
           SizedBox(
             width: double.infinity,
             height: 52,
             child: OutlinedButton(
               onPressed: _checkPaymentStatus,
               style: OutlinedButton.styleFrom(
-                foregroundColor: AppColors.textPrimary,
-                side: BorderSide(color: AppColors.border),
+                foregroundColor: Theme.of(context).colorScheme.onSurface,
+                side: BorderSide(color: Theme.of(context).dividerColor),
                 shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(14)),
-                backgroundColor: AppColors.surface,
+                backgroundColor: Theme.of(context).colorScheme.surfaceContainerHighest,
               ),
-              child: const Text(
+              child:  Text(
                 'Cek Status',
                 style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600),
               ),
             ),
           ),
-          const SizedBox(height: 12),
+           SizedBox(height: 12),
           GestureDetector(
             onTap: () => Navigator.of(context).pop(false),
-            child: const Text(
+            child:  Text(
               'Batalkan',
-              style: TextStyle(fontSize: 14, color: AppColors.textTertiary),
+              style: TextStyle(fontSize: 14, color: Theme.of(context).hintColor),
             ),
           ),
         ],
@@ -501,10 +501,10 @@ class _PaymentWebViewPageState extends State<PaymentWebViewPage>
 
   Widget _buildSuccessPhase() {
     return Padding(
-      padding: const EdgeInsets.all(20),
+      padding:  EdgeInsets.all(20),
       child: Column(
         children: [
-          const Spacer(),
+           Spacer(),
           Container(
             width: 88,
             height: 88,
@@ -512,40 +512,40 @@ class _PaymentWebViewPageState extends State<PaymentWebViewPage>
               color: AppColors.success.withValues(alpha: 0.12),
               shape: BoxShape.circle,
             ),
-            child: const Icon(Icons.check_circle,
+            child:  Icon(Icons.check_circle,
                 size: 48, color: AppColors.success),
           ),
-          const SizedBox(height: 24),
-          const Text(
+           SizedBox(height: 24),
+           Text(
             'Pembayaran Berhasil!',
             style: TextStyle(
                 fontSize: 22,
                 fontWeight: FontWeight.w800,
-                color: AppColors.textPrimary),
+                color: Theme.of(context).colorScheme.onSurface),
           ),
-          const SizedBox(height: 8),
+           SizedBox(height: 8),
           Text(
             widget.bills.length == 1
                 ? '${widget.bills.first.categoryName} — $_monthName ${widget.year}'
                 : '${widget.bills.length} tagihan — $_monthName ${widget.year}',
-            style: const TextStyle(
-                fontSize: 14, color: AppColors.textSecondary),
+            style:  TextStyle(
+                fontSize: 14, color: Theme.of(context).colorScheme.onSurfaceVariant),
           ),
-          const SizedBox(height: 4),
+           SizedBox(height: 4),
           Text(
             _formattedAmount,
-            style: const TextStyle(
+            style:  TextStyle(
                 fontSize: 18, fontWeight: FontWeight.w700, color: AppColors.success),
           ),
-          const SizedBox(height: 24),
+           SizedBox(height: 24),
           Container(
-            padding: const EdgeInsets.all(16),
+            padding:  EdgeInsets.all(16),
             decoration: BoxDecoration(
               color: AppColors.success.withValues(alpha: 0.06),
               borderRadius: BorderRadius.circular(14),
               border: Border.all(color: AppColors.success.withValues(alpha: 0.2)),
             ),
-            child: const Row(
+            child:  Row(
               children: [
                 Icon(Icons.info_outline, size: 18, color: AppColors.success),
                 SizedBox(width: 10),
@@ -554,14 +554,14 @@ class _PaymentWebViewPageState extends State<PaymentWebViewPage>
                     'Status iuran Anda telah otomatis diperbarui menjadi Lunas.',
                     style: TextStyle(
                         fontSize: 13,
-                        color: AppColors.textSecondary,
+                        color: Theme.of(context).colorScheme.onSurfaceVariant,
                         height: 1.4),
                   ),
                 ),
               ],
             ),
           ),
-          const Spacer(),
+           Spacer(),
           SizedBox(
             width: double.infinity,
             height: 52,
@@ -574,7 +574,7 @@ class _PaymentWebViewPageState extends State<PaymentWebViewPage>
                     borderRadius: BorderRadius.circular(14)),
                 elevation: 0,
               ),
-              child: const Text('Kembali ke Iuran',
+              child:  Text('Kembali ke Iuran',
                   style: TextStyle(
                       fontSize: 16, fontWeight: FontWeight.w700)),
             ),
@@ -588,10 +588,10 @@ class _PaymentWebViewPageState extends State<PaymentWebViewPage>
 
   Widget _buildFailedPhase() {
     return Padding(
-      padding: const EdgeInsets.all(20),
+      padding:  EdgeInsets.all(20),
       child: Column(
         children: [
-          const Spacer(),
+           Spacer(),
           Container(
             width: 80,
             height: 80,
@@ -599,25 +599,25 @@ class _PaymentWebViewPageState extends State<PaymentWebViewPage>
               color: AppColors.error.withValues(alpha: 0.12),
               shape: BoxShape.circle,
             ),
-            child: const Icon(Icons.cancel,
+            child:  Icon(Icons.cancel,
                 size: 40, color: AppColors.error),
           ),
-          const SizedBox(height: 24),
-          const Text(
+           SizedBox(height: 24),
+           Text(
             'Pembayaran Gagal',
             style: TextStyle(
                 fontSize: 20,
                 fontWeight: FontWeight.w700,
-                color: AppColors.textPrimary),
+                color: Theme.of(context).colorScheme.onSurface),
           ),
-          const SizedBox(height: 8),
+           SizedBox(height: 8),
           Text(
             _errorMessage ?? 'Terjadi kesalahan',
-            style: const TextStyle(
-                fontSize: 14, color: AppColors.textSecondary),
+            style:  TextStyle(
+                fontSize: 14, color: Theme.of(context).colorScheme.onSurfaceVariant),
             textAlign: TextAlign.center,
           ),
-          const Spacer(),
+           Spacer(),
           SizedBox(
             width: double.infinity,
             height: 52,
@@ -635,17 +635,17 @@ class _PaymentWebViewPageState extends State<PaymentWebViewPage>
                     borderRadius: BorderRadius.circular(14)),
                 elevation: 0,
               ),
-              child: const Text('Coba Lagi',
+              child:  Text('Coba Lagi',
                   style:
                       TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
             ),
           ),
-          const SizedBox(height: 12),
+           SizedBox(height: 12),
           GestureDetector(
             onTap: () => Navigator.of(context).pop(false),
-            child: const Text(
+            child:  Text(
               'Kembali',
-              style: TextStyle(fontSize: 14, color: AppColors.textTertiary),
+              style: TextStyle(fontSize: 14, color: Theme.of(context).hintColor),
             ),
           ),
         ],
@@ -657,10 +657,10 @@ class _PaymentWebViewPageState extends State<PaymentWebViewPage>
 
   Widget _buildErrorPhase() {
     return Padding(
-      padding: const EdgeInsets.all(20),
+      padding:  EdgeInsets.all(20),
       child: Column(
         children: [
-          const Spacer(),
+           Spacer(),
           Container(
             width: 80,
             height: 80,
@@ -668,25 +668,25 @@ class _PaymentWebViewPageState extends State<PaymentWebViewPage>
               color: AppColors.error.withValues(alpha: 0.12),
               shape: BoxShape.circle,
             ),
-            child: const Icon(Icons.error_outline,
+            child:  Icon(Icons.error_outline,
                 size: 40, color: AppColors.error),
           ),
-          const SizedBox(height: 24),
-          const Text(
+           SizedBox(height: 24),
+           Text(
             'Terjadi Kesalahan',
             style: TextStyle(
                 fontSize: 20,
                 fontWeight: FontWeight.w700,
-                color: AppColors.textPrimary),
+                color: Theme.of(context).colorScheme.onSurface),
           ),
-          const SizedBox(height: 8),
+           SizedBox(height: 8),
           Text(
             _errorMessage ?? 'Tidak dapat memproses pembayaran saat ini',
-            style: const TextStyle(
-                fontSize: 14, color: AppColors.textSecondary),
+            style:  TextStyle(
+                fontSize: 14, color: Theme.of(context).colorScheme.onSurfaceVariant),
             textAlign: TextAlign.center,
           ),
-          const Spacer(),
+           Spacer(),
           SizedBox(
             width: double.infinity,
             height: 52,
@@ -699,17 +699,17 @@ class _PaymentWebViewPageState extends State<PaymentWebViewPage>
                     borderRadius: BorderRadius.circular(14)),
                 elevation: 0,
               ),
-              child: const Text('Coba Lagi',
+              child:  Text('Coba Lagi',
                   style:
                       TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
             ),
           ),
-          const SizedBox(height: 12),
+           SizedBox(height: 12),
           GestureDetector(
             onTap: () => Navigator.of(context).pop(false),
-            child: const Text(
+            child:  Text(
               'Kembali',
-              style: TextStyle(fontSize: 14, color: AppColors.textTertiary),
+              style: TextStyle(fontSize: 14, color: Theme.of(context).hintColor),
             ),
           ),
         ],
@@ -727,7 +727,7 @@ class _PaymentWebViewPageState extends State<PaymentWebViewPage>
           label,
           style: TextStyle(
             fontSize: isBold ? 14 : 13,
-            color: isBold ? AppColors.textPrimary : AppColors.textSecondary,
+            color: isBold ? Theme.of(context).colorScheme.onSurface : Theme.of(context).colorScheme.onSurfaceVariant,
             fontWeight: isBold ? FontWeight.w700 : FontWeight.w400,
           ),
         ),
@@ -736,7 +736,7 @@ class _PaymentWebViewPageState extends State<PaymentWebViewPage>
           style: TextStyle(
             fontSize: isBold ? 15 : 13,
             fontWeight: isBold ? FontWeight.w800 : FontWeight.w600,
-            color: AppColors.textPrimary,
+            color: Theme.of(context).colorScheme.onSurface,
           ),
         ),
       ],
@@ -745,17 +745,17 @@ class _PaymentWebViewPageState extends State<PaymentWebViewPage>
 
   Widget _methodChip(String label) {
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+      padding:  EdgeInsets.symmetric(horizontal: 10, vertical: 6),
       decoration: BoxDecoration(
-        color: AppColors.background.withValues(alpha: 0.6),
+        color: Theme.of(context).colorScheme.surface.withValues(alpha: 0.6),
         borderRadius: BorderRadius.circular(10),
-        border: Border.all(color: AppColors.border),
+        border: Border.all(color: Theme.of(context).dividerColor),
       ),
       child: Text(label,
-          style: const TextStyle(
+          style:  TextStyle(
               fontSize: 11,
               fontWeight: FontWeight.w500,
-              color: AppColors.textSecondary)),
+              color: Theme.of(context).colorScheme.onSurfaceVariant)),
     );
   }
 }

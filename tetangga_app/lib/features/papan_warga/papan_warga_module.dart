@@ -45,7 +45,7 @@ class PapanWargaModule implements FeatureModule {
   String get routePath => '/beranda';
 
   @override
-  List<ModulePermission> get permissions => const [
+  List<ModulePermission> get permissions =>  [
         ModulePermission(
           permissionId: 'create_post',
           displayName: 'Buat Postingan',
@@ -67,7 +67,7 @@ class PapanWargaModule implements FeatureModule {
       ];
 
   @override
-  List<ModuleNotificationType> get notificationTypes => const [
+  List<ModuleNotificationType> get notificationTypes =>  [
         ModuleNotificationType(
           typeId: 'new_comment',
           displayName: 'Komentar Baru',
@@ -94,7 +94,7 @@ class PapanWargaModule implements FeatureModule {
 /// Premium Beranda page with time-based greeting and refined AppBar.
 class _BerandaPage extends StatefulWidget {
   final CoreServices services;
-  const _BerandaPage({required this.services});
+   _BerandaPage({required this.services});
 
   @override
   State<_BerandaPage> createState() => _BerandaPageState();
@@ -113,7 +113,7 @@ class _BerandaPageState extends State<_BerandaPage> {
     super.initState();
     _postRepository = PostRepository(widget.services.supabase);
     _timelineBloc = TimelineBloc(postRepository: _postRepository)
-      ..add(const LoadTimelineEvent());
+      ..add( LoadTimelineEvent());
     _displayName = widget.services.authContext.displayName;
     _loadProfile();
     _loadTags();
@@ -187,16 +187,17 @@ class _BerandaPageState extends State<_BerandaPage> {
 
   Widget _buildHeader(BuildContext context) {
     final tenantName = widget.services.tenantConfig.name;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     return Container(
       decoration: BoxDecoration(
-        color: AppColors.background.withValues(alpha: 0.85),
+        color: Theme.of(context).colorScheme.surface.withValues(alpha: 0.85),
         border: Border(
           bottom: BorderSide(
-            color: Colors.white.withValues(alpha: 0.06),
+            color: isDark ? Theme.of(context).dividerColor.withValues(alpha: 0.06) : Colors.black.withValues(alpha: 0.06),
           ),
         ),
       ),
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+      padding:  EdgeInsets.symmetric(horizontal: 16, vertical: 12),
       child: Row(
         children: [
           Container(
@@ -214,28 +215,28 @@ class _BerandaPageState extends State<_BerandaPage> {
               fontSize: 15,
             ),
           ),
-          const SizedBox(width: 12),
+           SizedBox(width: 12),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
                   '${_getGreeting()}, $_displayName',
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 16,
                     fontWeight: FontWeight.w700,
-                    color: AppColors.textPrimary,
+                    color: Theme.of(context).colorScheme.onSurface,
                     letterSpacing: -0.3,
                   ),
                   overflow: TextOverflow.ellipsis,
                 ),
-                const SizedBox(height: 1),
+                 SizedBox(height: 1),
                 Text(
                   tenantName,
                   style: TextStyle(
                     fontSize: 12,
                     fontWeight: FontWeight.w500,
-                    color: AppColors.textTertiary.withValues(alpha: 0.9),
+                    color: Theme.of(context).hintColor.withValues(alpha: 0.9),
                   ),
                 ),
               ],
@@ -254,18 +255,18 @@ class _BerandaPageState extends State<_BerandaPage> {
             child: Container(
               width: 40,
               height: 40,
-              margin: const EdgeInsets.only(right: 4),
+              margin:  EdgeInsets.only(right: 4),
               decoration: BoxDecoration(
-                color: AppColors.surface.withValues(alpha: 0.5),
+                color: Theme.of(context).colorScheme.surfaceContainerHighest.withValues(alpha: 0.5),
                 borderRadius: BorderRadius.circular(12),
                 border: Border.all(
-                  color: Colors.white.withValues(alpha: 0.06),
+                  color: Theme.of(context).dividerColor.withValues(alpha: 0.06),
                 ),
               ),
-              child: const Icon(
+              child:  Icon(
                 Icons.search_outlined,
                 size: 20,
-                color: AppColors.textSecondary,
+                color: Theme.of(context).colorScheme.onSurfaceVariant,
               ),
             ),
           ),
@@ -273,7 +274,7 @@ class _BerandaPageState extends State<_BerandaPage> {
             onTap: () async {
               await Navigator.of(context).push(
                 MaterialPageRoute(
-                  builder: (_) => const NotificationCenterPage(),
+                  builder: (_) =>  NotificationCenterPage(),
                 ),
               );
               _loadUnreadCount();
@@ -282,26 +283,26 @@ class _BerandaPageState extends State<_BerandaPage> {
               width: 40,
               height: 40,
               decoration: BoxDecoration(
-                color: AppColors.surface.withValues(alpha: 0.5),
+                color: Theme.of(context).colorScheme.surfaceContainerHighest.withValues(alpha: 0.5),
                 borderRadius: BorderRadius.circular(12),
                 border: Border.all(
-                  color: Colors.white.withValues(alpha: 0.06),
+                  color: Theme.of(context).dividerColor.withValues(alpha: 0.06),
                 ),
               ),
               child: Stack(
                 alignment: Alignment.center,
                 children: [
-                  const Icon(
+                   Icon(
                     Icons.notifications_outlined,
                     size: 20,
-                    color: AppColors.textSecondary,
+                    color: Theme.of(context).colorScheme.onSurfaceVariant,
                   ),
                   if (_unreadNotifCount > 0)
                     Positioned(
                       right: 6,
                       top: 6,
                       child: Container(
-                        padding: const EdgeInsets.symmetric(
+                        padding:  EdgeInsets.symmetric(
                           horizontal: 4,
                           vertical: 2,
                         ),
@@ -317,7 +318,7 @@ class _BerandaPageState extends State<_BerandaPage> {
                             ),
                           ],
                         ),
-                        constraints: const BoxConstraints(
+                        constraints:  BoxConstraints(
                           minWidth: 14,
                           minHeight: 14,
                         ),
@@ -325,7 +326,7 @@ class _BerandaPageState extends State<_BerandaPage> {
                           _unreadNotifCount > 9
                               ? '9+'
                               : '$_unreadNotifCount',
-                          style: const TextStyle(
+                          style:  TextStyle(
                             fontSize: 8,
                             fontWeight: FontWeight.w800,
                             color: Colors.white,
@@ -349,9 +350,8 @@ class _BerandaPageState extends State<_BerandaPage> {
       value: _timelineBloc,
       child: Builder(
         builder: (context) => Scaffold(
-          backgroundColor: AppColors.background,
           appBar: PreferredSize(
-            preferredSize: const Size.fromHeight(72),
+            preferredSize:  Size.fromHeight(72),
             child: SafeArea(
               top: true,
               bottom: false,
@@ -370,7 +370,7 @@ class _BerandaPageState extends State<_BerandaPage> {
               );
               if (result == true && context.mounted) {
                 context.read<TimelineBloc>().add(
-                  const RefreshTimelineEvent(),
+                   RefreshTimelineEvent(),
                 );
               }
             },
@@ -397,7 +397,7 @@ class _BerandaPageState extends State<_BerandaPage> {
                   );
                   if (context.mounted) {
                     context.read<TimelineBloc>().add(
-                      const RefreshTimelineEvent(),
+                       RefreshTimelineEvent(),
                     );
                   }
                 }
@@ -412,7 +412,7 @@ class _BerandaPageState extends State<_BerandaPage> {
                   color: AppColors.primary.withValues(alpha: 0.35),
                   blurRadius: 20,
                   spreadRadius: -2,
-                  offset: const Offset(0, 6),
+                  offset:  Offset(0, 6),
                 ),
                 BoxShadow(
                   color: AppColors.primary.withValues(alpha: 0.15),
@@ -432,7 +432,7 @@ class _BerandaPageState extends State<_BerandaPage> {
                 );
                 if (result == true && context.mounted) {
                   context.read<TimelineBloc>().add(
-                    const RefreshTimelineEvent(),
+                     RefreshTimelineEvent(),
                   );
                 }
               },
@@ -443,7 +443,7 @@ class _BerandaPageState extends State<_BerandaPage> {
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(16),
               ),
-              child: const Icon(Icons.add, size: 28),
+              child:  Icon(Icons.add, size: 28),
             ),
           ),
         ),

@@ -16,7 +16,7 @@ class AnnouncementListPage extends StatefulWidget {
   final VoidCallback? onCreateTap;
   final void Function(String announcementId)? onAnnouncementTap;
 
-  const AnnouncementListPage({
+   AnnouncementListPage({
     super.key,
     this.isAdmin = false,
     this.onCreateTap,
@@ -34,22 +34,22 @@ class _AnnouncementListPageState extends State<AnnouncementListPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppColors.background,
+      backgroundColor: Theme.of(context).colorScheme.surface,
       appBar: AppBar(
-        backgroundColor: AppColors.background,
+        backgroundColor: Theme.of(context).colorScheme.surface,
         elevation: 0,
         scrolledUnderElevation: 0,
         surfaceTintColor: Colors.transparent,
-        title: const Text(
+        title:  Text(
           'Pengumuman',
-          style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700, color: AppColors.textPrimary, letterSpacing: 0.2),
+          style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700, color: Theme.of(context).colorScheme.onSurface, letterSpacing: 0.2),
         ),
-        iconTheme: const IconThemeData(color: AppColors.textPrimary),
+        iconTheme:  IconThemeData(color: Theme.of(context).colorScheme.onSurface),
       ),
       body: BlocBuilder<AnnouncementListBloc, AnnouncementListState>(
         builder: (context, state) {
           if (state is AnnouncementsLoading) {
-            return const Center(child: CircularProgressIndicator(strokeWidth: 2.5, color: AppColors.primary));
+            return  Center(child: CircularProgressIndicator(strokeWidth: 2.5, color: AppColors.primary));
           }
 
           if (state is AnnouncementsError) {
@@ -83,23 +83,23 @@ class _AnnouncementListPageState extends State<AnnouncementListPage> {
 
             return RefreshIndicator(
               color: AppColors.primary,
-              backgroundColor: AppColors.surface,
+              backgroundColor: Theme.of(context).colorScheme.surfaceContainerHighest,
               onRefresh: () async {
-                context.read<AnnouncementListBloc>().add(const RefreshAnnouncementsEvent());
+                context.read<AnnouncementListBloc>().add( RefreshAnnouncementsEvent());
               },
               child: CustomScrollView(
-                physics: const AlwaysScrollableScrollPhysics(),
+                physics:  AlwaysScrollableScrollPhysics(),
                 slivers: [
                   // Stats header
                   SliverToBoxAdapter(
                     child: Padding(
-                      padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
+                      padding:  EdgeInsets.fromLTRB(16, 8, 16, 12),
                       child: Row(
                         children: [
                           _statCard(total.toString(), 'Total', AppColors.primary),
-                          const SizedBox(width: 8),
+                           SizedBox(width: 8),
                           _statCard(pinned.toString(), 'Disematkan', AppColors.warning),
-                          const SizedBox(width: 8),
+                           SizedBox(width: 8),
                           _statCard(unreadTotal.toString(), 'Belum Dibaca', AppColors.secondary),
                         ],
                       ),
@@ -108,23 +108,23 @@ class _AnnouncementListPageState extends State<AnnouncementListPage> {
                   // Search
                   SliverToBoxAdapter(
                     child: Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 16),
+                      padding:  EdgeInsets.symmetric(horizontal: 16),
                       child: Container(
                         decoration: BoxDecoration(
-                          color: AppColors.surface,
+                          color: Theme.of(context).colorScheme.surfaceContainerHighest,
                           borderRadius: BorderRadius.circular(14),
-                          border: Border.all(color: AppColors.border),
+                          border: Border.all(color: Theme.of(context).dividerColor),
                         ),
                         child: TextField(
                           onChanged: (v) => setState(() => _search = v),
-                          style: const TextStyle(fontSize: 15, color: AppColors.textPrimary, fontWeight: FontWeight.w500),
+                          style:  TextStyle(fontSize: 15, color: Theme.of(context).colorScheme.onSurface, fontWeight: FontWeight.w500),
                           decoration: InputDecoration(
                             hintText: 'Cari pengumuman...',
-                            hintStyle: const TextStyle(color: AppColors.textTertiary, fontSize: 14),
-                            prefixIcon: const Icon(Icons.search, size: 20, color: AppColors.textTertiary),
+                            hintStyle:  TextStyle(color: Theme.of(context).hintColor, fontSize: 14),
+                            prefixIcon:  Icon(Icons.search, size: 20, color: Theme.of(context).hintColor),
                             filled: true,
-                            fillColor: AppColors.surface,
-                            contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 14),
+                            fillColor: Theme.of(context).colorScheme.surfaceContainerHighest,
+                            contentPadding:  EdgeInsets.symmetric(horizontal: 12, vertical: 14),
                             border: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: BorderSide.none),
                             enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: BorderSide.none),
                             focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: BorderSide.none),
@@ -133,16 +133,16 @@ class _AnnouncementListPageState extends State<AnnouncementListPage> {
                       ),
                     ),
                   ),
-                  const SliverToBoxAdapter(child: SizedBox(height: 12)),
+                   SliverToBoxAdapter(child: SizedBox(height: 12)),
                   // Priority filter chips
                   SliverToBoxAdapter(
                     child: Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 16),
+                      padding:  EdgeInsets.symmetric(horizontal: 16),
                       child: Wrap(
                         spacing: 8,
                         runSpacing: 8,
                         children: [
-                          _filterChip(null, 'Semua', AppColors.textPrimary),
+                          _filterChip(null, 'Semua', Theme.of(context).colorScheme.onSurface),
                           _filterChip('normal', 'Normal', AppColors.primary),
                           _filterChip('important', 'Penting', AppColors.secondary),
                           _filterChip('urgent', 'Darurat', AppColors.error),
@@ -150,7 +150,7 @@ class _AnnouncementListPageState extends State<AnnouncementListPage> {
                       ),
                     ),
                   ),
-                  const SliverToBoxAdapter(child: SizedBox(height: 12)),
+                   SliverToBoxAdapter(child: SizedBox(height: 12)),
                   // List
                   if (filtered.isEmpty)
                     SliverToBoxAdapter(
@@ -160,7 +160,7 @@ class _AnnouncementListPageState extends State<AnnouncementListPage> {
                     SliverList(
                       delegate: SliverChildBuilderDelegate(
                         (_, i) => Padding(
-                          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 5),
+                          padding:  EdgeInsets.symmetric(horizontal: 16, vertical: 5),
                           child: AnnouncementCard(
                             announcement: filtered[i],
                             isUnread: state.unreadIds.contains(filtered[i].id),
@@ -174,13 +174,13 @@ class _AnnouncementListPageState extends State<AnnouncementListPage> {
                         childCount: filtered.length,
                       ),
                     ),
-                  const SliverToBoxAdapter(child: SizedBox(height: 24)),
+                   SliverToBoxAdapter(child: SizedBox(height: 24)),
                 ],
               ),
             );
           }
 
-          return const SizedBox.shrink();
+          return  SizedBox.shrink();
         },
       ),
       floatingActionButton: widget.isAdmin
@@ -188,8 +188,8 @@ class _AnnouncementListPageState extends State<AnnouncementListPage> {
               onPressed: widget.onCreateTap,
               backgroundColor: AppColors.primary,
               elevation: 2,
-              icon: const Icon(Icons.add, color: Colors.white, size: 20),
-              label: const Text('Buat', style: TextStyle(color: Colors.white, fontWeight: FontWeight.w700)),
+              icon:  Icon(Icons.add, color: Colors.white, size: 20),
+              label:  Text('Buat', style: TextStyle(color: Colors.white, fontWeight: FontWeight.w700)),
             )
           : null,
     );
@@ -198,17 +198,17 @@ class _AnnouncementListPageState extends State<AnnouncementListPage> {
   Widget _statCard(String value, String label, Color color) {
     return Expanded(
       child: Container(
-        padding: const EdgeInsets.symmetric(vertical: 10),
+        padding:  EdgeInsets.symmetric(vertical: 10),
         decoration: BoxDecoration(
-          color: AppColors.surface,
+          color: Theme.of(context).colorScheme.surfaceContainerHighest,
           borderRadius: BorderRadius.circular(14),
-          border: Border.all(color: AppColors.border),
+          border: Border.all(color: Theme.of(context).dividerColor),
         ),
         child: Column(
           children: [
             Text(value, style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: color)),
-            const SizedBox(height: 2),
-            Text(label, style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w500, color: AppColors.textTertiary)),
+             SizedBox(height: 2),
+            Text(label, style:  TextStyle(fontSize: 11, fontWeight: FontWeight.w500, color: Theme.of(context).hintColor)),
           ],
         ),
       ),
@@ -220,18 +220,18 @@ class _AnnouncementListPageState extends State<AnnouncementListPage> {
     return GestureDetector(
       onTap: () => setState(() => _priorityFilter = selected ? null : value),
       child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+        padding:  EdgeInsets.symmetric(horizontal: 12, vertical: 6),
         decoration: BoxDecoration(
-          color: selected ? color.withValues(alpha: 0.12) : AppColors.surface,
+          color: selected ? color.withValues(alpha: 0.12)  : Theme.of(context).colorScheme.surfaceContainerHighest,
           borderRadius: BorderRadius.circular(12),
-          border: Border.all(color: selected ? color : AppColors.border),
+          border: Border.all(color: selected ? color  : Theme.of(context).dividerColor),
         ),
         child: Text(
           label,
           style: TextStyle(
             fontSize: 12,
             fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
-            color: selected ? color : AppColors.textSecondary,
+            color: selected ? color : Theme.of(context).colorScheme.onSurfaceVariant,
           ),
         ),
       ),
@@ -240,16 +240,16 @@ class _AnnouncementListPageState extends State<AnnouncementListPage> {
 
   Widget _buildEmpty(String title, String subtitle, IconData icon) {
     return Padding(
-      padding: const EdgeInsets.all(48),
+      padding:  EdgeInsets.all(48),
       child: Center(
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(icon, size: 48, color: AppColors.textTertiary),
-            const SizedBox(height: 12),
-            Text(title, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600, color: AppColors.textPrimary)),
-            const SizedBox(height: 4),
-            Text(subtitle, style: const TextStyle(fontSize: 14, color: AppColors.textSecondary), textAlign: TextAlign.center),
+            Icon(icon, size: 48, color: Theme.of(context).hintColor),
+             SizedBox(height: 12),
+            Text(title, style:  TextStyle(fontSize: 16, fontWeight: FontWeight.w600, color: Theme.of(context).colorScheme.onSurface)),
+             SizedBox(height: 4),
+            Text(subtitle, style:  TextStyle(fontSize: 14, color: Theme.of(context).colorScheme.onSurfaceVariant), textAlign: TextAlign.center),
           ],
         ),
       ),
@@ -264,7 +264,7 @@ class _AnnouncementListPageState extends State<AnnouncementListPage> {
       ),
     );
     if (result == true && mounted) {
-      context.read<AnnouncementListBloc>().add(const RefreshAnnouncementsEvent());
+      context.read<AnnouncementListBloc>().add( RefreshAnnouncementsEvent());
     }
   }
 
@@ -275,7 +275,7 @@ class _AnnouncementListPageState extends State<AnnouncementListPage> {
         .update({'is_pinned': !announcement.isPinned})
         .eq('id', announcement.id);
     if (mounted) {
-      context.read<AnnouncementListBloc>().add(const RefreshAnnouncementsEvent());
+      context.read<AnnouncementListBloc>().add( RefreshAnnouncementsEvent());
     }
   }
 
@@ -283,7 +283,7 @@ class _AnnouncementListPageState extends State<AnnouncementListPage> {
     final client = Supabase.instance.client;
     await client.from('pengumuman_announcements').delete().eq('id', announcement.id);
     if (mounted) {
-      context.read<AnnouncementListBloc>().add(const RefreshAnnouncementsEvent());
+      context.read<AnnouncementListBloc>().add( RefreshAnnouncementsEvent());
     }
   }
 }

@@ -1,17 +1,11 @@
 import 'package:flutter/material.dart';
 
-import 'package:tetangga_app/shell/theme/app_theme.dart';
-
 /// Subtle ambient background for the main shell.
 ///
-/// Renders an opaque dark base (`AppColors.background`) with two very soft
-/// radial glows in the brand teal — top-left and bottom-right — to give the
-/// dark UI depth without hurting text contrast.
+/// Renders an opaque base with two very soft radial glows in the brand teal —
+/// top-left and bottom-right — to give the UI depth without hurting text contrast.
 ///
-/// Design rationale (ui-ux-pro-max skill):
-/// - Base: OLED Dark Mode (#121212) — performance + WCAG AAA
-/// - Overlay: Aurora/Gradient-Mesh ambient glow, kept very low alpha so the
-///   anti-pattern "text contrast" is avoided.
+/// Adapts automatically to light or dark mode via [Theme.of(context).brightness].
 ///
 /// IMPORTANT: This is fully OPAQUE (the base color fills the whole area), so
 /// it is safe to place behind transparent tab scaffolds — it will not cause
@@ -23,23 +17,34 @@ class AmbientBackground extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final primary = Theme.of(context).colorScheme.primary;
+    final theme = Theme.of(context);
+    final primary = theme.colorScheme.primary;
+    final secondary = theme.colorScheme.secondary;
+    final isDark = theme.brightness == Brightness.dark;
 
     return DecoratedBox(
-      decoration: const BoxDecoration(color: AppColors.background),
+      decoration: BoxDecoration(color: theme.scaffoldBackgroundColor),
       child: Stack(
         children: [
           // Top-left soft glow
           Positioned(
             top: -120,
             left: -100,
-            child: _Glow(color: primary, size: 360, opacity: 0.10),
+            child: _Glow(
+              color: primary,
+              size: 360,
+              opacity: isDark ? 0.10 : 0.06,
+            ),
           ),
           // Bottom-right soft glow (secondary accent)
           Positioned(
             bottom: -140,
             right: -120,
-            child: _Glow(color: AppColors.secondary, size: 320, opacity: 0.06),
+            child: _Glow(
+              color: secondary,
+              size: 320,
+              opacity: isDark ? 0.06 : 0.03,
+            ),
           ),
           // Actual content
           Positioned.fill(child: child),

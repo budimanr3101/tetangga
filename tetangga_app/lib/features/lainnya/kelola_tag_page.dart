@@ -9,7 +9,7 @@ import 'package:tetangga_app/shell/theme/app_theme.dart';
 /// Supports toggling active state, adding/editing tags,
 /// and reordering via /sort-tags edge function.
 class KelolaTagPage extends StatefulWidget {
-  const KelolaTagPage({super.key});
+   KelolaTagPage({super.key});
 
   @override
   State<KelolaTagPage> createState() => _KelolaTagPageState();
@@ -60,9 +60,9 @@ class _KelolaTagPageState extends State<KelolaTagPage> {
         ScaffoldMessenger.of(context).showSnackBar(SnackBar(
           content: Text(newValue ? 'Tag diaktifkan' : 'Tag dinonaktifkan'),
           behavior: SnackBarBehavior.floating,
-          shape: const RoundedRectangleBorder(borderRadius: BorderRadius.all(Radius.circular(10))),
-          backgroundColor: AppColors.surface,
-          duration: const Duration(seconds: 1),
+          shape:  RoundedRectangleBorder(borderRadius: BorderRadius.all(Radius.circular(10))),
+          backgroundColor: Theme.of(context).colorScheme.surfaceContainerHighest,
+          duration:  Duration(seconds: 1),
         ));
       }
     } catch (e) {
@@ -70,8 +70,8 @@ class _KelolaTagPageState extends State<KelolaTagPage> {
         ScaffoldMessenger.of(context).showSnackBar(SnackBar(
           content: Text('Gagal: \$e'),
           behavior: SnackBarBehavior.floating,
-          shape: const RoundedRectangleBorder(borderRadius: BorderRadius.all(Radius.circular(10))),
-          backgroundColor: AppColors.surface,
+          shape:  RoundedRectangleBorder(borderRadius: BorderRadius.all(Radius.circular(10))),
+          backgroundColor: Theme.of(context).colorScheme.surfaceContainerHighest,
         ));
       }
     }
@@ -103,9 +103,9 @@ class _KelolaTagPageState extends State<KelolaTagPage> {
         ScaffoldMessenger.of(context).showSnackBar(SnackBar(
           content: Text(id != null ? 'Tag diperbarui' : 'Tag ditambahkan'),
           behavior: SnackBarBehavior.floating,
-          shape: const RoundedRectangleBorder(borderRadius: BorderRadius.all(Radius.circular(10))),
-          backgroundColor: AppColors.surface,
-          duration: const Duration(seconds: 1),
+          shape:  RoundedRectangleBorder(borderRadius: BorderRadius.all(Radius.circular(10))),
+          backgroundColor: Theme.of(context).colorScheme.surfaceContainerHighest,
+          duration:  Duration(seconds: 1),
         ));
       }
     } catch (e) {
@@ -113,8 +113,8 @@ class _KelolaTagPageState extends State<KelolaTagPage> {
         ScaffoldMessenger.of(context).showSnackBar(SnackBar(
           content: Text('Gagal: \$e'),
           behavior: SnackBarBehavior.floating,
-          shape: const RoundedRectangleBorder(borderRadius: BorderRadius.all(Radius.circular(10))),
-          backgroundColor: AppColors.surface,
+          shape:  RoundedRectangleBorder(borderRadius: BorderRadius.all(Radius.circular(10))),
+          backgroundColor: Theme.of(context).colorScheme.surfaceContainerHighest,
         ));
       }
     }
@@ -124,16 +124,16 @@ class _KelolaTagPageState extends State<KelolaTagPage> {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        backgroundColor: AppColors.surface,
+        backgroundColor: Theme.of(context).colorScheme.surfaceContainerHighest,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-        title: const Text('Hapus Tag?', style: TextStyle(color: AppColors.textPrimary, fontWeight: FontWeight.w700)),
-        content: const Text('Tag akan dihapus.', style: TextStyle(color: AppColors.textSecondary)),
+        title:  Text('Hapus Tag?', style: TextStyle(color: Theme.of(context).colorScheme.onSurface, fontWeight: FontWeight.w700)),
+        content:  Text('Tag akan dihapus.', style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant)),
         actions: [
-          TextButton(onPressed: () => Navigator.of(ctx).pop(false), child: const Text('Batal')),
+          TextButton(onPressed: () => Navigator.of(ctx).pop(false), child:  Text('Batal')),
           FilledButton(
             onPressed: () => Navigator.of(ctx).pop(true),
             style: FilledButton.styleFrom(backgroundColor: AppColors.error),
-            child: const Text('Hapus'),
+            child:  Text('Hapus'),
           ),
         ],
       ),
@@ -144,11 +144,11 @@ class _KelolaTagPageState extends State<KelolaTagPage> {
         await Supabase.instance.client.from('papan_warga_tags').delete().eq('id', tagId);
         await _loadTags();
         if (mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+          ScaffoldMessenger.of(context).showSnackBar( SnackBar(
             content: Text('Tag dihapus'),
             behavior: SnackBarBehavior.floating,
             shape: RoundedRectangleBorder(borderRadius: BorderRadius.all(Radius.circular(10))),
-            backgroundColor: AppColors.surface,
+            backgroundColor: Theme.of(context).colorScheme.surfaceContainerHighest,
             duration: Duration(seconds: 1),
           ));
         }
@@ -157,8 +157,8 @@ class _KelolaTagPageState extends State<KelolaTagPage> {
           ScaffoldMessenger.of(context).showSnackBar(SnackBar(
             content: Text('Gagal: \$e'),
             behavior: SnackBarBehavior.floating,
-            shape: const RoundedRectangleBorder(borderRadius: BorderRadius.all(Radius.circular(10))),
-            backgroundColor: AppColors.surface,
+            shape:  RoundedRectangleBorder(borderRadius: BorderRadius.all(Radius.circular(10))),
+            backgroundColor: Theme.of(context).colorScheme.surfaceContainerHighest,
           ));
         }
       }
@@ -169,12 +169,12 @@ class _KelolaTagPageState extends State<KelolaTagPage> {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        backgroundColor: AppColors.surface,
+        backgroundColor: Theme.of(context).colorScheme.surfaceContainerHighest,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-        title: Text(newValue ? 'Aktifkan Tag?' : 'Nonaktifkan Tag?', style: const TextStyle(color: AppColors.textPrimary, fontWeight: FontWeight.w700)),
-        content: Text('Tag "$tagName" akan ${newValue ? 'diaktifkan' : 'dinonaktifkan'}.', style: const TextStyle(color: AppColors.textSecondary)),
+        title: Text(newValue ? 'Aktifkan Tag?' : 'Nonaktifkan Tag?', style:  TextStyle(color: Theme.of(context).colorScheme.onSurface, fontWeight: FontWeight.w700)),
+        content: Text('Tag "$tagName" akan ${newValue ? 'diaktifkan' : 'dinonaktifkan'}.', style:  TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant)),
         actions: [
-          TextButton(onPressed: () => Navigator.of(ctx).pop(false), child: const Text('Batal')),
+          TextButton(onPressed: () => Navigator.of(ctx).pop(false), child:  Text('Batal')),
           FilledButton(
             onPressed: () => Navigator.of(ctx).pop(true),
             style: FilledButton.styleFrom(backgroundColor: newValue ? AppColors.success : AppColors.error),
@@ -199,38 +199,38 @@ class _KelolaTagPageState extends State<KelolaTagPage> {
     final active = _tags.where((t) => (t['is_active'] as bool? ?? false)).length;
 
     return Scaffold(
-      backgroundColor: AppColors.background,
+      backgroundColor: Theme.of(context).colorScheme.surface,
       appBar: AppBar(
-        backgroundColor: AppColors.background,
+        backgroundColor: Theme.of(context).colorScheme.surface,
         elevation: 0,
         scrolledUnderElevation: 0,
         surfaceTintColor: Colors.transparent,
-        title: const Text(
+        title:  Text(
           'Kelola Tag',
-          style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700, color: AppColors.textPrimary, letterSpacing: 0.2),
+          style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700, color: Theme.of(context).colorScheme.onSurface, letterSpacing: 0.2),
         ),
-        iconTheme: const IconThemeData(color: AppColors.textPrimary),
+        iconTheme:  IconThemeData(color: Theme.of(context).colorScheme.onSurface),
       ),
       body: _isLoading
-          ? const Center(child: CircularProgressIndicator(strokeWidth: 2.5, color: AppColors.primary))
+          ?  Center(child: CircularProgressIndicator(strokeWidth: 2.5, color: AppColors.primary))
           : RefreshIndicator(
               onRefresh: _loadTags,
               color: AppColors.primary,
-              backgroundColor: AppColors.surface,
+              backgroundColor: Theme.of(context).colorScheme.surfaceContainerHighest,
               child: CustomScrollView(
-                physics: const AlwaysScrollableScrollPhysics(),
+                physics:  AlwaysScrollableScrollPhysics(),
                 slivers: [
                   // Stats
                   SliverToBoxAdapter(
                     child: Padding(
-                      padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
+                      padding:  EdgeInsets.fromLTRB(16, 8, 16, 12),
                       child: Row(
                         children: [
                           _statCard(total.toString(), 'Total Tag', AppColors.primary),
-                          const SizedBox(width: 10),
+                           SizedBox(width: 10),
                           _statCard(active.toString(), 'Aktif', AppColors.success),
-                          const SizedBox(width: 10),
-                          _statCard((total - active).toString(), 'Tidak Aktif', AppColors.textTertiary),
+                           SizedBox(width: 10),
+                          _statCard((total - active).toString(), 'Tidak Aktif', Theme.of(context).hintColor),
                         ],
                       ),
                     ),
@@ -238,14 +238,14 @@ class _KelolaTagPageState extends State<KelolaTagPage> {
                   // Add button
                   SliverToBoxAdapter(
                     child: Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 16),
+                      padding:  EdgeInsets.symmetric(horizontal: 16),
                       child: SizedBox(
                         width: double.infinity,
                         height: 48,
                         child: ElevatedButton.icon(
                           onPressed: () => _showTagSheet(null),
-                          icon: const Icon(Icons.add, size: 18),
-                          label: const Text('Tambah Tag', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700)),
+                          icon:  Icon(Icons.add, size: 18),
+                          label:  Text('Tambah Tag', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700)),
                           style: ElevatedButton.styleFrom(
                             backgroundColor: AppColors.primary,
                             foregroundColor: Colors.white,
@@ -256,27 +256,27 @@ class _KelolaTagPageState extends State<KelolaTagPage> {
                       ),
                     ),
                   ),
-                  const SliverToBoxAdapter(child: SizedBox(height: 12)),
+                   SliverToBoxAdapter(child: SizedBox(height: 12)),
                   // Search
                   SliverToBoxAdapter(
                     child: Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 16),
+                      padding:  EdgeInsets.symmetric(horizontal: 16),
                       child: Container(
                         decoration: BoxDecoration(
-                          color: AppColors.surface,
+                          color: Theme.of(context).colorScheme.surfaceContainerHighest,
                           borderRadius: BorderRadius.circular(14),
-                          border: Border.all(color: AppColors.border),
+                          border: Border.all(color: Theme.of(context).dividerColor),
                         ),
                         child: TextField(
                           onChanged: (v) => setState(() => _search = v),
-                          style: const TextStyle(fontSize: 15, color: AppColors.textPrimary, fontWeight: FontWeight.w500),
+                          style:  TextStyle(fontSize: 15, color: Theme.of(context).colorScheme.onSurface, fontWeight: FontWeight.w500),
                           decoration: InputDecoration(
                             hintText: 'Cari tag...',
-                            hintStyle: const TextStyle(color: AppColors.textTertiary, fontSize: 14),
-                            prefixIcon: const Icon(Icons.search, size: 20, color: AppColors.textTertiary),
+                            hintStyle:  TextStyle(color: Theme.of(context).hintColor, fontSize: 14),
+                            prefixIcon:  Icon(Icons.search, size: 20, color: Theme.of(context).hintColor),
                             filled: true,
-                            fillColor: AppColors.surface,
-                            contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 14),
+                            fillColor: Theme.of(context).colorScheme.surfaceContainerHighest,
+                            contentPadding:  EdgeInsets.symmetric(horizontal: 12, vertical: 14),
                             border: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: BorderSide.none),
                             enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: BorderSide.none),
                             focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: BorderSide.none),
@@ -285,19 +285,19 @@ class _KelolaTagPageState extends State<KelolaTagPage> {
                       ),
                     ),
                   ),
-                  const SliverToBoxAdapter(child: SizedBox(height: 12)),
+                   SliverToBoxAdapter(child: SizedBox(height: 12)),
                   // List
                   if (_filteredTags.isEmpty)
-                    const SliverToBoxAdapter(
+                     SliverToBoxAdapter(
                       child: Padding(
                         padding: EdgeInsets.all(48),
                         child: Center(
                           child: Column(
                             mainAxisSize: MainAxisSize.min,
                             children: [
-                              Icon(Icons.label_off_outlined, size: 48, color: AppColors.textTertiary),
+                              Icon(Icons.label_off_outlined, size: 48, color: Theme.of(context).hintColor),
                               SizedBox(height: 12),
-                              Text('Belum ada tag', style: TextStyle(fontSize: 14, color: AppColors.textSecondary)),
+                              Text('Belum ada tag', style: TextStyle(fontSize: 14, color: Theme.of(context).colorScheme.onSurfaceVariant)),
                             ],
                           ),
                         ),
@@ -307,13 +307,13 @@ class _KelolaTagPageState extends State<KelolaTagPage> {
                     SliverList(
                       delegate: SliverChildBuilderDelegate(
                         (ctx, i) => Padding(
-                          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 5),
+                          padding:  EdgeInsets.symmetric(horizontal: 16, vertical: 5),
                           child: _buildTagCard(_filteredTags[i]),
                         ),
                         childCount: _filteredTags.length,
                       ),
                     ),
-                  const SliverToBoxAdapter(child: SizedBox(height: 24)),
+                   SliverToBoxAdapter(child: SizedBox(height: 24)),
                 ],
               ),
             ),
@@ -323,17 +323,17 @@ class _KelolaTagPageState extends State<KelolaTagPage> {
   Widget _statCard(String value, String label, Color color) {
     return Expanded(
       child: Container(
-        padding: const EdgeInsets.symmetric(vertical: 10),
+        padding:  EdgeInsets.symmetric(vertical: 10),
         decoration: BoxDecoration(
-          color: AppColors.surface,
+          color: Theme.of(context).colorScheme.surfaceContainerHighest,
           borderRadius: BorderRadius.circular(14),
-          border: Border.all(color: AppColors.border),
+          border: Border.all(color: Theme.of(context).dividerColor),
         ),
         child: Column(
           children: [
             Text(value, style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: color)),
-            const SizedBox(height: 2),
-            Text(label, style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w500, color: AppColors.textTertiary)),
+             SizedBox(height: 2),
+            Text(label, style:  TextStyle(fontSize: 11, fontWeight: FontWeight.w500, color: Theme.of(context).hintColor)),
           ],
         ),
       ),
@@ -354,11 +354,11 @@ class _KelolaTagPageState extends State<KelolaTagPage> {
     }
 
     return Container(
-      padding: const EdgeInsets.all(14),
+      padding:  EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: AppColors.surface,
+        color: Theme.of(context).colorScheme.surfaceContainerHighest,
         borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: AppColors.border),
+        border: Border.all(color: Theme.of(context).dividerColor),
       ),
       child: Row(
         children: [
@@ -378,21 +378,21 @@ class _KelolaTagPageState extends State<KelolaTagPage> {
               ),
             ),
           ),
-          const SizedBox(width: 12),
+           SizedBox(width: 12),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
                   name,
-                  style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: AppColors.textPrimary),
+                  style:  TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: Theme.of(context).colorScheme.onSurface),
                   overflow: TextOverflow.ellipsis,
                 ),
-                const SizedBox(height: 4),
+                 SizedBox(height: 4),
                 Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                  padding:  EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                   decoration: BoxDecoration(
-                    color: isActive ? AppColors.success.withValues(alpha: 0.12) : AppColors.textTertiary.withValues(alpha: 0.12),
+                    color: isActive ? AppColors.success.withValues(alpha: 0.12) : Theme.of(context).hintColor.withValues(alpha: 0.12),
                     borderRadius: BorderRadius.circular(8),
                   ),
                   child: Text(
@@ -400,14 +400,14 @@ class _KelolaTagPageState extends State<KelolaTagPage> {
                     style: TextStyle(
                       fontSize: 10,
                       fontWeight: FontWeight.w700,
-                      color: isActive ? AppColors.success : AppColors.textTertiary,
+                      color: isActive ? AppColors.success : Theme.of(context).hintColor,
                     ),
                   ),
                 ),
               ],
             ),
           ),
-          const SizedBox(width: 8),
+           SizedBox(width: 8),
           // Toggle switch
           Switch(
             value: isActive,
@@ -415,18 +415,18 @@ class _KelolaTagPageState extends State<KelolaTagPage> {
             activeTrackColor: AppColors.success,
             activeThumbColor: Colors.white,
           ),
-          const SizedBox(width: 4),
+           SizedBox(width: 4),
           // More actions
           GestureDetector(
             onTap: () => _showTagActions(tagId, name),
             behavior: HitTestBehavior.opaque,
             child: Container(
-              padding: const EdgeInsets.all(8),
+              padding:  EdgeInsets.all(8),
               decoration: BoxDecoration(
-                color: AppColors.surfaceVariant.withValues(alpha: 0.5),
+                color: Theme.of(context).colorScheme.surfaceContainerHighest.withValues(alpha: 0.5),
                 borderRadius: BorderRadius.circular(10),
               ),
-              child: const Icon(Icons.more_vert, size: 18, color: AppColors.textTertiary),
+              child:  Icon(Icons.more_vert, size: 18, color: Theme.of(context).hintColor),
             ),
           ),
         ],
@@ -441,11 +441,11 @@ class _KelolaTagPageState extends State<KelolaTagPage> {
       isScrollControlled: true,
       builder: (_) => SafeArea(
         child: Container(
-          decoration: const BoxDecoration(
-            color: AppColors.surface,
+          decoration:  BoxDecoration(
+            color: Theme.of(context).colorScheme.surfaceContainerHighest,
             borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
           ),
-          padding: const EdgeInsets.all(20),
+          padding:  EdgeInsets.all(20),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -454,12 +454,12 @@ class _KelolaTagPageState extends State<KelolaTagPage> {
                 child: Container(
                   width: 36,
                   height: 4,
-                  decoration: BoxDecoration(color: AppColors.border, borderRadius: BorderRadius.circular(2)),
+                  decoration: BoxDecoration(color: Theme.of(context).dividerColor, borderRadius: BorderRadius.circular(2)),
                 ),
               ),
-              const SizedBox(height: 16),
-              Text(tagName, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700, color: AppColors.textPrimary)),
-              const SizedBox(height: 12),
+               SizedBox(height: 16),
+              Text(tagName, style:  TextStyle(fontSize: 17, fontWeight: FontWeight.w700, color: Theme.of(context).colorScheme.onSurface)),
+               SizedBox(height: 12),
               _actionTile(Icons.edit_outlined, 'Edit Tag', AppColors.primary, () {
                 Navigator.of(context).pop();
                 _showTagSheet(tagId);
@@ -468,7 +468,7 @@ class _KelolaTagPageState extends State<KelolaTagPage> {
                 Navigator.of(context).pop();
                 _deleteTag(tagId);
               }),
-              const SizedBox(height: 8),
+               SizedBox(height: 8),
             ],
           ),
         ),
@@ -481,8 +481,8 @@ class _KelolaTagPageState extends State<KelolaTagPage> {
       onTap: onTap,
       behavior: HitTestBehavior.opaque,
       child: Container(
-        margin: const EdgeInsets.only(bottom: 6),
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+        margin:  EdgeInsets.only(bottom: 6),
+        padding:  EdgeInsets.symmetric(horizontal: 14, vertical: 12),
         decoration: BoxDecoration(
           color: color.withValues(alpha: 0.08),
           borderRadius: BorderRadius.circular(12),
@@ -491,9 +491,9 @@ class _KelolaTagPageState extends State<KelolaTagPage> {
         child: Row(
           children: [
             Icon(icon, size: 20, color: color),
-            const SizedBox(width: 12),
+             SizedBox(width: 12),
             Text(label, style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: color)),
-            const Spacer(),
+             Spacer(),
             Icon(Icons.chevron_right, size: 18, color: color.withValues(alpha: 0.5)),
           ],
         ),
@@ -546,7 +546,7 @@ class _TagSheet extends StatefulWidget {
   final Color initialColor;
   final void Function(String name, int sort, Color color) onSave;
 
-  const _TagSheet({
+   _TagSheet({
     required this.isEdit,
     required this.nameController,
     required this.sortController,
@@ -561,7 +561,7 @@ class _TagSheet extends StatefulWidget {
 class _TagSheetState extends State<_TagSheet> {
   late Color _color;
 
-  static const _presetColors = [
+  static final _presetColors = [
     AppColors.primary,
     Colors.red,
     Colors.orange,
@@ -583,8 +583,8 @@ class _TagSheetState extends State<_TagSheet> {
   @override
   Widget build(BuildContext context) {
     return Container(
-      decoration: const BoxDecoration(
-        color: AppColors.surface,
+      decoration:  BoxDecoration(
+        color: Theme.of(context).colorScheme.surfaceContainerHighest,
         borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
       ),
       padding: EdgeInsets.only(
@@ -602,36 +602,36 @@ class _TagSheetState extends State<_TagSheet> {
               child: Container(
                 width: 36,
                 height: 4,
-                decoration: BoxDecoration(color: AppColors.border, borderRadius: BorderRadius.circular(2)),
+                decoration: BoxDecoration(color: Theme.of(context).dividerColor, borderRadius: BorderRadius.circular(2)),
               ),
             ),
-            const SizedBox(height: 16),
+             SizedBox(height: 16),
             Text(
               widget.isEdit ? 'Edit Tag' : 'Tambah Tag',
-              style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700, color: AppColors.textPrimary),
+              style:  TextStyle(fontSize: 18, fontWeight: FontWeight.w700, color: Theme.of(context).colorScheme.onSurface),
             ),
-            const SizedBox(height: 4),
+             SizedBox(height: 4),
             Text(
               widget.isEdit ? 'Perbarui nama dan warna tag.' : 'Buat tag baru untuk kategori postingan.',
-              style: const TextStyle(fontSize: 13, color: AppColors.textSecondary),
+              style:  TextStyle(fontSize: 13, color: Theme.of(context).colorScheme.onSurfaceVariant),
             ),
-            const SizedBox(height: 16),
+             SizedBox(height: 16),
             TextField(
               controller: widget.nameController,
-              style: const TextStyle(color: AppColors.textPrimary),
+              style:  TextStyle(color: Theme.of(context).colorScheme.onSurface),
               decoration: _sheetInputDecoration('Nama Tag', 'Informasi'),
             ),
-            const SizedBox(height: 12),
+             SizedBox(height: 12),
             TextField(
               controller: widget.sortController,
               keyboardType: TextInputType.number,
               inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-              style: const TextStyle(color: AppColors.textPrimary),
+              style:  TextStyle(color: Theme.of(context).colorScheme.onSurface),
               decoration: _sheetInputDecoration('Urutan (Sort Order)', '1'),
             ),
-            const SizedBox(height: 16),
-            const Text('Warna Tag', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: AppColors.textPrimary)),
-            const SizedBox(height: 10),
+             SizedBox(height: 16),
+             Text('Warna Tag', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: Theme.of(context).colorScheme.onSurface)),
+             SizedBox(height: 10),
             Wrap(
               spacing: 10,
               runSpacing: 10,
@@ -647,17 +647,17 @@ class _TagSheetState extends State<_TagSheet> {
                       shape: BoxShape.circle,
                       border: selected
                           ? Border.all(color: Colors.white, width: 3)
-                          : Border.all(color: AppColors.border),
+                          : Border.all(color: Theme.of(context).dividerColor),
                       boxShadow: selected
                           ? [BoxShadow(color: c.withValues(alpha: 0.4), blurRadius: 8)]
                           : null,
                     ),
-                    child: selected ? const Center(child: Icon(Icons.check, size: 18, color: Colors.white)) : null,
+                    child: selected ?  Center(child: Icon(Icons.check, size: 18, color: Colors.white)) : null,
                   ),
                 );
               }).toList(),
             ),
-            const SizedBox(height: 20),
+             SizedBox(height: 20),
             SizedBox(
               width: double.infinity,
               height: 52,
@@ -673,21 +673,21 @@ class _TagSheetState extends State<_TagSheet> {
                   elevation: 0,
                   shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
                 ),
-                child: Text(widget.isEdit ? 'Simpan' : 'Tambah', style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
+                child: Text(widget.isEdit ? 'Simpan' : 'Tambah', style:  TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
               ),
             ),
-            const SizedBox(height: 8),
+             SizedBox(height: 8),
             SizedBox(
               width: double.infinity,
               height: 44,
               child: OutlinedButton(
                 onPressed: () => Navigator.of(context).pop(),
                 style: OutlinedButton.styleFrom(
-                  foregroundColor: AppColors.textSecondary,
-                  side: const BorderSide(color: AppColors.border),
+                  foregroundColor: Theme.of(context).colorScheme.onSurfaceVariant,
+                  side:  BorderSide(color: Theme.of(context).dividerColor),
                   shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
                 ),
-                child: const Text('Batal', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600)),
+                child:  Text('Batal', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600)),
               ),
             ),
           ],
@@ -700,13 +700,13 @@ class _TagSheetState extends State<_TagSheet> {
     return InputDecoration(
       labelText: label,
       hintText: hint,
-      labelStyle: const TextStyle(color: AppColors.textSecondary, fontSize: 13),
-      hintStyle: const TextStyle(color: AppColors.textTertiary, fontSize: 14),
+      labelStyle:  TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant, fontSize: 13),
+      hintStyle:  TextStyle(color: Theme.of(context).hintColor, fontSize: 14),
       filled: true,
-      fillColor: AppColors.background.withValues(alpha: 0.6),
-      border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: const BorderSide(color: AppColors.border)),
-      enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: const BorderSide(color: AppColors.border)),
-      focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: const BorderSide(color: AppColors.primary, width: 1.5)),
+      fillColor: Theme.of(context).colorScheme.surfaceContainerHighest.withValues(alpha: 0.6),
+      border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide:  BorderSide(color: Theme.of(context).dividerColor)),
+      enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide:  BorderSide(color: Theme.of(context).dividerColor)),
+      focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide:  BorderSide(color: AppColors.primary, width: 1.5)),
     );
   }
 }

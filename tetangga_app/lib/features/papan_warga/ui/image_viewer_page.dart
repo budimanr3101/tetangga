@@ -140,7 +140,7 @@ class _ImageViewerPageState extends State<ImageViewerPage> {
                     decoration: BoxDecoration(
                       color: isActive
                           ? Colors.white
-                          : Colors.white.withValues(alpha: 0.4),
+                          : Theme.of(context).dividerColor.withValues(alpha: 0.4),
                       borderRadius: BorderRadius.circular(3),
                     ),
                   );

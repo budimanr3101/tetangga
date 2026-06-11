@@ -16,7 +16,7 @@ class AnnouncementCard extends StatelessWidget {
   final VoidCallback? onEdit;
   final bool showAdminActions;
 
-  const AnnouncementCard({
+   AnnouncementCard({
     super.key,
     required this.announcement,
     this.isUnread = false,
@@ -76,10 +76,10 @@ class AnnouncementCard extends StatelessWidget {
         children: [
           Container(
             decoration: BoxDecoration(
-              color: AppColors.surface,
+              color: Theme.of(context).colorScheme.surfaceContainerHighest,
               borderRadius: BorderRadius.circular(14),
               border: Border.all(
-                color: isUnread ? AppColors.primary.withValues(alpha: 0.25) : AppColors.border,
+                color: isUnread ? AppColors.primary.withValues(alpha: 0.25)  : Theme.of(context).dividerColor,
                 width: isUnread ? 1.5 : 1,
               ),
             ),
@@ -93,7 +93,7 @@ class AnnouncementCard extends StatelessWidget {
                     Container(width: 4, color: _priorityColor),
                     Expanded(
                       child: Padding(
-                        padding: const EdgeInsets.all(14),
+                        padding:  EdgeInsets.all(14),
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
@@ -101,7 +101,7 @@ class AnnouncementCard extends StatelessWidget {
                             Row(
                               children: [
                                 Container(
-                                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                                  padding:  EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                                   decoration: BoxDecoration(
                                     color: _priorityColor.withValues(alpha: 0.10),
                                     borderRadius: BorderRadius.circular(8),
@@ -113,9 +113,9 @@ class AnnouncementCard extends StatelessWidget {
                                   ),
                                 ),
                                 if (announcement.isPinned) ...[
-                                  const SizedBox(width: 6),
+                                   SizedBox(width: 6),
                                   Container(
-                                    padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 3),
+                                    padding:  EdgeInsets.symmetric(horizontal: 6, vertical: 3),
                                     decoration: BoxDecoration(
                                       color: AppColors.warning.withValues(alpha: 0.12),
                                       borderRadius: BorderRadius.circular(8),
@@ -124,7 +124,7 @@ class AnnouncementCard extends StatelessWidget {
                                       mainAxisSize: MainAxisSize.min,
                                       children: [
                                         Icon(Icons.push_pin, size: 9, color: AppColors.warning),
-                                        const SizedBox(width: 3),
+                                         SizedBox(width: 3),
                                         Text(
                                           'DISEMATKAN',
                                           style: TextStyle(fontSize: 9, fontWeight: FontWeight.w800, color: AppColors.warning, letterSpacing: 0.3),
@@ -133,22 +133,22 @@ class AnnouncementCard extends StatelessWidget {
                                     ),
                                   ),
                                 ],
-                                const Spacer(),
+                                 Spacer(),
                                 if (showAdminActions)
                                   GestureDetector(
                                     onTap: () => _showActionSheet(context),
                                     child: Container(
-                                      padding: const EdgeInsets.all(6),
+                                      padding:  EdgeInsets.all(6),
                                       decoration: BoxDecoration(
-                                        color: AppColors.surfaceVariant.withValues(alpha: 0.5),
+                                        color: Theme.of(context).colorScheme.surfaceContainerHighest.withValues(alpha: 0.5),
                                         borderRadius: BorderRadius.circular(8),
                                       ),
-                                      child: const Icon(Icons.more_horiz, size: 16, color: AppColors.textTertiary),
+                                      child:  Icon(Icons.more_horiz, size: 16, color: Theme.of(context).hintColor),
                                     ),
                                   ),
                               ],
                             ),
-                            const SizedBox(height: 10),
+                             SizedBox(height: 10),
                             // Title + thumbnail
                             Row(
                               crossAxisAlignment: CrossAxisAlignment.start,
@@ -159,14 +159,14 @@ class AnnouncementCard extends StatelessWidget {
                                     children: [
                                       Text(
                                         announcement.title,
-                                        style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: AppColors.textPrimary, letterSpacing: -0.2),
+                                        style:  TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: Theme.of(context).colorScheme.onSurface, letterSpacing: -0.2),
                                         maxLines: 2,
                                         overflow: TextOverflow.ellipsis,
                                       ),
-                                      const SizedBox(height: 4),
+                                       SizedBox(height: 4),
                                       Text(
                                         announcement.body,
-                                        style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w400, color: AppColors.textSecondary, height: 1.5),
+                                        style:  TextStyle(fontSize: 13, fontWeight: FontWeight.w400, color: Theme.of(context).colorScheme.onSurfaceVariant, height: 1.5),
                                         maxLines: 2,
                                         overflow: TextOverflow.ellipsis,
                                       ),
@@ -174,7 +174,7 @@ class AnnouncementCard extends StatelessWidget {
                                   ),
                                 ),
                                 if (_firstImageUrl != null) ...[
-                                  const SizedBox(width: 12),
+                                   SizedBox(width: 12),
                                   ClipRRect(
                                     borderRadius: BorderRadius.circular(10),
                                     child: Image.network(
@@ -185,34 +185,34 @@ class AnnouncementCard extends StatelessWidget {
                                       errorBuilder: (context, error, stackTrace) => Container(
                                         width: 64,
                                         height: 64,
-                                        color: AppColors.surfaceVariant,
-                                        child: const Icon(Icons.image_outlined, size: 20, color: AppColors.textTertiary),
+                                        color: Theme.of(context).colorScheme.surfaceContainerHighest,
+                                        child:  Icon(Icons.image_outlined, size: 20, color: Theme.of(context).hintColor),
                                       ),
                                     ),
                                   ),
                                 ],
                               ],
                             ),
-                            const SizedBox(height: 10),
+                             SizedBox(height: 10),
                             // Footer
                             Row(
                               children: [
-                                Icon(Icons.schedule_outlined, size: 12, color: AppColors.textTertiary),
-                                const SizedBox(width: 4),
+                                Icon(Icons.schedule_outlined, size: 12, color: Theme.of(context).hintColor),
+                                 SizedBox(width: 4),
                                 Text(
                                   _formatTimestamp(announcement.createdAt),
-                                  style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w500, color: AppColors.textTertiary),
+                                  style:  TextStyle(fontSize: 11, fontWeight: FontWeight.w500, color: Theme.of(context).hintColor),
                                 ),
-                                const SizedBox(width: 8),
+                                 SizedBox(width: 8),
                                 Container(
                                   width: 3,
                                   height: 3,
-                                  decoration: const BoxDecoration(shape: BoxShape.circle, color: AppColors.textTertiary),
+                                  decoration:  BoxDecoration(shape: BoxShape.circle, color: Theme.of(context).hintColor),
                                 ),
-                                const SizedBox(width: 8),
+                                 SizedBox(width: 8),
                                 Text(
                                   announcement.authorName,
-                                  style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w500, color: AppColors.textTertiary),
+                                  style:  TextStyle(fontSize: 11, fontWeight: FontWeight.w500, color: Theme.of(context).hintColor),
                                 ),
                               ],
                             ),
@@ -233,7 +233,7 @@ class AnnouncementCard extends StatelessWidget {
               child: Container(
                 width: 8,
                 height: 8,
-                decoration: const BoxDecoration(color: AppColors.primary, shape: BoxShape.circle),
+                decoration:  BoxDecoration(color: AppColors.primary, shape: BoxShape.circle),
               ),
             ),
         ],
@@ -248,26 +248,26 @@ class AnnouncementCard extends StatelessWidget {
       builder: (sheetCtx) {
         return SafeArea(
           child: Container(
-            decoration: const BoxDecoration(
-              color: AppColors.surface,
+            decoration:  BoxDecoration(
+              color: Theme.of(ctx).colorScheme.surfaceContainerHighest,
               borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
             ),
-            padding: const EdgeInsets.fromLTRB(20, 12, 20, 20),
+            padding:  EdgeInsets.fromLTRB(20, 12, 20, 20),
             child: Column(
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Center(
-                  child: Container(width: 36, height: 4, decoration: BoxDecoration(color: AppColors.border, borderRadius: BorderRadius.circular(2))),
+                  child: Container(width: 36, height: 4, decoration: BoxDecoration(color: Theme.of(ctx).dividerColor, borderRadius: BorderRadius.circular(2))),
                 ),
-                const SizedBox(height: 16),
+                 SizedBox(height: 16),
                 Text(
                   announcement.title,
-                  style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: AppColors.textPrimary),
+                  style:  TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: Theme.of(ctx).colorScheme.onSurface),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                 ),
-                const SizedBox(height: 12),
+                 SizedBox(height: 12),
                 _actionTile(
                   icon: announcement.isPinned ? Icons.push_pin_outlined : Icons.push_pin,
                   label: announcement.isPinned ? 'Lepas Sematan' : 'Sematkan',
@@ -295,16 +295,16 @@ class AnnouncementCard extends StatelessWidget {
                     final confirmed = await showDialog<bool>(
                       context: ctx,
                       builder: (dctx) => AlertDialog(
-                        backgroundColor: AppColors.surface,
+                        backgroundColor: Theme.of(ctx).colorScheme.surfaceContainerHighest,
                         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-                        title: const Text('Hapus Pengumuman?', style: TextStyle(color: AppColors.textPrimary, fontWeight: FontWeight.w700)),
-                        content: const Text('Pengumuman akan dihapus permanen.', style: TextStyle(color: AppColors.textSecondary)),
+                        title:  Text('Hapus Pengumuman?', style: TextStyle(color: Theme.of(ctx).colorScheme.onSurface, fontWeight: FontWeight.w700)),
+                        content:  Text('Pengumuman akan dihapus permanen.', style: TextStyle(color: Theme.of(ctx).colorScheme.onSurfaceVariant)),
                         actions: [
-                          TextButton(onPressed: () => Navigator.of(dctx).pop(false), child: const Text('Batal')),
+                          TextButton(onPressed: () => Navigator.of(dctx).pop(false), child:  Text('Batal')),
                           FilledButton(
                             onPressed: () => Navigator.of(dctx).pop(true),
                             style: FilledButton.styleFrom(backgroundColor: AppColors.error),
-                            child: const Text('Hapus'),
+                            child:  Text('Hapus'),
                           ),
                         ],
                       ),
@@ -312,7 +312,7 @@ class AnnouncementCard extends StatelessWidget {
                     if (confirmed == true) onDelete?.call();
                   },
                 ),
-                const SizedBox(height: 8),
+                 SizedBox(height: 8),
               ],
             ),
           ),
@@ -326,8 +326,8 @@ class AnnouncementCard extends StatelessWidget {
       onTap: onTap,
       behavior: HitTestBehavior.opaque,
       child: Container(
-        margin: const EdgeInsets.only(bottom: 6),
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+        margin:  EdgeInsets.only(bottom: 6),
+        padding:  EdgeInsets.symmetric(horizontal: 14, vertical: 12),
         decoration: BoxDecoration(
           color: color.withValues(alpha: 0.08),
           borderRadius: BorderRadius.circular(12),
@@ -336,9 +336,9 @@ class AnnouncementCard extends StatelessWidget {
         child: Row(
           children: [
             Icon(icon, size: 20, color: color),
-            const SizedBox(width: 12),
+             SizedBox(width: 12),
             Text(label, style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: color)),
-            const Spacer(),
+             Spacer(),
             Icon(Icons.chevron_right, size: 18, color: color.withValues(alpha: 0.5)),
           ],
         ),

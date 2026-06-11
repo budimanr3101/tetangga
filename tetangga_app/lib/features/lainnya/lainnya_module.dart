@@ -24,6 +24,7 @@ import 'package:tetangga_app/features/pengumuman/ui/announcement_detail_page.dar
 import 'package:tetangga_app/features/pengumuman/ui/announcement_list_page.dart';
 import 'package:tetangga_app/features/pengumuman/ui/create_announcement_page.dart';
 import 'package:tetangga_app/shell/theme/app_theme.dart';
+import 'package:tetangga_app/shell/theme/theme_cubit.dart';
 
 /// Lainnya (More) module — profile, settings, community info, logout.
 class LainnyaModule implements FeatureModule {
@@ -50,10 +51,10 @@ class LainnyaModule implements FeatureModule {
   String get routePath => '/lainnya';
 
   @override
-  List<ModulePermission> get permissions => const [];
+  List<ModulePermission> get permissions =>  [];
 
   @override
-  List<ModuleNotificationType> get notificationTypes => const [];
+  List<ModuleNotificationType> get notificationTypes =>  [];
 
   @override
   Future<void> initialize(CoreServices services) async {
@@ -74,7 +75,7 @@ class LainnyaModule implements FeatureModule {
 class _LainnyaPage extends StatefulWidget {
   final CoreServices services;
 
-  const _LainnyaPage({required this.services});
+   _LainnyaPage({required this.services});
 
   @override
   State<_LainnyaPage> createState() => _LainnyaPageState();
@@ -91,12 +92,12 @@ class _LainnyaPageState extends State<_LainnyaPage> {
   /// Without this refresh, role changes made by an admin AFTER the user logged
   /// in would only be reflected after a logout/login cycle, causing the badge
   /// here to disagree with the admin panel.
-  List<String> _liveRoles = const [];
+  List<String> _liveRoles =  [];
 
   /// Optional pretty display labels per role. Maps `role_name` →
   /// `role_definitions.display_name` (e.g., 'security' → 'Security') so the
   /// badge renders the same way as the admin panel.
-  Map<String, String> _roleDisplayNames = const {};
+  Map<String, String> _roleDisplayNames =  {};
 
   @override
   void initState() {
@@ -191,21 +192,21 @@ class _LainnyaPageState extends State<_LainnyaPage> {
       
       body: SafeArea(
         child: SingleChildScrollView(
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+          padding:  EdgeInsets.symmetric(horizontal: 16, vertical: 8),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               // Profile card
               _staggered(0, _buildProfileCard(context, _displayName, _unit, _avatarUrl)),
-              const SizedBox(height: 24),
+               SizedBox(height: 24),
               // Community info section
               _staggered(1, _sectionLabel('Komunitas')),
-              const SizedBox(height: 8),
+               SizedBox(height: 8),
               _staggered(2, _buildCommunityCard(tenantConfig.name, tenantConfig.inviteCode)),
-              const SizedBox(height: 24),
+               SizedBox(height: 24),
               // Account section
               _staggered(3, _sectionLabel('Akun')),
-              const SizedBox(height: 8),
+               SizedBox(height: 8),
               _staggered(4, _buildMenuCard([
                 _MenuItem(Icons.person_outline, 'Edit Profil', iconColor: AppColors.primary, onTap: () async {
                   await Navigator.of(context).push(
@@ -221,37 +222,37 @@ class _LainnyaPageState extends State<_LainnyaPage> {
                 }),
                 _MenuItem(Icons.notifications_outlined, 'Notifikasi', iconColor: AppColors.info, onTap: () {
                   Navigator.of(context).push(
-                    _buildRoute(builder: (_) => const NotificationPreferencesPage()),
+                    _buildRoute(builder: (_) =>  NotificationPreferencesPage()),
                   );
                 }),
               ])),
-              const SizedBox(height: 24),
+               SizedBox(height: 24),
               // Admin section (only for admin/super_admin)
               if (isAdmin) ...[
                 _staggered(5, _sectionLabel('Admin')),
-                const SizedBox(height: 8),
+                 SizedBox(height: 8),
                 _staggered(6, _buildMenuCard([
                   _MenuItem(Icons.people_outline, 'Kelola Warga', iconColor: AppColors.success, onTap: () {
                     Navigator.of(context).push(
-                      _buildRoute(builder: (_) => const KelolaWargaPage()),
+                      _buildRoute(builder: (_) =>  KelolaWargaPage()),
                     );
                   }),
                   _MenuItem(Icons.shield_outlined, 'Kelola Role', iconColor: AppColors.primary, onTap: () {
                     Navigator.of(context).push(
-                      _buildRoute(builder: (_) => const KelolaRolePage()),
+                      _buildRoute(builder: (_) =>  KelolaRolePage()),
                     );
                   }),
                   _MenuItem(Icons.tag, 'Kelola Tag', iconColor: AppColors.secondary, onTap: () {
                     Navigator.of(context).push(
-                      _buildRoute(builder: (_) => const KelolaTagPage()),
+                      _buildRoute(builder: (_) =>  KelolaTagPage()),
                     );
                   }),
                 ])),
-                const SizedBox(height: 24),
+                 SizedBox(height: 24),
               ],
               // Features section
               _staggered(7, _sectionLabel('Fitur')),
-              const SizedBox(height: 8),
+               SizedBox(height: 8),
               _staggered(8, _buildMenuCard([
                 if (isAdmin && tenantConfig.activeModuleIds.contains('pengumuman'))
                   _MenuItem(Icons.campaign_outlined, 'Pengumuman', iconColor: AppColors.info, onTap: () {
@@ -267,30 +268,33 @@ class _LainnyaPageState extends State<_LainnyaPage> {
                     );
                   }),
               ])),
-              const SizedBox(height: 24),
+               SizedBox(height: 24),
               // App section
               _staggered(9, _sectionLabel('Aplikasi')),
-              const SizedBox(height: 8),
+               SizedBox(height: 8),
               _staggered(10, _buildMenuCard([
-                _MenuItem(Icons.help_outline, 'Bantuan', iconColor: AppColors.textSecondary, onTap: () {
+                _MenuItem(Icons.dark_mode, 'Tampilan', iconColor: AppColors.primary, onTap: () {
+                  _showThemePicker(context);
+                }),
+                _MenuItem(Icons.help_outline, 'Bantuan', iconColor: Theme.of(context).colorScheme.onSurfaceVariant, onTap: () {
                   _showHelpPage(context);
                 }),
                 _MenuItem(Icons.info_outline, 'Tentang Tetangga', iconColor: AppColors.primary, onTap: () {
                   _showAboutDialog(context);
                 }),
               ])),
-              const SizedBox(height: 24),
+               SizedBox(height: 24),
               // Logout
               _staggered(11, _buildLogoutButton(context)),
-              const SizedBox(height: 32),
+               SizedBox(height: 32),
               // Version
-              _staggered(12, const Center(
+              _staggered(12,  Center(
                 child: Text(
                   'Tetangga v1.0.0',
-                  style: TextStyle(fontSize: 12, color: AppColors.textTertiary),
+                  style: TextStyle(fontSize: 12, color: Theme.of(context).hintColor),
                 ),
               )),
-              const SizedBox(height: 16),
+               SizedBox(height: 16),
             ],
           ),
         ),
@@ -309,13 +313,13 @@ class _LainnyaPageState extends State<_LainnyaPage> {
             borderRadius: BorderRadius.circular(2),
           ),
         ),
-        const SizedBox(width: 8),
+         SizedBox(width: 8),
         Text(
           label,
-          style: const TextStyle(
+          style:  TextStyle(
             fontSize: 13,
             fontWeight: FontWeight.w700,
-            color: AppColors.textSecondary,
+            color: Theme.of(context).colorScheme.onSurfaceVariant,
             letterSpacing: 0.3,
           ),
         ),
@@ -341,7 +345,7 @@ class _LainnyaPageState extends State<_LainnyaPage> {
 
   Widget _buildProfileCard(BuildContext context, String name, String unit, String? avatarUrl) {
     return Container(
-      padding: const EdgeInsets.all(20),
+      padding:  EdgeInsets.all(20),
       decoration: BoxDecoration(
         gradient: LinearGradient(
           begin: Alignment.topLeft,
@@ -357,7 +361,7 @@ class _LainnyaPageState extends State<_LainnyaPage> {
           BoxShadow(
             color: AppColors.primary.withValues(alpha: 0.08),
             blurRadius: 20,
-            offset: const Offset(0, 6),
+            offset:  Offset(0, 6),
           ),
         ],
       ),
@@ -365,7 +369,7 @@ class _LainnyaPageState extends State<_LainnyaPage> {
         children: [
           // Avatar with glow ring
           Container(
-            padding: const EdgeInsets.all(3),
+            padding:  EdgeInsets.all(3),
             decoration: BoxDecoration(
               shape: BoxShape.circle,
               border: Border.all(color: AppColors.primary.withValues(alpha: 0.4), width: 2),
@@ -389,40 +393,40 @@ class _LainnyaPageState extends State<_LainnyaPage> {
                   : _avatarFallback(name),
             ),
           ),
-          const SizedBox(width: 16),
+           SizedBox(width: 16),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
                   name,
-                  style: const TextStyle(
+                  style:  TextStyle(
                     fontSize: 20,
                     fontWeight: FontWeight.w800,
-                    color: AppColors.textPrimary,
+                    color: Theme.of(context).colorScheme.onSurface,
                     letterSpacing: -0.3,
                   ),
                 ),
-                const SizedBox(height: 4),
+                 SizedBox(height: 4),
                 Row(
                   children: [
-                    const Icon(Icons.location_on_outlined, size: 14, color: AppColors.primary),
-                    const SizedBox(width: 4),
+                     Icon(Icons.location_on_outlined, size: 14, color: AppColors.primary),
+                     SizedBox(width: 4),
                     Expanded(
                       child: Text(
                         unit.isNotEmpty ? unit : 'Warga',
-                        style: const TextStyle(
+                        style:  TextStyle(
                           fontSize: 14,
-                          color: AppColors.textSecondary,
+                          color: Theme.of(context).colorScheme.onSurfaceVariant,
                         ),
                         overflow: TextOverflow.ellipsis,
                       ),
                     ),
                   ],
                 ),
-                const SizedBox(height: 8),
+                 SizedBox(height: 8),
                 Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                  padding:  EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                   decoration: BoxDecoration(
                     color: AppColors.primary.withValues(alpha: 0.12),
                     borderRadius: BorderRadius.circular(10),
@@ -430,7 +434,7 @@ class _LainnyaPageState extends State<_LainnyaPage> {
                   ),
                   child: Text(
                     _formatRoleBadge(),
-                    style: const TextStyle(
+                    style:  TextStyle(
                       fontSize: 10,
                       fontWeight: FontWeight.w800,
                       color: AppColors.primary,
@@ -450,8 +454,8 @@ class _LainnyaPageState extends State<_LainnyaPage> {
               _loadProfile();
             },
             child: Container(
-              padding: const EdgeInsets.all(8),
-              child: const Icon(Icons.edit_outlined, size: 20, color: AppColors.textTertiary),
+              padding:  EdgeInsets.all(8),
+              child:  Icon(Icons.edit_outlined, size: 20, color: Theme.of(context).hintColor),
             ),
           ),
         ],
@@ -463,23 +467,28 @@ class _LainnyaPageState extends State<_LainnyaPage> {
     return Container(
       width: 60,
       height: 60,
-      color: AppColors.surfaceVariant,
+      color: Theme.of(context).colorScheme.surfaceContainerHighest,
       child: Center(
         child: Text(
           name.isNotEmpty ? name[0].toUpperCase() : '?',
-          style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w700, color: AppColors.primary),
+          style:  TextStyle(fontSize: 24, fontWeight: FontWeight.w700, color: AppColors.primary),
         ),
       ),
     );
   }
 
   Widget _buildCommunityCard(String communityName, String inviteCode) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final cardColor = isDark ? AppColors.surface :  Color(0xFFF8FAFC);
+    final borderColor = isDark ? AppColors.border :  Color(0xFFE2E8F0);
+    final textColor = isDark ? Theme.of(context).colorScheme.onSurface :  Color(0xFF1E293B);
+    final subtitleColor = isDark ? Theme.of(context).colorScheme.onSurfaceVariant :  Color(0xFF64748B);
     return Container(
-      padding: const EdgeInsets.all(16),
+      padding:  EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: AppColors.surface,
+        color: cardColor,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: AppColors.border),
+        border: Border.all(color: borderColor),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -500,25 +509,25 @@ class _LainnyaPageState extends State<_LainnyaPage> {
                   ),
                   borderRadius: BorderRadius.circular(10),
                 ),
-                child: const Icon(Icons.holiday_village, size: 20, color: AppColors.primary),
+                child:  Icon(Icons.holiday_village, size: 20, color: AppColors.primary),
               ),
-              const SizedBox(width: 12),
+               SizedBox(width: 12),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
                       communityName,
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 15,
                         fontWeight: FontWeight.w700,
-                        color: AppColors.textPrimary,
+                        color: textColor,
                       ),
                     ),
-                    const SizedBox(height: 2),
-                    const Text(
+                     SizedBox(height: 2),
+                    Text(
                       'Cluster',
-                      style: TextStyle(fontSize: 12, color: AppColors.textSecondary),
+                      style: TextStyle(fontSize: 12, color: subtitleColor),
                     ),
                   ],
                 ),
@@ -526,47 +535,47 @@ class _LainnyaPageState extends State<_LainnyaPage> {
             ],
           ),
           if (inviteCode.isNotEmpty) ...[
-            const SizedBox(height: 12),
+             SizedBox(height: 12),
             GestureDetector(
               onTap: () {
                 Clipboard.setData(ClipboardData(text: inviteCode));
-                ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+                ScaffoldMessenger.of(context).showSnackBar( SnackBar(
                   content: Text('Kode disalin!'),
                   behavior: SnackBarBehavior.floating,
                   duration: Duration(seconds: 1),
                 ));
               },
               child: Container(
-                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                padding:  EdgeInsets.symmetric(horizontal: 12, vertical: 10),
                 decoration: BoxDecoration(
-                  color: AppColors.surfaceVariant,
+                  color: Theme.of(context).colorScheme.surfaceContainerHighest,
                   borderRadius: BorderRadius.circular(10),
                 ),
                 child: Row(
                   children: [
-                    const Icon(Icons.vpn_key_outlined, size: 16, color: AppColors.textSecondary),
-                    const SizedBox(width: 8),
-                    const Text(
+                     Icon(Icons.vpn_key_outlined, size: 16, color: Theme.of(context).colorScheme.onSurfaceVariant),
+                     SizedBox(width: 8),
+                     Text(
                       'Kode Undangan: ',
-                      style: TextStyle(fontSize: 12, color: AppColors.textSecondary),
+                      style: TextStyle(fontSize: 12, color: Theme.of(context).colorScheme.onSurfaceVariant),
                     ),
                     Text(
                       inviteCode,
-                      style: const TextStyle(
+                      style:  TextStyle(
                         fontSize: 13,
                         fontWeight: FontWeight.w700,
                         color: AppColors.primary,
                         letterSpacing: 1.2,
                       ),
                     ),
-                    const Spacer(),
+                     Spacer(),
                     Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                      padding:  EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                       decoration: BoxDecoration(
                         color: AppColors.primary.withValues(alpha: 0.1),
                         borderRadius: BorderRadius.circular(6),
                       ),
-                      child: const Text(
+                      child:  Text(
                         'Salin',
                         style: TextStyle(
                           fontSize: 11,
@@ -586,11 +595,18 @@ class _LainnyaPageState extends State<_LainnyaPage> {
   }
 
   Widget _buildMenuCard(List<_MenuItem> items) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final cardColor = isDark ? AppColors.surface :  Color(0xFFF8FAFC);
+    final borderColor = isDark ? AppColors.border :  Color(0xFFE2E8F0);
+    final dividerColor = isDark ? AppColors.divider :  Color(0xFFE2E8F0);
+    final textColor = isDark ? Theme.of(context).colorScheme.onSurface :  Color(0xFF1E293B);
+    final subtitleColor = isDark ? Theme.of(context).colorScheme.onSurfaceVariant :  Color(0xFF64748B);
+    final iconMutedColor = isDark ? Theme.of(context).hintColor :  Color(0xFF94A3B8);
     return Container(
       decoration: BoxDecoration(
-        color: AppColors.surface,
+        color: cardColor,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: AppColors.border),
+        border: Border.all(color: borderColor),
       ),
       child: Column(
         children: items.asMap().entries.map((entry) {
@@ -602,11 +618,11 @@ class _LainnyaPageState extends State<_LainnyaPage> {
             onTap: item.onTap,
             behavior: HitTestBehavior.opaque,
             child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+              padding:  EdgeInsets.symmetric(horizontal: 16, vertical: 14),
               decoration: BoxDecoration(
                 border: isLast
                     ? null
-                    : const Border(bottom: BorderSide(color: AppColors.divider)),
+                    : Border(bottom: BorderSide(color: dividerColor)),
               ),
               child: Row(
                 children: [
@@ -619,18 +635,18 @@ class _LainnyaPageState extends State<_LainnyaPage> {
                     ),
                     child: Icon(item.icon, size: 20, color: item.iconColor),
                   ),
-                  const SizedBox(width: 12),
+                   SizedBox(width: 12),
                   Expanded(
                     child: Text(
                       item.label,
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 15,
                         fontWeight: FontWeight.w600,
-                        color: AppColors.textPrimary,
+                        color: textColor,
                       ),
                     ),
                   ),
-                  const Icon(Icons.chevron_right, size: 18, color: AppColors.textTertiary),
+                  Icon(Icons.chevron_right, size: 18, color: iconMutedColor),
                 ],
               ),
             ),
@@ -646,9 +662,9 @@ class _LainnyaPageState extends State<_LainnyaPage> {
     return PageRouteBuilder<T>(
       pageBuilder: (context, animation, secondaryAnimation) => builder(context),
       transitionsBuilder: (context, animation, secondaryAnimation, child) {
-        const begin = Offset(1.0, 0.0);
-        const end = Offset.zero;
-        const curve = Curves.easeInOutCubic;
+        final begin = Offset(1.0, 0.0);
+        final end = Offset.zero;
+        final curve = Curves.easeInOutCubic;
         final tween = Tween(begin: begin, end: end).chain(CurveTween(curve: curve));
         final offsetAnimation = animation.drive(tween);
         return SlideTransition(position: offsetAnimation, child: child);
@@ -661,7 +677,7 @@ class _LainnyaPageState extends State<_LainnyaPage> {
       onTap: () => _handleLogout(context),
       behavior: HitTestBehavior.opaque,
       child: Container(
-        padding: const EdgeInsets.symmetric(vertical: 16),
+        padding:  EdgeInsets.symmetric(vertical: 16),
         decoration: BoxDecoration(
           gradient: LinearGradient(
             begin: Alignment.topLeft,
@@ -684,10 +700,10 @@ class _LainnyaPageState extends State<_LainnyaPage> {
                 color: AppColors.error.withValues(alpha: 0.12),
                 borderRadius: BorderRadius.circular(8),
               ),
-              child: const Icon(Icons.logout, size: 18, color: AppColors.error),
+              child:  Icon(Icons.logout, size: 18, color: AppColors.error),
             ),
-            const SizedBox(width: 10),
-            const Text(
+             SizedBox(width: 10),
+             Text(
               'Keluar dari Akun',
               style: TextStyle(
                 fontSize: 15,
@@ -705,33 +721,33 @@ class _LainnyaPageState extends State<_LainnyaPage> {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        backgroundColor: AppColors.surface,
-        title: const Text('Keluar', style: TextStyle(color: AppColors.textPrimary)),
-        content: const Text(
+        backgroundColor: Theme.of(context).colorScheme.surfaceContainerHighest,
+        title:  Text('Keluar', style: TextStyle(color: Theme.of(context).colorScheme.onSurface)),
+        content:  Text(
           'Yakin ingin keluar dari akun?',
-          style: TextStyle(color: AppColors.textSecondary),
+          style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant),
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(ctx).pop(false),
-            child: const Text('Batal'),
+            child:  Text('Batal'),
           ),
           FilledButton(
             onPressed: () => Navigator.of(ctx).pop(true),
             style: FilledButton.styleFrom(backgroundColor: AppColors.error),
-            child: const Text('Keluar'),
+            child:  Text('Keluar'),
           ),
         ],
       ),
     );
 
     if (confirmed == true && context.mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+      ScaffoldMessenger.of(context).showSnackBar( SnackBar(
         content: Text('Berhasil keluar'),
         behavior: SnackBarBehavior.floating,
         duration: Duration(seconds: 1),
       ));
-      await Future.delayed(const Duration(milliseconds: 500));
+      await Future.delayed( Duration(milliseconds: 500));
       await Supabase.instance.client.auth.signOut();
     }
   }
@@ -743,8 +759,8 @@ class _LainnyaPageState extends State<_LainnyaPage> {
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
-      backgroundColor: AppColors.surface,
-      shape: const RoundedRectangleBorder(
+      backgroundColor: Theme.of(context).colorScheme.surfaceContainerHighest,
+      shape:  RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
       ),
       builder: (ctx) {
@@ -759,10 +775,10 @@ class _LainnyaPageState extends State<_LainnyaPage> {
                 child: Container(
                   width: 40,
                   height: 4,
-                  decoration: BoxDecoration(color: AppColors.border, borderRadius: BorderRadius.circular(2)),
+                  decoration: BoxDecoration(color: Theme.of(context).dividerColor, borderRadius: BorderRadius.circular(2)),
                 ),
               ),
-              const SizedBox(height: 24),
+               SizedBox(height: 24),
               // Header with icon
               Row(
                 children: [
@@ -773,28 +789,28 @@ class _LainnyaPageState extends State<_LainnyaPage> {
                       color: AppColors.warning.withValues(alpha: 0.12),
                       borderRadius: BorderRadius.circular(12),
                     ),
-                    child: const Icon(Icons.lock_outline, size: 22, color: AppColors.warning),
+                    child:  Icon(Icons.lock_outline, size: 22, color: AppColors.warning),
                   ),
-                  const SizedBox(width: 14),
-                  const Expanded(
+                   SizedBox(width: 14),
+                   Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
                           'Ubah Password',
-                          style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: AppColors.textPrimary),
+                          style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: Theme.of(context).colorScheme.onSurface),
                         ),
                         SizedBox(height: 2),
                         Text(
                           'Pastikan password baru Anda aman',
-                          style: TextStyle(fontSize: 13, color: AppColors.textSecondary),
+                          style: TextStyle(fontSize: 13, color: Theme.of(context).colorScheme.onSurfaceVariant),
                         ),
                       ],
                     ),
                   ),
                 ],
               ),
-              const SizedBox(height: 24),
+               SizedBox(height: 24),
               // Password field
               _buildSheetTextField(
                 controller: passwordController,
@@ -803,7 +819,7 @@ class _LainnyaPageState extends State<_LainnyaPage> {
                 iconColor: AppColors.warning,
                 obscure: true,
               ),
-              const SizedBox(height: 14),
+               SizedBox(height: 14),
               // Confirm password field
               _buildSheetTextField(
                 controller: confirmController,
@@ -812,19 +828,19 @@ class _LainnyaPageState extends State<_LainnyaPage> {
                 iconColor: AppColors.info,
                 obscure: true,
               ),
-              const SizedBox(height: 24),
+               SizedBox(height: 24),
               // Save button
               GestureDetector(
                 onTap: () async {
                   if (passwordController.text.length < 6) {
-                    ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+                    ScaffoldMessenger.of(context).showSnackBar( SnackBar(
                       content: Text('Password minimal 6 karakter'),
                       behavior: SnackBarBehavior.floating,
                     ));
                     return;
                   }
                   if (passwordController.text != confirmController.text) {
-                    ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+                    ScaffoldMessenger.of(context).showSnackBar( SnackBar(
                       content: Text('Password tidak cocok'),
                       behavior: SnackBarBehavior.floating,
                     ));
@@ -836,7 +852,7 @@ class _LainnyaPageState extends State<_LainnyaPage> {
                     );
                     if (ctx.mounted) {
                       Navigator.of(ctx).pop();
-                      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+                      ScaffoldMessenger.of(context).showSnackBar( SnackBar(
                         content: Text('Password berhasil diubah'),
                         behavior: SnackBarBehavior.floating,
                       ));
@@ -857,7 +873,7 @@ class _LainnyaPageState extends State<_LainnyaPage> {
                     borderRadius: BorderRadius.circular(16),
                   ),
                   alignment: Alignment.center,
-                  child: const Text(
+                  child:  Text(
                     'Ubah Password',
                     style: TextStyle(
                       fontSize: 16,
@@ -884,25 +900,25 @@ class _LainnyaPageState extends State<_LainnyaPage> {
     return TextField(
       controller: controller,
       obscureText: obscure,
-      style: const TextStyle(color: AppColors.textPrimary, fontSize: 15, fontWeight: FontWeight.w600),
+      style:  TextStyle(color: Theme.of(context).colorScheme.onSurface, fontSize: 15, fontWeight: FontWeight.w600),
       decoration: InputDecoration(
         filled: true,
-        fillColor: AppColors.background,
-        contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
+        fillColor: Theme.of(context).colorScheme.surfaceContainerHighest,
+        contentPadding:  EdgeInsets.symmetric(horizontal: 16, vertical: 16),
         labelText: label,
-        labelStyle: const TextStyle(color: AppColors.textSecondary, fontSize: 13),
+        labelStyle:  TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant, fontSize: 13),
         prefixIcon: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 16),
+          padding:  EdgeInsets.symmetric(horizontal: 16),
           child: Icon(icon, size: 22, color: iconColor),
         ),
-        prefixIconConstraints: const BoxConstraints(minWidth: 48, minHeight: 48),
+        prefixIconConstraints:  BoxConstraints(minWidth: 48, minHeight: 48),
         enabledBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(14),
-          borderSide: const BorderSide(color: AppColors.border),
+          borderSide:  BorderSide(color: Theme.of(context).dividerColor),
         ),
         focusedBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(14),
-          borderSide: const BorderSide(color: AppColors.primary, width: 1.5),
+          borderSide:  BorderSide(color: AppColors.primary, width: 1.5),
         ),
       ),
     );
@@ -911,8 +927,8 @@ class _LainnyaPageState extends State<_LainnyaPage> {
   void _showBiometricSettings(BuildContext context) {
     showModalBottomSheet(
       context: context,
-      backgroundColor: AppColors.surface,
-      shape: const RoundedRectangleBorder(
+      backgroundColor: Theme.of(context).colorScheme.surfaceContainerHighest,
+      shape:  RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(16)),
       ),
       builder: (ctx) => _BiometricSettingsSheet(),
@@ -935,6 +951,65 @@ class _LainnyaPageState extends State<_LainnyaPage> {
     );
   }
 
+  void _showThemePicker(BuildContext context) {
+    showModalBottomSheet(
+      context: context,
+      backgroundColor: Colors.transparent,
+      builder: (ctx) {
+        return SafeArea(
+          child: Container(
+            decoration: BoxDecoration(
+              color: Theme.of(context).colorScheme.surfaceContainerHighest,
+              borderRadius:  BorderRadius.vertical(top: Radius.circular(24)),
+              border: Border.all(color: Theme.of(context).dividerColor),
+            ),
+            padding:  EdgeInsets.all(20),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Center(
+                  child: Container(
+                    width: 36,
+                    height: 4,
+                    decoration: BoxDecoration(color: Theme.of(context).dividerColor, borderRadius: BorderRadius.circular(2)),
+                  ),
+                ),
+                 SizedBox(height: 16),
+                 Text(
+                  'Tampilan',
+                  style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700, color: Theme.of(context).colorScheme.onSurface),
+                ),
+                 SizedBox(height: 4),
+                 Text(
+                  'Pilih mode tampilan yang nyaman',
+                  style: TextStyle(fontSize: 13, color: Theme.of(context).colorScheme.onSurfaceVariant),
+                ),
+                 SizedBox(height: 16),
+                _ThemeOptionTile(
+                  icon: Icons.brightness_auto,
+                  label: 'Sistem',
+                  value: ThemeMode.system,
+                ),
+                _ThemeOptionTile(
+                  icon: Icons.dark_mode,
+                  label: 'Gelap',
+                  value: ThemeMode.dark,
+                ),
+                _ThemeOptionTile(
+                  icon: Icons.light_mode,
+                  label: 'Terang',
+                  value: ThemeMode.light,
+                ),
+                 SizedBox(height: 8),
+              ],
+            ),
+          ),
+        );
+      },
+    );
+  }
+
   Widget _buildPengumumanPage() {
     final repository = AnnouncementRepository(services.supabase);
     final isAdmin = services.authContext.hasRole('admin') ||
@@ -942,7 +1017,7 @@ class _LainnyaPageState extends State<_LainnyaPage> {
 
     return BlocProvider(
       create: (_) => AnnouncementListBloc(repository: repository)
-        ..add(const LoadAnnouncementsEvent()),
+        ..add( LoadAnnouncementsEvent()),
       child: Builder(
         builder: (context) => AnnouncementListPage(
           isAdmin: isAdmin,
@@ -971,10 +1046,10 @@ class _LainnyaPageState extends State<_LainnyaPage> {
           },
           onCreateTap: () async {
             final result = await Navigator.of(context).push<bool>(
-              _buildRoute(builder: (_) => const CreateAnnouncementPage()),
+              _buildRoute(builder: (_) =>  CreateAnnouncementPage()),
             );
             if (result == true && context.mounted) {
-              context.read<AnnouncementListBloc>().add(const RefreshAnnouncementsEvent());
+              context.read<AnnouncementListBloc>().add( RefreshAnnouncementsEvent());
             }
           },
         ),
@@ -984,7 +1059,7 @@ class _LainnyaPageState extends State<_LainnyaPage> {
 }
 
 class _HelpPage extends StatelessWidget {
-  final _items = const [
+  final _items =  [
     ('Papan Warga', Icons.forum_outlined, AppColors.info,
      'Buat postingan untuk berbagi info dengan tetangga. '
      'Tap tombol + di halaman utama untuk membuat post baru. '
@@ -1023,39 +1098,39 @@ class _HelpPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppColors.background,
+      backgroundColor: Theme.of(context).colorScheme.surface,
       appBar: AppBar(
         backgroundColor: Colors.transparent,
         elevation: 0,
         centerTitle: true,
-        title: const Text('Bantuan', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 17)),
+        title:  Text('Bantuan', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 17)),
         leading: IconButton(
           icon: Container(
-            padding: const EdgeInsets.all(6),
+            padding:  EdgeInsets.all(6),
             decoration: BoxDecoration(
-              color: AppColors.surface,
+              color: Theme.of(context).colorScheme.surfaceContainerHighest,
               borderRadius: BorderRadius.circular(10),
-              border: Border.all(color: AppColors.border),
+              border: Border.all(color: Theme.of(context).dividerColor),
             ),
-            child: const Icon(Icons.arrow_back_ios_new, size: 16),
+            child:  Icon(Icons.arrow_back_ios_new, size: 16),
           ),
           onPressed: () => Navigator.of(context).pop(),
         ),
       ),
       body: ListView(
-        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
+        padding:  EdgeInsets.symmetric(horizontal: 20, vertical: 8),
         children: [
           ..._items.asMap().entries.map((e) {
             final i = e.key;
             final item = e.value;
             return _stagger(i, Padding(
-              padding: const EdgeInsets.only(bottom: 10),
+              padding:  EdgeInsets.only(bottom: 10),
               child: Container(
-                padding: const EdgeInsets.all(16),
+                padding:  EdgeInsets.all(16),
                 decoration: BoxDecoration(
-                  color: AppColors.surface,
+                  color: Theme.of(context).colorScheme.surfaceContainerHighest,
                   borderRadius: BorderRadius.circular(16),
-                  border: Border.all(color: AppColors.border),
+                  border: Border.all(color: Theme.of(context).dividerColor),
                 ),
                 child: Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -1069,25 +1144,25 @@ class _HelpPage extends StatelessWidget {
                       ),
                       child: Icon(item.$2, size: 20, color: item.$3),
                     ),
-                    const SizedBox(width: 12),
+                     SizedBox(width: 12),
                     Expanded(
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
                             item.$1,
-                            style: const TextStyle(
+                            style:  TextStyle(
                               fontSize: 15,
                               fontWeight: FontWeight.w700,
-                              color: AppColors.textPrimary,
+                              color: Theme.of(context).colorScheme.onSurface,
                             ),
                           ),
-                          const SizedBox(height: 4),
+                           SizedBox(height: 4),
                           Text(
                             item.$4,
-                            style: const TextStyle(
+                            style:  TextStyle(
                               fontSize: 13,
-                              color: AppColors.textSecondary,
+                              color: Theme.of(context).colorScheme.onSurfaceVariant,
                               height: 1.5,
                             ),
                           ),
@@ -1099,9 +1174,9 @@ class _HelpPage extends StatelessWidget {
               ),
             ));
           }).toList(),
-          const SizedBox(height: 16),
+           SizedBox(height: 16),
           _stagger(_items.length, Container(
-            padding: const EdgeInsets.all(20),
+            padding:  EdgeInsets.all(20),
             decoration: BoxDecoration(
               gradient: LinearGradient(
                 colors: [
@@ -1123,27 +1198,27 @@ class _HelpPage extends StatelessWidget {
                     color: AppColors.primary.withValues(alpha: 0.12),
                     borderRadius: BorderRadius.circular(14),
                   ),
-                  child: const Icon(Icons.support_agent, size: 24, color: AppColors.primary),
+                  child:  Icon(Icons.support_agent, size: 24, color: AppColors.primary),
                 ),
-                const SizedBox(height: 12),
-                const Text(
+                 SizedBox(height: 12),
+                 Text(
                   'Butuh bantuan lebih?',
                   style: TextStyle(
                     fontSize: 16,
                     fontWeight: FontWeight.w700,
-                    color: AppColors.textPrimary,
+                    color: Theme.of(context).colorScheme.onSurface,
                   ),
                 ),
-                const SizedBox(height: 4),
-                const Text(
+                 SizedBox(height: 4),
+                 Text(
                   'Hubungi pengurus komunitas kamu atau kirim pesan ke admin melalui Papan Warga.',
                   textAlign: TextAlign.center,
-                  style: TextStyle(fontSize: 13, color: AppColors.textSecondary, height: 1.5),
+                  style: TextStyle(fontSize: 13, color: Theme.of(context).colorScheme.onSurfaceVariant, height: 1.5),
                 ),
               ],
             ),
           )),
-          const SizedBox(height: 24),
+           SizedBox(height: 24),
         ],
       ),
     );
@@ -1154,31 +1229,31 @@ class _AboutPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppColors.background,
+      backgroundColor: Theme.of(context).colorScheme.surface,
       appBar: AppBar(
         backgroundColor: Colors.transparent,
         elevation: 0,
         centerTitle: true,
-        title: const Text('Tentang Tetangga', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 17)),
+        title:  Text('Tentang Tetangga', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 17)),
         leading: IconButton(
           icon: Container(
-            padding: const EdgeInsets.all(6),
+            padding:  EdgeInsets.all(6),
             decoration: BoxDecoration(
-              color: AppColors.surface,
+              color: Theme.of(context).colorScheme.surfaceContainerHighest,
               borderRadius: BorderRadius.circular(10),
-              border: Border.all(color: AppColors.border),
+              border: Border.all(color: Theme.of(context).dividerColor),
             ),
-            child: const Icon(Icons.arrow_back_ios_new, size: 16),
+            child:  Icon(Icons.arrow_back_ios_new, size: 16),
           ),
           onPressed: () => Navigator.of(context).pop(),
         ),
       ),
       body: SafeArea(
         child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
+          padding:  EdgeInsets.symmetric(horizontal: 20, vertical: 8),
           child: Column(
             children: [
-              const SizedBox(height: 16),
+               SizedBox(height: 16),
               // Logo
               Container(
                 width: 100,
@@ -1201,61 +1276,64 @@ class _AboutPage extends StatelessWidget {
                     ),
                   ],
                 ),
-                child: const Center(
+                child:  Center(
                   child: Icon(Icons.holiday_village, color: AppColors.primary, size: 48),
                 ),
               ),
-              const SizedBox(height: 24),
-              const Text(
+               SizedBox(height: 24),
+               Text(
                 'Tetangga',
-                style: TextStyle(fontSize: 28, fontWeight: FontWeight.w800, color: AppColors.textPrimary),
+                style: TextStyle(fontSize: 28, fontWeight: FontWeight.w800, color: Theme.of(context).colorScheme.onSurface),
               ),
-              const SizedBox(height: 4),
+               SizedBox(height: 4),
               Container(
-                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                padding:  EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                 decoration: BoxDecoration(
                   color: AppColors.primary.withValues(alpha: 0.12),
                   borderRadius: BorderRadius.circular(8),
                 ),
-                child: const Text(
+                child:  Text(
                   'Versi 1.0.0',
                   style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: AppColors.primary),
                 ),
               ),
-              const SizedBox(height: 8),
-              const Text(
+               SizedBox(height: 8),
+               Text(
                 'Platform manajemen komunitas untuk warga perumahan, apartemen, dan kampung.',
                 textAlign: TextAlign.center,
-                style: TextStyle(fontSize: 14, color: AppColors.textSecondary, height: 1.5),
+                style: TextStyle(fontSize: 14, color: Theme.of(context).colorScheme.onSurfaceVariant, height: 1.5),
               ),
-              const SizedBox(height: 32),
+               SizedBox(height: 32),
               // Info cards
               _buildAboutCard(
+                context: context,
                 icon: Icons.people_outline,
                 color: AppColors.primary,
                 title: 'Komunitas Lebih Dekat',
                 description: 'Terhubung dengan tetangga sekitar dalam satu platform.',
               ),
-              const SizedBox(height: 10),
+               SizedBox(height: 10),
               _buildAboutCard(
+                context: context,
                 icon: Icons.shield_outlined,
                 color: AppColors.success,
                 title: 'Keamanan Bersama',
                 description: 'Laporkan kejadian darurat dan pantau lingkungan secara real-time.',
               ),
-              const SizedBox(height: 10),
+               SizedBox(height: 10),
               _buildAboutCard(
+                context: context,
                 icon: Icons.forum_outlined,
                 color: AppColors.info,
                 title: 'Berbagi Informasi',
                 description: 'Pengumuman resmi, forum diskusi, dan transparansi keuangan komunitas.',
               ),
-              const Spacer(),
-              const Text(
+               Spacer(),
+               Text(
                 '© 2025 Tetangga App. All rights reserved.',
-                style: TextStyle(fontSize: 12, color: AppColors.textTertiary),
+                style: TextStyle(fontSize: 12, color: Theme.of(context).hintColor),
               ),
-              const SizedBox(height: 16),
+               SizedBox(height: 16),
             ],
           ),
         ),
@@ -1264,17 +1342,18 @@ class _AboutPage extends StatelessWidget {
   }
 
   Widget _buildAboutCard({
+    required BuildContext context,
     required IconData icon,
     required Color color,
     required String title,
     required String description,
   }) {
     return Container(
-      padding: const EdgeInsets.all(16),
+      padding:  EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: AppColors.surface,
+        color: Theme.of(context).colorScheme.surfaceContainerHighest,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: AppColors.border),
+        border: Border.all(color: Theme.of(context).dividerColor),
       ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -1288,14 +1367,14 @@ class _AboutPage extends StatelessWidget {
             ),
             child: Icon(icon, size: 20, color: color),
           ),
-          const SizedBox(width: 12),
+           SizedBox(width: 12),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(title, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: AppColors.textPrimary)),
-                const SizedBox(height: 2),
-                Text(description, style: const TextStyle(fontSize: 13, color: AppColors.textSecondary, height: 1.4)),
+                Text(title, style:  TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: Theme.of(context).colorScheme.onSurface)),
+                 SizedBox(height: 2),
+                Text(description, style:  TextStyle(fontSize: 13, color: Theme.of(context).colorScheme.onSurfaceVariant, height: 1.4)),
               ],
             ),
           ),
@@ -1311,13 +1390,68 @@ class _MenuItem {
   final VoidCallback onTap;
   final Color iconColor;
 
-  const _MenuItem(this.icon, this.label, {required this.onTap, this.iconColor = AppColors.primary});
+   _MenuItem(this.icon, this.label, {required this.onTap, this.iconColor = AppColors.primary});
+}
+
+class _ThemeOptionTile extends StatelessWidget {
+  final IconData icon;
+  final String label;
+  final ThemeMode value;
+
+   _ThemeOptionTile({
+    required this.icon,
+    required this.label,
+    required this.value,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final current = context.watch<ThemeCubit>().state;
+    final isActive = current == value;
+
+    return GestureDetector(
+      onTap: () {
+        context.read<ThemeCubit>().setThemeMode(value);
+        Navigator.of(context).pop();
+      },
+      behavior: HitTestBehavior.opaque,
+      child: Container(
+        margin:  EdgeInsets.only(bottom: 6),
+        padding:  EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+        decoration: BoxDecoration(
+          color: isActive ? AppColors.primary.withValues(alpha: 0.12) : Colors.transparent,
+          borderRadius: BorderRadius.circular(12),
+          border: Border.all(
+            color: isActive ? AppColors.primary.withValues(alpha: 0.4)  : Theme.of(context).dividerColor,
+          ),
+        ),
+        child: Row(
+          children: [
+            Icon(icon, size: 20, color: isActive ? AppColors.primary : Theme.of(context).colorScheme.onSurfaceVariant),
+             SizedBox(width: 12),
+            Expanded(
+              child: Text(
+                label,
+                style: TextStyle(
+                  fontSize: 15,
+                  fontWeight: isActive ? FontWeight.w700 : FontWeight.w600,
+                  color: isActive ? AppColors.primary : Theme.of(context).colorScheme.onSurface,
+                ),
+              ),
+            ),
+            if (isActive)
+               Icon(Icons.check_circle, size: 20, color: AppColors.primary),
+          ],
+        ),
+      ),
+    );
+  }
 }
 
 /// Full-page edit profile with photo upload.
 class _EditProfilePage extends StatefulWidget {
   final CoreServices services;
-  const _EditProfilePage({required this.services});
+   _EditProfilePage({required this.services});
 
   @override
   State<_EditProfilePage> createState() => _EditProfilePageState();
@@ -1382,7 +1516,7 @@ class _EditProfilePageState extends State<_EditProfilePage> {
         await client.storage.from('post-images').uploadBinary(
           path,
           _newAvatarBytes!,
-          fileOptions: const FileOptions(upsert: true, contentType: 'image/jpeg'),
+          fileOptions:  FileOptions(upsert: true, contentType: 'image/jpeg'),
         );
         newAvatarUrl = client.storage.from('post-images').getPublicUrl(path);
       }
@@ -1400,7 +1534,7 @@ class _EditProfilePageState extends State<_EditProfilePage> {
 
       if (mounted) {
         Navigator.of(context).pop();
-        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+        ScaffoldMessenger.of(context).showSnackBar( SnackBar(
           content: Text('Profil diperbarui. Restart app untuk melihat perubahan.'),
           behavior: SnackBarBehavior.floating,
         ));
@@ -1444,24 +1578,24 @@ class _EditProfilePageState extends State<_EditProfilePage> {
     final name = widget.services.authContext.displayName;
 
     return Scaffold(
-      backgroundColor: AppColors.background,
+      backgroundColor: Theme.of(context).colorScheme.surface,
       appBar: AppBar(
         backgroundColor: Colors.transparent,
         elevation: 0,
         centerTitle: true,
-        title: const Text(
+        title:  Text(
           'Edit Profil',
           style: TextStyle(fontWeight: FontWeight.w700, fontSize: 17),
         ),
         leading: IconButton(
           icon: Container(
-            padding: const EdgeInsets.all(6),
+            padding:  EdgeInsets.all(6),
             decoration: BoxDecoration(
-              color: AppColors.surface,
+              color: Theme.of(context).colorScheme.surfaceContainerHighest,
               borderRadius: BorderRadius.circular(10),
-              border: Border.all(color: AppColors.border),
+              border: Border.all(color: Theme.of(context).dividerColor),
             ),
-            child: const Icon(Icons.arrow_back_ios_new, size: 16),
+            child:  Icon(Icons.arrow_back_ios_new, size: 16),
           ),
           onPressed: () => Navigator.of(context).pop(),
         ),
@@ -1470,7 +1604,7 @@ class _EditProfilePageState extends State<_EditProfilePage> {
         children: [
           Expanded(
             child: SingleChildScrollView(
-              padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
+              padding:  EdgeInsets.symmetric(horizontal: 20, vertical: 8),
               child: Column(
                 children: [
                   // Avatar with edit overlay
@@ -1502,18 +1636,18 @@ class _EditProfilePageState extends State<_EditProfilePage> {
                             ],
                           ),
                           child: Padding(
-                            padding: const EdgeInsets.all(4),
+                            padding:  EdgeInsets.all(4),
                             child: Container(
-                              decoration: const BoxDecoration(
+                              decoration:  BoxDecoration(
                                 shape: BoxShape.circle,
-                                color: AppColors.background,
+                                color: Theme.of(context).colorScheme.surface,
                               ),
                               child: Padding(
-                                padding: const EdgeInsets.all(3),
+                                padding:  EdgeInsets.all(3),
                                 child: Container(
                                   decoration: BoxDecoration(
                                     shape: BoxShape.circle,
-                                    color: AppColors.surfaceVariant,
+                                    color: Theme.of(context).colorScheme.surfaceContainerHighest,
                                     image: _newAvatarBytes != null
                                         ? DecorationImage(
                                             image: MemoryImage(_newAvatarBytes!),
@@ -1530,10 +1664,10 @@ class _EditProfilePageState extends State<_EditProfilePage> {
                                       ? Center(
                                           child: Text(
                                             name.isNotEmpty ? name[0].toUpperCase() : '?',
-                                            style: const TextStyle(
+                                            style:  TextStyle(
                                               fontSize: 40,
                                               fontWeight: FontWeight.w800,
-                                              color: AppColors.textSecondary,
+                                              color: Theme.of(context).colorScheme.onSurfaceVariant,
                                             ),
                                           ),
                                         )
@@ -1551,13 +1685,13 @@ class _EditProfilePageState extends State<_EditProfilePage> {
                             width: 36,
                             height: 36,
                             decoration: BoxDecoration(
-                              gradient: const LinearGradient(
+                              gradient:  LinearGradient(
                                 colors: [AppColors.primary, AppColors.secondary],
                                 begin: Alignment.topLeft,
                                 end: Alignment.bottomRight,
                               ),
                               shape: BoxShape.circle,
-                              border: Border.all(color: AppColors.background, width: 3),
+                              border: Border.all(color: Theme.of(context).colorScheme.surface, width: 3),
                               boxShadow: [
                                 BoxShadow(
                                   color: AppColors.primary.withValues(alpha: 0.3),
@@ -1565,42 +1699,42 @@ class _EditProfilePageState extends State<_EditProfilePage> {
                                 ),
                               ],
                             ),
-                            child: const Icon(Icons.camera_alt, size: 16, color: Colors.white),
+                            child:  Icon(Icons.camera_alt, size: 16, color: Colors.white),
                           ),
                         ),
                       ],
                     ),
                   )),
-                  const SizedBox(height: 12),
+                   SizedBox(height: 12),
                   _stagger(1, Text(
                     'Tap untuk ganti foto',
                     style: TextStyle(
                       fontSize: 13,
-                      color: AppColors.textTertiary.withValues(alpha: 0.7),
+                      color: Theme.of(context).hintColor.withValues(alpha: 0.7),
                       fontWeight: FontWeight.w500,
                     ),
                   )),
-                  const SizedBox(height: 32),
+                   SizedBox(height: 32),
                   // Form card
                   _stagger(2, Container(
-                    padding: const EdgeInsets.all(20),
+                    padding:  EdgeInsets.all(20),
                     decoration: BoxDecoration(
-                      color: AppColors.surface,
+                      color: Theme.of(context).colorScheme.surfaceContainerHighest,
                       borderRadius: BorderRadius.circular(20),
-                      border: Border.all(color: AppColors.border),
+                      border: Border.all(color: Theme.of(context).dividerColor),
                     ),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        const Text(
+                         Text(
                           'Informasi Profil',
                           style: TextStyle(
                             fontSize: 14,
                             fontWeight: FontWeight.w700,
-                            color: AppColors.textSecondary,
+                            color: Theme.of(context).colorScheme.onSurfaceVariant,
                           ),
                         ),
-                        const SizedBox(height: 16),
+                         SizedBox(height: 16),
                         _buildTextField(
                           controller: _nameController,
                           label: 'Nama Tampilan',
@@ -1609,7 +1743,7 @@ class _EditProfilePageState extends State<_EditProfilePage> {
                           iconColor: AppColors.primary,
                           index: 3,
                         ),
-                        const SizedBox(height: 16),
+                         SizedBox(height: 16),
                         _buildTextField(
                           controller: _unitController,
                           label: 'Unit / Alamat',
@@ -1621,14 +1755,14 @@ class _EditProfilePageState extends State<_EditProfilePage> {
                       ],
                     ),
                   )),
-                  const SizedBox(height: 24),
+                   SizedBox(height: 24),
                 ],
               ),
             ),
           ),
           // Bottom save button
           _stagger(5, Padding(
-            padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
+            padding:  EdgeInsets.fromLTRB(20, 8, 20, 24),
             child: SizedBox(
               width: double.infinity,
               height: 52,
@@ -1641,12 +1775,12 @@ class _EditProfilePageState extends State<_EditProfilePage> {
                   ),
                   alignment: Alignment.center,
                   child: _isSaving
-                      ? const SizedBox(
+                      ?  SizedBox(
                           width: 20,
                           height: 20,
                           child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
                         )
-                      : const Text(
+                      :  Text(
                           'Simpan',
                           style: TextStyle(
                             fontSize: 16,
@@ -1673,27 +1807,27 @@ class _EditProfilePageState extends State<_EditProfilePage> {
   }) {
     return _stagger(index, TextField(
       controller: controller,
-      style: const TextStyle(color: AppColors.textPrimary, fontSize: 15, fontWeight: FontWeight.w600),
+      style:  TextStyle(color: Theme.of(context).colorScheme.onSurface, fontSize: 15, fontWeight: FontWeight.w600),
       decoration: InputDecoration(
         filled: true,
-        fillColor: AppColors.background,
-        contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
+        fillColor: Theme.of(context).colorScheme.surfaceContainerHighest,
+        contentPadding:  EdgeInsets.symmetric(horizontal: 16, vertical: 16),
         labelText: label,
-        labelStyle: const TextStyle(color: AppColors.textSecondary, fontSize: 13),
+        labelStyle:  TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant, fontSize: 13),
         hintText: hint,
-        hintStyle: TextStyle(color: AppColors.textTertiary.withValues(alpha: 0.5)),
+        hintStyle: TextStyle(color: Theme.of(context).hintColor.withValues(alpha: 0.5)),
         prefixIcon: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 16),
+          padding:  EdgeInsets.symmetric(horizontal: 16),
           child: Icon(icon, size: 22, color: iconColor),
         ),
-        prefixIconConstraints: const BoxConstraints(minWidth: 48, minHeight: 48),
+        prefixIconConstraints:  BoxConstraints(minWidth: 48, minHeight: 48),
         enabledBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(14),
-          borderSide: const BorderSide(color: AppColors.border),
+          borderSide:  BorderSide(color: Theme.of(context).dividerColor),
         ),
         focusedBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(14),
-          borderSide: const BorderSide(color: AppColors.primary, width: 1.5),
+          borderSide:  BorderSide(color: AppColors.primary, width: 1.5),
         ),
       ),
     ));
@@ -1738,7 +1872,7 @@ class _BiometricSettingsSheetState extends State<_BiometricSettingsSheet> {
       if (!authenticated) {
         if (mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(content: Text('Verifikasi biometrik gagal'), behavior: SnackBarBehavior.floating),
+             SnackBar(content: Text('Verifikasi biometrik gagal'), behavior: SnackBarBehavior.floating),
           );
         }
         return;
@@ -1747,7 +1881,7 @@ class _BiometricSettingsSheetState extends State<_BiometricSettingsSheet> {
       if (mounted) {
         setState(() => _isEnabled = true);
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Login biometrik diaktifkan'), behavior: SnackBarBehavior.floating),
+           SnackBar(content: Text('Login biometrik diaktifkan'), behavior: SnackBarBehavior.floating),
         );
       }
     } else {
@@ -1756,7 +1890,7 @@ class _BiometricSettingsSheetState extends State<_BiometricSettingsSheet> {
       if (mounted) {
         setState(() => _isEnabled = false);
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Login biometrik dinonaktifkan'), behavior: SnackBarBehavior.floating),
+           SnackBar(content: Text('Login biometrik dinonaktifkan'), behavior: SnackBarBehavior.floating),
         );
       }
     }
@@ -1766,7 +1900,7 @@ class _BiometricSettingsSheetState extends State<_BiometricSettingsSheet> {
   Widget build(BuildContext context) {
     return SafeArea(
       child: Padding(
-        padding: const EdgeInsets.all(20),
+        padding:  EdgeInsets.all(20),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -1775,37 +1909,37 @@ class _BiometricSettingsSheetState extends State<_BiometricSettingsSheet> {
             Center(
               child: Container(
                 width: 36, height: 4,
-                decoration: BoxDecoration(color: AppColors.border, borderRadius: BorderRadius.circular(2)),
+                decoration: BoxDecoration(color: Theme.of(context).dividerColor, borderRadius: BorderRadius.circular(2)),
               ),
             ),
-            const SizedBox(height: 20),
-            const Text(
+             SizedBox(height: 20),
+             Text(
               'Login Biometrik',
-              style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700, color: AppColors.textPrimary),
+              style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700, color: Theme.of(context).colorScheme.onSurface),
             ),
-            const SizedBox(height: 8),
-            const Text(
+             SizedBox(height: 8),
+             Text(
               'Gunakan Face ID atau sidik jari untuk masuk lebih cepat tanpa mengetik password.',
-              style: TextStyle(fontSize: 14, color: AppColors.textSecondary, height: 1.5),
+              style: TextStyle(fontSize: 14, color: Theme.of(context).colorScheme.onSurfaceVariant, height: 1.5),
             ),
-            const SizedBox(height: 24),
+             SizedBox(height: 24),
             if (_isLoading)
-              const Center(child: CircularProgressIndicator(strokeWidth: 2, color: AppColors.primary))
+               Center(child: CircularProgressIndicator(strokeWidth: 2, color: AppColors.primary))
             else if (!_isHardwareAvailable)
               Container(
-                padding: const EdgeInsets.all(16),
+                padding:  EdgeInsets.all(16),
                 decoration: BoxDecoration(
-                  color: AppColors.surfaceVariant,
+                  color: Theme.of(context).colorScheme.surfaceContainerHighest,
                   borderRadius: BorderRadius.circular(12),
                 ),
-                child: const Row(
+                child:  Row(
                   children: [
-                    Icon(Icons.info_outline, size: 20, color: AppColors.textTertiary),
+                    Icon(Icons.info_outline, size: 20, color: Theme.of(context).hintColor),
                     SizedBox(width: 12),
                     Expanded(
                       child: Text(
                         'Perangkat Anda tidak mendukung biometrik (Face ID / Fingerprint).',
-                        style: TextStyle(fontSize: 13, color: AppColors.textSecondary),
+                        style: TextStyle(fontSize: 13, color: Theme.of(context).colorScheme.onSurfaceVariant),
                       ),
                     ),
                   ],
@@ -1814,39 +1948,39 @@ class _BiometricSettingsSheetState extends State<_BiometricSettingsSheet> {
             else ...[
               // Toggle
               Container(
-                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                padding:  EdgeInsets.symmetric(horizontal: 16, vertical: 12),
                 decoration: BoxDecoration(
-                  color: AppColors.surface,
+                  color: Theme.of(context).colorScheme.surfaceContainerHighest,
                   borderRadius: BorderRadius.circular(12),
-                  border: Border.all(color: AppColors.border),
+                  border: Border.all(color: Theme.of(context).dividerColor),
                 ),
                 child: Row(
                   children: [
                     Container(
                       width: 44, height: 44,
                       decoration: BoxDecoration(
-                        color: (_isEnabled ? AppColors.primary : AppColors.textTertiary).withValues(alpha: 0.1),
+                        color: (_isEnabled ? AppColors.primary : Theme.of(context).hintColor).withValues(alpha: 0.1),
                         borderRadius: BorderRadius.circular(12),
                       ),
                       child: Icon(
                         Icons.fingerprint,
                         size: 24,
-                        color: _isEnabled ? AppColors.primary : AppColors.textTertiary,
+                        color: _isEnabled ? AppColors.primary : Theme.of(context).hintColor,
                       ),
                     ),
-                    const SizedBox(width: 14),
+                     SizedBox(width: 14),
                     Expanded(
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          const Text(
+                           Text(
                             'Aktifkan Biometrik',
-                            style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: AppColors.textPrimary),
+                            style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: Theme.of(context).colorScheme.onSurface),
                           ),
-                          const SizedBox(height: 2),
+                           SizedBox(height: 2),
                           Text(
                             _isEnabled ? 'Face ID / Fingerprint aktif' : 'Nonaktif',
-                            style: TextStyle(fontSize: 12, color: _isEnabled ? AppColors.success : AppColors.textTertiary),
+                            style: TextStyle(fontSize: 12, color: _isEnabled ? AppColors.success : Theme.of(context).hintColor),
                           ),
                         ],
                       ),
@@ -1859,16 +1993,16 @@ class _BiometricSettingsSheetState extends State<_BiometricSettingsSheet> {
                   ],
                 ),
               ),
-              const SizedBox(height: 16),
+               SizedBox(height: 16),
               // Info
               Container(
-                padding: const EdgeInsets.all(14),
+                padding:  EdgeInsets.all(14),
                 decoration: BoxDecoration(
                   color: AppColors.primary.withValues(alpha: 0.05),
                   borderRadius: BorderRadius.circular(10),
                   border: Border.all(color: AppColors.primary.withValues(alpha: 0.15)),
                 ),
-                child: const Row(
+                child:  Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Icon(Icons.shield_outlined, size: 18, color: AppColors.primary),
@@ -1876,14 +2010,14 @@ class _BiometricSettingsSheetState extends State<_BiometricSettingsSheet> {
                     Expanded(
                       child: Text(
                         'Kredensial Anda disimpan secara aman di Keychain/Keystore perangkat dan hanya bisa diakses setelah verifikasi biometrik.',
-                        style: TextStyle(fontSize: 12, color: AppColors.textSecondary, height: 1.4),
+                        style: TextStyle(fontSize: 12, color: Theme.of(context).colorScheme.onSurfaceVariant, height: 1.4),
                       ),
                     ),
                   ],
                 ),
               ),
             ],
-            const SizedBox(height: 16),
+             SizedBox(height: 16),
           ],
         ),
       ),

@@ -19,7 +19,7 @@ class TimelinePage extends StatefulWidget {
   final VoidCallback? onCreatePost;
   final void Function(String postId)? onPostTap;
 
-  const TimelinePage({
+   TimelinePage({
     super.key,
     this.availableTags = const [],
     this.onCreatePost,
@@ -99,7 +99,7 @@ class _TimelinePageState extends State<TimelinePage> {
   void _onScroll() {
     if (_scrollController.position.pixels >=
         _scrollController.position.maxScrollExtent - 200) {
-      context.read<TimelineBloc>().add(const LoadMoreEvent());
+      context.read<TimelineBloc>().add( LoadMoreEvent());
     }
   }
 
@@ -113,17 +113,17 @@ class _TimelinePageState extends State<TimelinePage> {
       },
       child: RefreshIndicator(
         color: AppColors.primary,
-        backgroundColor: AppColors.surface,
+        backgroundColor: Theme.of(context).colorScheme.surfaceContainerHighest,
         onRefresh: () async {
-          context.read<TimelineBloc>().add(const RefreshTimelineEvent());
+          context.read<TimelineBloc>().add( RefreshTimelineEvent());
           await _loadPinnedAnnouncements();
         },
         child: CustomScrollView(
           controller: _scrollController,
-          physics: const AlwaysScrollableScrollPhysics(),
+          physics:  AlwaysScrollableScrollPhysics(),
           slivers: [
             // Spacer below fixed AppBar
-            const SliverToBoxAdapter(
+             SliverToBoxAdapter(
               child: SizedBox(height: 12),
             ),
             // Pinned announcements carousel
@@ -173,12 +173,12 @@ class _TimelinePageState extends State<TimelinePage> {
           }
 
           return SliverPadding(
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+            padding:  EdgeInsets.symmetric(horizontal: 16, vertical: 12),
             sliver: SliverList(
               delegate: SliverChildBuilderDelegate(
                 (context, index) {
                   if (index >= filteredPosts.length) {
-                    return const Padding(
+                    return  Padding(
                       padding: EdgeInsets.symmetric(vertical: 20),
                       child: Center(
                         child: SizedBox(
@@ -195,7 +195,7 @@ class _TimelinePageState extends State<TimelinePage> {
 
                   final post = filteredPosts[index];
                   return Padding(
-                    padding: const EdgeInsets.only(bottom: 14),
+                    padding:  EdgeInsets.only(bottom: 14),
                     child: PostCard(
                       post: post,
                       onTap: () => widget.onPostTap?.call(post.id),
@@ -209,23 +209,23 @@ class _TimelinePageState extends State<TimelinePage> {
           );
         }
 
-        return const SliverToBoxAdapter(child: SizedBox.shrink());
+        return  SliverToBoxAdapter(child: SizedBox.shrink());
       },
     );
   }
 
   Widget _buildShimmerLoading() {
     return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+      padding:  EdgeInsets.symmetric(horizontal: 16, vertical: 12),
       child: Column(
         children: List.generate(
           4,
           (_) => Padding(
-            padding: const EdgeInsets.only(bottom: 14),
+            padding:  EdgeInsets.only(bottom: 14),
             child: Container(
               height: 180,
               decoration: BoxDecoration(
-                color: AppColors.surface.withValues(alpha: 0.5),
+                color: Theme.of(context).colorScheme.surfaceContainerHighest.withValues(alpha: 0.5),
                 borderRadius: BorderRadius.circular(16),
               ),
             ),
@@ -238,7 +238,7 @@ class _TimelinePageState extends State<TimelinePage> {
   Widget _buildErrorState(String message) {
     return Center(
       child: Padding(
-        padding: const EdgeInsets.all(32),
+        padding:  EdgeInsets.all(32),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
@@ -249,38 +249,38 @@ class _TimelinePageState extends State<TimelinePage> {
                 color: AppColors.error.withValues(alpha: 0.08),
                 shape: BoxShape.circle,
               ),
-              child: const Icon(
+              child:  Icon(
                 Icons.error_outline,
                 size: 32,
                 color: AppColors.error,
               ),
             ),
-            const SizedBox(height: 16),
-            const Text(
+             SizedBox(height: 16),
+             Text(
               'Gagal memuat postingan',
               style: TextStyle(
                 fontSize: 16,
                 fontWeight: FontWeight.w700,
-                color: AppColors.textPrimary,
+                color: Theme.of(context).colorScheme.onSurface,
               ),
             ),
-            const SizedBox(height: 6),
+             SizedBox(height: 6),
             Text(
               message,
               textAlign: TextAlign.center,
-              style: const TextStyle(
+              style:  TextStyle(
                 fontSize: 13,
-                color: AppColors.textSecondary,
+                color: Theme.of(context).colorScheme.onSurfaceVariant,
                 height: 1.5,
               ),
             ),
-            const SizedBox(height: 20),
+             SizedBox(height: 20),
             GestureDetector(
               onTap: () {
-                context.read<TimelineBloc>().add(const RefreshTimelineEvent());
+                context.read<TimelineBloc>().add( RefreshTimelineEvent());
               },
               child: Container(
-                padding: const EdgeInsets.symmetric(
+                padding:  EdgeInsets.symmetric(
                   horizontal: 20,
                   vertical: 10,
                 ),
@@ -291,7 +291,7 @@ class _TimelinePageState extends State<TimelinePage> {
                     color: AppColors.primary.withValues(alpha: 0.2),
                   ),
                 ),
-                child: const Row(
+                child:  Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     Icon(
@@ -321,7 +321,7 @@ class _TimelinePageState extends State<TimelinePage> {
   Widget _buildEmptyState(String? tag) {
     return Center(
       child: Padding(
-        padding: const EdgeInsets.all(32),
+        padding:  EdgeInsets.all(32),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
@@ -329,35 +329,35 @@ class _TimelinePageState extends State<TimelinePage> {
               width: 72,
               height: 72,
               decoration: BoxDecoration(
-                color: AppColors.surfaceVariant,
+                color: Theme.of(context).colorScheme.surfaceContainerHighest,
                 shape: BoxShape.circle,
                 border: Border.all(
-                  color: Colors.white.withValues(alpha: 0.06),
+                  color: Theme.of(context).dividerColor.withValues(alpha: 0.06),
                 ),
               ),
-              child: const Icon(
+              child:  Icon(
                 Icons.article_outlined,
                 size: 36,
-                color: AppColors.textTertiary,
+                color: Theme.of(context).hintColor,
               ),
             ),
-            const SizedBox(height: 20),
+             SizedBox(height: 20),
             Text(
               tag == null
                   ? 'Belum ada postingan'
                   : 'Tidak ada postingan "$tag"',
-              style: const TextStyle(
+              style:  TextStyle(
                 fontSize: 17,
                 fontWeight: FontWeight.w700,
-                color: AppColors.textPrimary,
+                color: Theme.of(context).colorScheme.onSurface,
               ),
             ),
-            const SizedBox(height: 6),
+             SizedBox(height: 6),
             Text(
               'Jadilah yang pertama berbagi!',
               style: TextStyle(
                 fontSize: 14,
-                color: AppColors.textSecondary.withValues(alpha: 0.8),
+                color: Theme.of(context).colorScheme.onSurfaceVariant.withValues(alpha: 0.8),
               ),
             ),
           ],
@@ -417,17 +417,17 @@ class _TimelinePageState extends State<TimelinePage> {
       child: Container(
         height: 140,
         decoration: BoxDecoration(
-          color: AppColors.surface.withValues(alpha: 0.7),
+          color: Theme.of(context).colorScheme.surfaceContainerHighest.withValues(alpha: 0.7),
           borderRadius: BorderRadius.circular(16),
           border: Border.all(
-            color: Colors.white.withValues(alpha: 0.08),
+            color: Theme.of(context).dividerColor.withValues(alpha: 0.08),
           ),
           boxShadow: [
             BoxShadow(
               color: Colors.black.withValues(alpha: 0.15),
               blurRadius: 16,
               spreadRadius: -4,
-              offset: const Offset(0, 4),
+              offset:  Offset(0, 4),
             ),
           ],
         ),
@@ -438,7 +438,7 @@ class _TimelinePageState extends State<TimelinePage> {
             Container(width: 4, height: double.infinity, color: priorityColor),
             Expanded(
               child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                padding:  EdgeInsets.symmetric(horizontal: 14, vertical: 12),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -454,9 +454,9 @@ class _TimelinePageState extends State<TimelinePage> {
                               size: 12,
                               color: priorityColor.withValues(alpha: 0.8),
                             ),
-                            const SizedBox(width: 6),
+                             SizedBox(width: 6),
                             Container(
-                              padding: const EdgeInsets.symmetric(
+                              padding:  EdgeInsets.symmetric(
                                 horizontal: 8,
                                 vertical: 2,
                               ),
@@ -479,24 +479,24 @@ class _TimelinePageState extends State<TimelinePage> {
                             ),
                           ],
                         ),
-                        const SizedBox(height: 8),
+                         SizedBox(height: 8),
                         Text(
                           title,
-                          style: const TextStyle(
+                          style:  TextStyle(
                             fontSize: 15,
                             fontWeight: FontWeight.w700,
-                            color: AppColors.textPrimary,
+                            color: Theme.of(context).colorScheme.onSurface,
                             letterSpacing: -0.2,
                           ),
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                         ),
-                        const SizedBox(height: 4),
+                         SizedBox(height: 4),
                         Text(
                           body,
-                          style: const TextStyle(
+                          style:  TextStyle(
                             fontSize: 12,
-                            color: AppColors.textSecondary,
+                            color: Theme.of(context).colorScheme.onSurfaceVariant,
                             height: 1.4,
                           ),
                           maxLines: 2,
@@ -508,10 +508,10 @@ class _TimelinePageState extends State<TimelinePage> {
                       createdAt != null
                           ? '${_formatRelativeTime(createdAt)} · $authorName'
                           : authorName,
-                      style: const TextStyle(
+                      style:  TextStyle(
                         fontSize: 10,
                         fontWeight: FontWeight.w600,
-                        color: AppColors.textTertiary,
+                        color: Theme.of(context).hintColor,
                       ),
                     ),
                   ],
@@ -519,9 +519,9 @@ class _TimelinePageState extends State<TimelinePage> {
               ),
             ),
             if (imageUrl != null && imageUrl.isNotEmpty) ...[
-              const SizedBox(width: 10),
+               SizedBox(width: 10),
               Padding(
-                padding: const EdgeInsets.only(right: 14, top: 12, bottom: 12),
+                padding:  EdgeInsets.only(right: 14, top: 12, bottom: 12),
                 child: ClipRRect(
                   borderRadius: BorderRadius.circular(10),
                   child: SizedBox(
@@ -533,11 +533,11 @@ class _TimelinePageState extends State<TimelinePage> {
                       errorBuilder: (_, __, ___) => Container(
                         width: 72,
                         height: 72,
-                        color: AppColors.surfaceVariant,
-                        child: const Icon(
+                        color: Theme.of(context).colorScheme.surfaceContainerHighest,
+                        child:  Icon(
                           Icons.broken_image_outlined,
                           size: 24,
-                          color: AppColors.textTertiary,
+                          color: Theme.of(context).hintColor,
                         ),
                       ),
                     ),
@@ -582,17 +582,17 @@ class _TimelinePageState extends State<TimelinePage> {
         expand: false,
         builder: (_, scrollController) => Container(
           decoration: BoxDecoration(
-            color: AppColors.surface,
-            borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
+            color: Theme.of(context).colorScheme.surfaceContainerHighest,
+            borderRadius:  BorderRadius.vertical(top: Radius.circular(24)),
             border: Border(
               top: BorderSide(
-                color: Colors.white.withValues(alpha: 0.08),
+                color: Theme.of(context).dividerColor.withValues(alpha: 0.08),
               ),
             ),
           ),
           child: SingleChildScrollView(
             controller: scrollController,
-            padding: const EdgeInsets.all(20),
+            padding:  EdgeInsets.all(20),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
@@ -601,14 +601,14 @@ class _TimelinePageState extends State<TimelinePage> {
                     width: 36,
                     height: 4,
                     decoration: BoxDecoration(
-                      color: AppColors.border,
+                      color: Theme.of(context).dividerColor,
                       borderRadius: BorderRadius.circular(2),
                     ),
                   ),
                 ),
-                const SizedBox(height: 20),
+                 SizedBox(height: 20),
                 Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                  padding:  EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                   decoration: BoxDecoration(
                     color: badgeColor.withValues(alpha: 0.1),
                     borderRadius: BorderRadius.circular(8),
@@ -625,29 +625,29 @@ class _TimelinePageState extends State<TimelinePage> {
                     ),
                   ),
                 ),
-                const SizedBox(height: 14),
+                 SizedBox(height: 14),
                 Text(
                   title,
-                  style: const TextStyle(
+                  style:  TextStyle(
                     fontSize: 20,
                     fontWeight: FontWeight.w800,
-                    color: AppColors.textPrimary,
+                    color: Theme.of(context).colorScheme.onSurface,
                     letterSpacing: -0.3,
                     height: 1.3,
                   ),
                 ),
-                const SizedBox(height: 10),
+                 SizedBox(height: 10),
                 Text(
                   createdAt != null
                       ? '$authorName · ${_formatRelativeTime(createdAt)}'
                       : authorName,
-                  style: const TextStyle(
+                  style:  TextStyle(
                     fontSize: 12,
-                    color: AppColors.textTertiary,
+                    color: Theme.of(context).hintColor,
                     fontWeight: FontWeight.w500,
                   ),
                 ),
-                const SizedBox(height: 20),
+                 SizedBox(height: 20),
                 if (attachments.isNotEmpty) ...[
                   ...attachments.map((a) {
                     final attachment = a as Map<String, dynamic>;
@@ -655,7 +655,7 @@ class _TimelinePageState extends State<TimelinePage> {
                     final type = attachment['type'] as String? ?? '';
                     if (type == 'image' && url.isNotEmpty) {
                       return Padding(
-                        padding: const EdgeInsets.only(bottom: 12),
+                        padding:  EdgeInsets.only(bottom: 12),
                         child: ClipRRect(
                           borderRadius: BorderRadius.circular(14),
                           child: Image.network(
@@ -665,13 +665,13 @@ class _TimelinePageState extends State<TimelinePage> {
                             errorBuilder: (_, __, ___) => Container(
                               height: 120,
                               decoration: BoxDecoration(
-                                color: AppColors.surfaceVariant,
+                                color: Theme.of(context).colorScheme.surfaceContainerHighest,
                                 borderRadius: BorderRadius.circular(14),
                               ),
-                              child: const Center(
+                              child:  Center(
                                 child: Icon(
                                   Icons.broken_image_outlined,
-                                  color: AppColors.textTertiary,
+                                  color: Theme.of(context).hintColor,
                                 ),
                               ),
                             ),
@@ -679,18 +679,18 @@ class _TimelinePageState extends State<TimelinePage> {
                         ),
                       );
                     }
-                    return const SizedBox.shrink();
+                    return  SizedBox.shrink();
                   }),
                 ],
                 Text(
                   body,
-                  style: const TextStyle(
+                  style:  TextStyle(
                     fontSize: 15,
-                    color: AppColors.textPrimary,
+                    color: Theme.of(context).colorScheme.onSurface,
                     height: 1.65,
                   ),
                 ),
-                const SizedBox(height: 32),
+                 SizedBox(height: 32),
               ],
             ),
           ),
@@ -702,12 +702,12 @@ class _TimelinePageState extends State<TimelinePage> {
   Widget _buildTagFilters() {
     return Container(
       height: 52,
-      padding: const EdgeInsets.symmetric(vertical: 8),
+      padding:  EdgeInsets.symmetric(vertical: 8),
       child: ListView.separated(
         scrollDirection: Axis.horizontal,
-        padding: const EdgeInsets.symmetric(horizontal: 16),
+        padding:  EdgeInsets.symmetric(horizontal: 16),
         itemCount: widget.availableTags.length + 1,
-        separatorBuilder: (_, _) => const SizedBox(width: 8),
+        separatorBuilder: (_, _) =>  SizedBox(width: 8),
         itemBuilder: (context, index) {
           if (index == 0) {
             final isSelected = _selectedTag == null;
@@ -755,7 +755,7 @@ class _TagChip extends StatefulWidget {
   final bool isSelected;
   final VoidCallback onTap;
 
-  const _TagChip({
+   _TagChip({
     required this.label,
     required this.isSelected,
     required this.onTap,
@@ -774,7 +774,7 @@ class _TagChipState extends State<_TagChip>
     super.initState();
     _pressController = AnimationController(
       vsync: this,
-      duration: const Duration(milliseconds: 100),
+      duration:  Duration(milliseconds: 100),
       lowerBound: 0.94,
       upperBound: 1.0,
       value: 1.0,
@@ -793,16 +793,16 @@ class _TagChipState extends State<_TagChip>
       onTap: widget.onTap,
       onTapDown: (_) => _pressController.animateTo(
         0.94,
-        duration: const Duration(milliseconds: 80),
+        duration:  Duration(milliseconds: 80),
       ),
       onTapUp: (_) => _pressController.animateTo(
         1.0,
-        duration: const Duration(milliseconds: 120),
+        duration:  Duration(milliseconds: 120),
         curve: Curves.easeOut,
       ),
       onTapCancel: () => _pressController.animateTo(
         1.0,
-        duration: const Duration(milliseconds: 120),
+        duration:  Duration(milliseconds: 120),
         curve: Curves.easeOut,
       ),
       child: AnimatedBuilder(
@@ -812,18 +812,18 @@ class _TagChipState extends State<_TagChip>
           child: child,
         ),
         child: AnimatedContainer(
-          duration: const Duration(milliseconds: 200),
+          duration:  Duration(milliseconds: 200),
           curve: Curves.easeOutCubic,
-          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
+          padding:  EdgeInsets.symmetric(horizontal: 14, vertical: 7),
           decoration: BoxDecoration(
             color: widget.isSelected
                 ? AppColors.primary.withValues(alpha: 0.12)
-                : AppColors.surface.withValues(alpha: 0.6),
+                : Theme.of(context).colorScheme.surfaceContainerHighest.withValues(alpha: 0.6),
             borderRadius: BorderRadius.circular(20),
             border: Border.all(
               color: widget.isSelected
                   ? AppColors.primary.withValues(alpha: 0.35)
-                  : Colors.white.withValues(alpha: 0.08),
+                  : Theme.of(context).dividerColor.withValues(alpha: 0.08),
             ),
             boxShadow: widget.isSelected
                 ? [
@@ -842,7 +842,7 @@ class _TagChipState extends State<_TagChip>
               fontWeight: widget.isSelected ? FontWeight.w700 : FontWeight.w500,
               color: widget.isSelected
                   ? AppColors.primary
-                  : AppColors.textSecondary,
+                  : Theme.of(context).colorScheme.onSurfaceVariant,
             ),
           ),
         ),

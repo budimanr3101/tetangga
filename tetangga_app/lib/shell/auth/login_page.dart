@@ -270,7 +270,7 @@ class _LoginPageState extends State<LoginPage>
 
     return AmbientBackground(
       child: Scaffold(
-        backgroundColor: Colors.transparent,
+        backgroundColor: AppColors.background,
         extendBodyBehindAppBar: true,
         body: BlocListener<AuthBloc, AuthState>(
           listener: _handleAuthState,

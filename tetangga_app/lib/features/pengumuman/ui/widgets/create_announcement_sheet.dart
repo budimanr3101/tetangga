@@ -15,7 +15,7 @@ class CreateAnnouncementSheet extends StatefulWidget {
   final MediaPickerService mediaPickerService;
   final String tenantId;
 
-  const CreateAnnouncementSheet({
+   CreateAnnouncementSheet({
     super.key,
     required this.mediaPickerService,
     required this.tenantId,
@@ -46,7 +46,7 @@ class _CreateAnnouncementSheetState extends State<CreateAnnouncementSheet> {
 
     if (title.isEmpty || body.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Judul dan isi pengumuman wajib diisi')),
+         SnackBar(content: Text('Judul dan isi pengumuman wajib diisi')),
       );
       return;
     }
@@ -120,70 +120,70 @@ class _CreateAnnouncementSheetState extends State<CreateAnnouncementSheet> {
                   width: 40,
                   height: 4,
                   decoration: BoxDecoration(
-                    color: AppColors.border,
+                    color: Theme.of(context).dividerColor,
                     borderRadius: BorderRadius.circular(2),
                   ),
                 ),
               ),
-              const SizedBox(height: 16),
+               SizedBox(height: 16),
               // Title
-              const Text(
+               Text(
                 'Buat Pengumuman',
                 style: TextStyle(
                   fontSize: 20,
                   fontWeight: FontWeight.w600,
-                  color: AppColors.textPrimary,
+                  color: Theme.of(context).colorScheme.onSurface,
                 ),
               ),
-              const SizedBox(height: 16),
+               SizedBox(height: 16),
               // Title field
-              const Text(
+               Text(
                 'Judul',
                 style: TextStyle(
                   fontSize: 14,
                   fontWeight: FontWeight.w500,
-                  color: AppColors.textSecondary,
+                  color: Theme.of(context).colorScheme.onSurfaceVariant,
                 ),
               ),
-              const SizedBox(height: 4),
+               SizedBox(height: 4),
               TextField(
                 controller: _titleController,
-                decoration: const InputDecoration(
+                decoration:  InputDecoration(
                   hintText: 'Judul pengumuman',
                 ),
                 textInputAction: TextInputAction.next,
               ),
-              const SizedBox(height: 16),
+               SizedBox(height: 16),
               // Body field
-              const Text(
+               Text(
                 'Isi Pengumuman',
                 style: TextStyle(
                   fontSize: 14,
                   fontWeight: FontWeight.w500,
-                  color: AppColors.textSecondary,
+                  color: Theme.of(context).colorScheme.onSurfaceVariant,
                 ),
               ),
-              const SizedBox(height: 4),
+               SizedBox(height: 4),
               TextField(
                 controller: _bodyController,
-                decoration: const InputDecoration(
+                decoration:  InputDecoration(
                   hintText: 'Tulis isi pengumuman...',
                 ),
                 maxLines: 5,
                 minLines: 3,
                 textInputAction: TextInputAction.newline,
               ),
-              const SizedBox(height: 16),
+               SizedBox(height: 16),
               // Priority selector
-              const Text(
+               Text(
                 'Prioritas',
                 style: TextStyle(
                   fontSize: 14,
                   fontWeight: FontWeight.w500,
-                  color: AppColors.textSecondary,
+                  color: Theme.of(context).colorScheme.onSurfaceVariant,
                 ),
               ),
-              const SizedBox(height: 8),
+               SizedBox(height: 8),
               Wrap(
                 spacing: 8,
                 children: [
@@ -204,31 +204,31 @@ class _CreateAnnouncementSheetState extends State<CreateAnnouncementSheet> {
                   ),
                 ],
               ),
-              const SizedBox(height: 16),
+               SizedBox(height: 16),
               // Attachments list
               if (_attachments.isNotEmpty) ...[
-                const Text(
+                 Text(
                   'Lampiran',
                   style: TextStyle(
                     fontSize: 14,
                     fontWeight: FontWeight.w500,
-                    color: AppColors.textSecondary,
+                    color: Theme.of(context).colorScheme.onSurfaceVariant,
                   ),
                 ),
-                const SizedBox(height: 8),
+                 SizedBox(height: 8),
                 ..._attachments.asMap().entries.map((entry) {
                   final index = entry.key;
                   final attachment = entry.value;
                   return Container(
-                    margin: const EdgeInsets.only(bottom: 8),
-                    padding: const EdgeInsets.symmetric(
+                    margin:  EdgeInsets.only(bottom: 8),
+                    padding:  EdgeInsets.symmetric(
                       horizontal: 12,
                       vertical: 10,
                     ),
                     decoration: BoxDecoration(
-                      color: AppColors.surfaceVariant,
+                      color: Theme.of(context).colorScheme.surfaceContainerHighest,
                       borderRadius: BorderRadius.circular(8),
-                      border: Border.all(color: AppColors.border),
+                      border: Border.all(color: Theme.of(context).dividerColor),
                     ),
                     child: Row(
                       children: [
@@ -237,28 +237,28 @@ class _CreateAnnouncementSheetState extends State<CreateAnnouncementSheet> {
                               ? Icons.image_outlined
                               : Icons.attach_file,
                           size: 18,
-                          color: AppColors.textSecondary,
+                          color: Theme.of(context).colorScheme.onSurfaceVariant,
                         ),
-                        const SizedBox(width: 8),
+                         SizedBox(width: 8),
                         Expanded(
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               Text(
                                 attachment.fileName,
-                                style: const TextStyle(
+                                style:  TextStyle(
                                   fontSize: 13,
                                   fontWeight: FontWeight.w500,
-                                  color: AppColors.textPrimary,
+                                  color: Theme.of(context).colorScheme.onSurface,
                                 ),
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
                               ),
                               Text(
                                 '${attachment.media.sizeInMB.toStringAsFixed(1)} MB',
-                                style: const TextStyle(
+                                style:  TextStyle(
                                   fontSize: 11,
-                                  color: AppColors.textTertiary,
+                                  color: Theme.of(context).hintColor,
                                 ),
                               ),
                             ],
@@ -270,23 +270,23 @@ class _CreateAnnouncementSheetState extends State<CreateAnnouncementSheet> {
                               _attachments.removeAt(index);
                             });
                           },
-                          child: const Icon(
+                          child:  Icon(
                             Icons.close,
                             size: 18,
-                            color: AppColors.textTertiary,
+                            color: Theme.of(context).hintColor,
                           ),
                         ),
                       ],
                     ),
                   );
                 }),
-                const SizedBox(height: 8),
+                 SizedBox(height: 8),
               ],
               // Attachment button
               OutlinedButton.icon(
                 onPressed: _isUploading ? null : _pickAttachment,
                 icon: _isUploading
-                    ? const SizedBox(
+                    ?  SizedBox(
                         width: 16,
                         height: 16,
                         child: CircularProgressIndicator(
@@ -294,10 +294,10 @@ class _CreateAnnouncementSheetState extends State<CreateAnnouncementSheet> {
                           color: AppColors.primary,
                         ),
                       )
-                    : const Icon(Icons.attach_file, size: 18),
+                    :  Icon(Icons.attach_file, size: 18),
                 label: Text(_isUploading ? 'Mengunggah...' : 'Lampirkan File'),
               ),
-              const SizedBox(height: 16),
+               SizedBox(height: 16),
               // Submit button
               BlocBuilder<CreateAnnouncementBloc, CreateAnnouncementState>(
                 builder: (context, state) {
@@ -305,7 +305,7 @@ class _CreateAnnouncementSheetState extends State<CreateAnnouncementSheet> {
                   return FilledButton(
                     onPressed: isLoading || _isUploading ? null : _submit,
                     child: isLoading
-                        ? const SizedBox(
+                        ?  SizedBox(
                             height: 20,
                             width: 20,
                             child: CircularProgressIndicator(
@@ -313,7 +313,7 @@ class _CreateAnnouncementSheetState extends State<CreateAnnouncementSheet> {
                               color: AppColors.onPrimary,
                             ),
                           )
-                        : const Text('Kirim Pengumuman'),
+                        :  Text('Kirim Pengumuman'),
                   );
                 },
               ),
@@ -361,13 +361,13 @@ class _CreateAnnouncementSheetState extends State<CreateAnnouncementSheet> {
     return GestureDetector(
       onTap: () => setState(() => _selectedPriority = priority),
       child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-        constraints: const BoxConstraints(minHeight: 44),
+        padding:  EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+        constraints:  BoxConstraints(minHeight: 44),
         decoration: BoxDecoration(
-          color: isSelected ? color.withValues(alpha: 0.1) : AppColors.surface,
+          color: isSelected ? color.withValues(alpha: 0.1)  : Theme.of(context).colorScheme.surfaceContainerHighest,
           borderRadius: BorderRadius.circular(16),
           border: Border.all(
-            color: isSelected ? color : AppColors.border,
+            color: isSelected ? color  : Theme.of(context).dividerColor,
           ),
         ),
         child: Text(
@@ -375,7 +375,7 @@ class _CreateAnnouncementSheetState extends State<CreateAnnouncementSheet> {
           style: TextStyle(
             fontSize: 12,
             fontWeight: FontWeight.w500,
-            color: isSelected ? color : AppColors.textSecondary,
+            color: isSelected ? color : Theme.of(context).colorScheme.onSurfaceVariant,
           ),
         ),
       ),
@@ -389,7 +389,7 @@ class _AttachmentData {
   final PickedMedia media;
   final bool isImage;
 
-  const _AttachmentData({
+   _AttachmentData({
     required this.fileName,
     required this.media,
     required this.isImage,

@@ -41,7 +41,7 @@ class PostCard extends StatefulWidget {
   final bool isLiked;
   final int likeCount;
 
-  const PostCard({
+   PostCard({
     super.key,
     required this.post,
     this.onTap,
@@ -65,7 +65,7 @@ class _PostCardState extends State<PostCard>
     super.initState();
     _pressController = AnimationController(
       vsync: this,
-      duration: const Duration(milliseconds: 100),
+      duration:  Duration(milliseconds: 100),
       lowerBound: 0.96,
       upperBound: 1.0,
       value: 1.0,
@@ -79,15 +79,15 @@ class _PostCardState extends State<PostCard>
   }
 
   void _onTapDown(_) {
-    _pressController.animateTo(0.96, duration: const Duration(milliseconds: 80));
+    _pressController.animateTo(0.96, duration:  Duration(milliseconds: 80));
   }
 
   void _onTapUp(_) {
-    _pressController.animateTo(1.0, duration: const Duration(milliseconds: 150), curve: Curves.easeOut);
+    _pressController.animateTo(1.0, duration:  Duration(milliseconds: 150), curve: Curves.easeOut);
   }
 
   void _onTapCancel() {
-    _pressController.animateTo(1.0, duration: const Duration(milliseconds: 150), curve: Curves.easeOut);
+    _pressController.animateTo(1.0, duration:  Duration(milliseconds: 150), curve: Curves.easeOut);
   }
 
   @override
@@ -106,19 +106,19 @@ class _PostCardState extends State<PostCard>
           );
         },
         child: Container(
-          padding: const EdgeInsets.all(16),
+          padding:  EdgeInsets.all(16),
           decoration: BoxDecoration(
-            color: AppColors.surface.withValues(alpha: 0.85),
+            color: Theme.of(context).colorScheme.surfaceContainerHighest.withValues(alpha: 0.85),
             borderRadius: BorderRadius.circular(16),
             border: Border.all(
-              color: Colors.white.withValues(alpha: 0.06),
+              color: Theme.of(context).dividerColor.withValues(alpha: 0.06),
             ),
             boxShadow: [
               BoxShadow(
                 color: Colors.black.withValues(alpha: 0.18),
                 blurRadius: 16,
                 spreadRadius: -4,
-                offset: const Offset(0, 4),
+                offset:  Offset(0, 4),
               ),
             ],
           ),
@@ -126,13 +126,13 @@ class _PostCardState extends State<PostCard>
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               _buildHeader(),
-              const SizedBox(height: 12),
+               SizedBox(height: 12),
               _buildContent(),
               if (widget.post.images.isNotEmpty) ...[
-                const SizedBox(height: 12),
+                 SizedBox(height: 12),
                 _buildImageGrid(context),
               ],
-              const SizedBox(height: 12),
+               SizedBox(height: 12),
               _buildFooter(),
             ],
           ),
@@ -151,7 +151,7 @@ class _PostCardState extends State<PostCard>
           decoration: BoxDecoration(
             shape: BoxShape.circle,
             border: Border.all(
-              color: Colors.white.withValues(alpha: 0.08),
+              color: Theme.of(context).dividerColor.withValues(alpha: 0.08),
               width: 1.5,
             ),
             image: widget.post.authorAvatarUrl != null
@@ -167,16 +167,16 @@ class _PostCardState extends State<PostCard>
                     widget.post.authorName.isNotEmpty
                         ? widget.post.authorName[0].toUpperCase()
                         : '?',
-                    style: const TextStyle(
+                    style:  TextStyle(
                       fontSize: 13,
                       fontWeight: FontWeight.w700,
-                      color: AppColors.textSecondary,
+                      color: Theme.of(context).colorScheme.onSurfaceVariant,
                     ),
                   ),
                 )
               : null,
         ),
-        const SizedBox(width: 10),
+         SizedBox(width: 10),
         // Name, unit, timestamp
         Expanded(
           child: Column(
@@ -184,22 +184,22 @@ class _PostCardState extends State<PostCard>
             children: [
               Text(
                 widget.post.authorName,
-                style: const TextStyle(
+                style:  TextStyle(
                   fontSize: 14,
                   fontWeight: FontWeight.w700,
-                  color: AppColors.textPrimary,
+                  color: Theme.of(context).colorScheme.onSurface,
                   letterSpacing: -0.2,
                 ),
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
               ),
-              const SizedBox(height: 1),
+               SizedBox(height: 1),
               Text(
                 '${widget.post.authorUnit} · ${_formatRelativeTime(widget.post.createdAt)}',
-                style: const TextStyle(
+                style:  TextStyle(
                   fontSize: 11,
                   fontWeight: FontWeight.w500,
-                  color: AppColors.textTertiary,
+                  color: Theme.of(context).hintColor,
                   height: 1.3,
                 ),
                 maxLines: 1,
@@ -213,16 +213,16 @@ class _PostCardState extends State<PostCard>
   }
 
   Widget _buildContent() {
-    if (widget.post.content.isEmpty) return const SizedBox.shrink();
+    if (widget.post.content.isEmpty) return  SizedBox.shrink();
 
     return LayoutBuilder(
       builder: (context, constraints) {
         final textSpan = TextSpan(
           text: widget.post.content,
-          style: const TextStyle(
+          style:  TextStyle(
             fontSize: 15,
             fontWeight: FontWeight.w400,
-            color: AppColors.textPrimary,
+            color: Theme.of(context).colorScheme.onSurface,
             height: 1.5,
           ),
         );
@@ -242,23 +242,23 @@ class _PostCardState extends State<PostCard>
               widget.post.content,
               maxLines: 5,
               overflow: TextOverflow.ellipsis,
-              style: const TextStyle(
+              style:  TextStyle(
                 fontSize: 15,
                 fontWeight: FontWeight.w400,
-                color: AppColors.textPrimary,
+                color: Theme.of(context).colorScheme.onSurface,
                 height: 1.5,
               ),
             ),
             if (isOverflowing)
               Padding(
-                padding: const EdgeInsets.only(top: 6),
+                padding:  EdgeInsets.only(top: 6),
                 child: Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                  padding:  EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                   decoration: BoxDecoration(
                     color: AppColors.primary.withValues(alpha: 0.08),
                     borderRadius: BorderRadius.circular(8),
                   ),
-                  child: const Text(
+                  child:  Text(
                     'Selengkapnya',
                     style: TextStyle(
                       fontSize: 12,
@@ -299,7 +299,7 @@ class _PostCardState extends State<PostCard>
       child: Hero(
         tag: 'card-${widget.post.id}-$index',
         child: Container(
-          color: AppColors.surfaceVariant,
+          color: Theme.of(context).colorScheme.surfaceContainerHighest,
           child: Image.network(
             imageUrl,
             fit: BoxFit.cover,
@@ -307,7 +307,7 @@ class _PostCardState extends State<PostCard>
               child: Icon(
                 Icons.broken_image_outlined,
                 size: 32,
-                color: AppColors.textTertiary.withValues(alpha: 0.5),
+                color: Theme.of(context).hintColor.withValues(alpha: 0.5),
               ),
             ),
           ),
@@ -337,7 +337,7 @@ class _PostCardState extends State<PostCard>
           flex: 2,
           child: _buildTappableImage(context, images[0], 0),
         ),
-        const SizedBox(width: 2),
+         SizedBox(width: 2),
         Expanded(
           flex: 1,
           child: Column(
@@ -345,7 +345,7 @@ class _PostCardState extends State<PostCard>
               Expanded(
                 child: _buildTappableImage(context, images[1], 1),
               ),
-              const SizedBox(height: 2),
+               SizedBox(height: 2),
               Expanded(
                 child: Stack(
                   fit: StackFit.expand,
@@ -357,7 +357,7 @@ class _PostCardState extends State<PostCard>
                         child: Center(
                           child: Text(
                             '+${widget.post.images.length - 3}',
-                            style: const TextStyle(
+                            style:  TextStyle(
                               fontSize: 16,
                               fontWeight: FontWeight.w700,
                               color: Colors.white,
@@ -377,11 +377,11 @@ class _PostCardState extends State<PostCard>
 
   Widget _buildFooter() {
     return Container(
-      padding: const EdgeInsets.only(top: 12),
+      padding:  EdgeInsets.only(top: 12),
       decoration: BoxDecoration(
         border: Border(
           top: BorderSide(
-            color: Colors.white.withValues(alpha: 0.06),
+            color: Theme.of(context).dividerColor.withValues(alpha: 0.06),
           ),
         ),
       ),
@@ -390,21 +390,21 @@ class _PostCardState extends State<PostCard>
           // Tag chip
           if (widget.post.tag != null && widget.post.tag!.isNotEmpty)
             Container(
-              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+              padding:  EdgeInsets.symmetric(horizontal: 10, vertical: 4),
               decoration: BoxDecoration(
                 color: AppColors.primary.withValues(alpha: 0.08),
                 borderRadius: BorderRadius.circular(8),
               ),
               child: Text(
                 widget.post.tag!,
-                style: const TextStyle(
+                style:  TextStyle(
                   fontSize: 11,
                   fontWeight: FontWeight.w700,
                   color: AppColors.primary,
                 ),
               ),
             ),
-          const Spacer(),
+           Spacer(),
           // Like button
           _buildActionButton(
             icon: widget.post.isLiked
@@ -413,13 +413,13 @@ class _PostCardState extends State<PostCard>
             label: '${widget.post.likeCount}',
             color: widget.post.isLiked
                 ? AppColors.error
-                : AppColors.textSecondary,
+                : Theme.of(context).colorScheme.onSurfaceVariant,
             onTap: widget.onLikeTap,
           ),
           _buildActionButton(
             icon: Icons.chat_bubble_outline,
             label: '${widget.post.commentCount}',
-            color: AppColors.textSecondary,
+            color: Theme.of(context).colorScheme.onSurfaceVariant,
             onTap: widget.onCommentTap,
           ),
         ],
@@ -437,8 +437,8 @@ class _PostCardState extends State<PostCard>
       onTap: onTap,
       behavior: HitTestBehavior.opaque,
       child: Container(
-        margin: const EdgeInsets.only(left: 4),
-        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+        margin:  EdgeInsets.only(left: 4),
+        padding:  EdgeInsets.symmetric(horizontal: 8, vertical: 6),
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(8),
           color: Colors.transparent,
@@ -448,7 +448,7 @@ class _PostCardState extends State<PostCard>
           children: [
             Icon(icon, size: 18, color: color),
             if (label != null) ...[
-              const SizedBox(width: 4),
+               SizedBox(width: 4),
               Text(
                 label,
                 style: TextStyle(

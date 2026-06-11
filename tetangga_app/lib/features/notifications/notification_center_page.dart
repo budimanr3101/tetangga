@@ -11,7 +11,7 @@ import 'package:tetangga_app/shell/theme/app_theme.dart';
 /// Shows all notifications for the current user with read/unread status.
 /// Tapping marks as read. Pull to refresh.
 class NotificationCenterPage extends StatefulWidget {
-  const NotificationCenterPage({super.key});
+   NotificationCenterPage({super.key});
 
   @override
   State<NotificationCenterPage> createState() => _NotificationCenterPageState();
@@ -106,27 +106,27 @@ class _NotificationCenterPageState extends State<NotificationCenterPage> {
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Notifikasi'),
+        title:  Text('Notifikasi'),
         actions: [
           if (unreadCount > 0)
             TextButton(
               onPressed: _markAllAsRead,
-              child: const Text('Baca Semua', style: TextStyle(fontSize: 13)),
+              child:  Text('Baca Semua', style: TextStyle(fontSize: 13)),
             ),
         ],
       ),
       body: _isLoading
-          ? const Center(child: CircularProgressIndicator(strokeWidth: 2, color: AppColors.primary))
+          ?  Center(child: CircularProgressIndicator(strokeWidth: 2, color: AppColors.primary))
           : _notifications.isEmpty
-              ? const Center(
+              ?  Center(
                   child: Column(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      Icon(Icons.notifications_none, size: 48, color: AppColors.textTertiary),
+                      Icon(Icons.notifications_none, size: 48, color: Theme.of(context).hintColor),
                       SizedBox(height: 8),
-                      Text('Belum ada notifikasi', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600, color: AppColors.textPrimary)),
+                      Text('Belum ada notifikasi', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600, color: Theme.of(context).colorScheme.onSurface)),
                       SizedBox(height: 4),
-                      Text('Notifikasi akan muncul di sini', style: TextStyle(fontSize: 14, color: AppColors.textSecondary)),
+                      Text('Notifikasi akan muncul di sini', style: TextStyle(fontSize: 14, color: Theme.of(context).colorScheme.onSurfaceVariant)),
                     ],
                   ),
                 )
@@ -134,9 +134,9 @@ class _NotificationCenterPageState extends State<NotificationCenterPage> {
                   onRefresh: _loadNotifications,
                   color: AppColors.primary,
                   child: ListView.separated(
-                    padding: const EdgeInsets.all(16),
+                    padding:  EdgeInsets.all(16),
                     itemCount: _notifications.length,
-                    separatorBuilder: (_, __) => const SizedBox(height: 6),
+                    separatorBuilder: (_, __) =>  SizedBox(height: 6),
                     itemBuilder: (_, i) => _buildNotifItem(_notifications[i]),
                   ),
                 ),
@@ -179,7 +179,7 @@ class _NotificationCenterPageState extends State<NotificationCenterPage> {
         break;
       default:
         icon = Icons.notifications_outlined;
-        iconColor = AppColors.textSecondary;
+        iconColor = Theme.of(context).colorScheme.onSurfaceVariant;
     }
 
     return GestureDetector(
@@ -190,11 +190,11 @@ class _NotificationCenterPageState extends State<NotificationCenterPage> {
       },
       behavior: HitTestBehavior.opaque,
       child: Container(
-        padding: const EdgeInsets.all(14),
+        padding:  EdgeInsets.all(14),
         decoration: BoxDecoration(
-          color: isRead ? AppColors.surface : AppColors.primary.withValues(alpha: 0.05),
+          color: isRead ? Theme.of(context).colorScheme.surfaceContainerHighest : AppColors.primary.withValues(alpha: 0.05),
           borderRadius: BorderRadius.circular(12),
-          border: Border.all(color: isRead ? AppColors.border : AppColors.primary.withValues(alpha: 0.2)),
+          border: Border.all(color: isRead ? Theme.of(context).dividerColor : AppColors.primary.withValues(alpha: 0.2)),
         ),
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -208,7 +208,7 @@ class _NotificationCenterPageState extends State<NotificationCenterPage> {
               ),
               child: Icon(icon, size: 18, color: iconColor),
             ),
-            const SizedBox(width: 12),
+             SizedBox(width: 12),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -218,20 +218,20 @@ class _NotificationCenterPageState extends State<NotificationCenterPage> {
                     style: TextStyle(
                       fontSize: 14,
                       fontWeight: isRead ? FontWeight.w400 : FontWeight.w600,
-                      color: AppColors.textPrimary,
+                      color: Theme.of(context).colorScheme.onSurface,
                     ),
                   ),
-                  const SizedBox(height: 2),
+                   SizedBox(height: 2),
                   Text(
                     body,
-                    style: const TextStyle(fontSize: 13, color: AppColors.textSecondary),
+                    style:  TextStyle(fontSize: 13, color: Theme.of(context).colorScheme.onSurfaceVariant),
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
                   ),
-                  const SizedBox(height: 4),
+                   SizedBox(height: 4),
                   Text(
                     _formatTime(createdAt),
-                    style: const TextStyle(fontSize: 11, color: AppColors.textTertiary),
+                    style:  TextStyle(fontSize: 11, color: Theme.of(context).hintColor),
                   ),
                 ],
               ),
@@ -240,8 +240,8 @@ class _NotificationCenterPageState extends State<NotificationCenterPage> {
               Container(
                 width: 8,
                 height: 8,
-                margin: const EdgeInsets.only(top: 4),
-                decoration: const BoxDecoration(
+                margin:  EdgeInsets.only(top: 4),
+                decoration:  BoxDecoration(
                   color: AppColors.primary,
                   shape: BoxShape.circle,
                 ),

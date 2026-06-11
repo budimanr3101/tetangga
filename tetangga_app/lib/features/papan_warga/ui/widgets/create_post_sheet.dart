@@ -18,7 +18,7 @@ class CreatePostSheet extends StatefulWidget {
   final MediaPickerService mediaPickerService;
   final String tenantId;
 
-  const CreatePostSheet({
+   CreatePostSheet({
     super.key,
     required this.availableTags,
     required this.mediaPickerService,
@@ -48,7 +48,7 @@ class _CreatePostSheetState extends State<CreatePostSheet> {
         if (state is CreatePostSuccess) {
           Navigator.of(context).pop();
           ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(content: Text('Postingan berhasil dibuat')),
+             SnackBar(content: Text('Postingan berhasil dibuat')),
           );
         } else if (state is CreatePostError) {
           ScaffoldMessenger.of(context).showSnackBar(
@@ -63,8 +63,8 @@ class _CreatePostSheetState extends State<CreatePostSheet> {
           top: 16,
           bottom: MediaQuery.of(context).viewInsets.bottom + 16,
         ),
-        decoration: const BoxDecoration(
-          color: AppColors.surface,
+        decoration:  BoxDecoration(
+          color: Theme.of(context).colorScheme.surfaceContainerHighest,
           borderRadius: BorderRadius.vertical(top: Radius.circular(16)),
         ),
         child: SingleChildScrollView(
@@ -78,52 +78,52 @@ class _CreatePostSheetState extends State<CreatePostSheet> {
                   width: 40,
                   height: 4,
                   decoration: BoxDecoration(
-                    color: AppColors.border,
+                    color: Theme.of(context).dividerColor,
                     borderRadius: BorderRadius.circular(2),
                   ),
                 ),
               ),
-              const SizedBox(height: 16),
+               SizedBox(height: 16),
               // Title
-              const Text(
+               Text(
                 'Buat Postingan',
                 style: TextStyle(
                   fontSize: 18,
                   fontWeight: FontWeight.w600,
-                  color: AppColors.textPrimary,
+                  color: Theme.of(context).colorScheme.onSurface,
                 ),
               ),
-              const SizedBox(height: 16),
+               SizedBox(height: 16),
               // Content field
               TextField(
                 controller: _contentController,
                 maxLines: 5,
                 minLines: 3,
-                decoration: const InputDecoration(
+                decoration:  InputDecoration(
                   hintText: 'Apa yang ingin Anda bagikan?',
-                  hintStyle: TextStyle(color: AppColors.textTertiary),
+                  hintStyle: TextStyle(color: Theme.of(context).hintColor),
                   border: OutlineInputBorder(
                     borderRadius: BorderRadius.all(Radius.circular(8)),
-                    borderSide: BorderSide(color: AppColors.border),
+                    borderSide: BorderSide(color: Theme.of(context).dividerColor),
                   ),
                   enabledBorder: OutlineInputBorder(
                     borderRadius: BorderRadius.all(Radius.circular(8)),
-                    borderSide: BorderSide(color: AppColors.border),
+                    borderSide: BorderSide(color: Theme.of(context).dividerColor),
                   ),
                 ),
               ),
-              const SizedBox(height: 12),
+               SizedBox(height: 12),
               // Tag selector
               if (widget.availableTags.isNotEmpty) ...[
-                const Text(
+                 Text(
                   'Tag',
                   style: TextStyle(
                     fontSize: 12,
                     fontWeight: FontWeight.w500,
-                    color: AppColors.textSecondary,
+                    color: Theme.of(context).colorScheme.onSurfaceVariant,
                   ),
                 ),
-                const SizedBox(height: 8),
+                 SizedBox(height: 8),
                 Wrap(
                   spacing: 8,
                   runSpacing: 8,
@@ -136,20 +136,20 @@ class _CreatePostSheetState extends State<CreatePostSheet> {
                         });
                       },
                       child: Container(
-                        padding: const EdgeInsets.symmetric(
+                        padding:  EdgeInsets.symmetric(
                           horizontal: 12,
                           vertical: 6,
                         ),
-                        constraints: const BoxConstraints(minHeight: 44),
+                        constraints:  BoxConstraints(minHeight: 44),
                         decoration: BoxDecoration(
                           color: isSelected
                               ? AppColors.primary.withValues(alpha: 0.1)
-                              : AppColors.surface,
+                               : Theme.of(context).colorScheme.surfaceContainerHighest,
                           borderRadius: BorderRadius.circular(16),
                           border: Border.all(
                             color: isSelected
                                 ? AppColors.primary
-                                : AppColors.border,
+                                 : Theme.of(context).dividerColor,
                           ),
                         ),
                         child: Text(
@@ -159,14 +159,14 @@ class _CreatePostSheetState extends State<CreatePostSheet> {
                             fontWeight: FontWeight.w500,
                             color: isSelected
                                 ? AppColors.primary
-                                : AppColors.textSecondary,
+                                : Theme.of(context).colorScheme.onSurfaceVariant,
                           ),
                         ),
                       ),
                     );
                   }).toList(),
                 ),
-                const SizedBox(height: 12),
+                 SizedBox(height: 12),
               ],
               // Image preview grid
               if (_pickedImages.isNotEmpty) ...[
@@ -175,7 +175,7 @@ class _CreatePostSheetState extends State<CreatePostSheet> {
                   child: ListView.separated(
                     scrollDirection: Axis.horizontal,
                     itemCount: _pickedImages.length,
-                    separatorBuilder: (_, __) => const SizedBox(width: 8),
+                    separatorBuilder: (_, __) =>  SizedBox(width: 8),
                     itemBuilder: (context, index) {
                       final img = _pickedImages[index];
                       return Stack(
@@ -203,10 +203,10 @@ class _CreatePostSheetState extends State<CreatePostSheet> {
                                 width: 22,
                                 height: 22,
                                 decoration: BoxDecoration(
-                                  color: AppColors.textPrimary.withValues(alpha: 0.6),
+                                  color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.6),
                                   shape: BoxShape.circle,
                                 ),
-                                child: const Icon(
+                                child:  Icon(
                                   Icons.close,
                                   size: 14,
                                   color: AppColors.onPrimary,
@@ -219,7 +219,7 @@ class _CreatePostSheetState extends State<CreatePostSheet> {
                     },
                   ),
                 ),
-                const SizedBox(height: 12),
+                 SizedBox(height: 12),
               ],
               // Image picker row
               Row(
@@ -233,28 +233,28 @@ class _CreatePostSheetState extends State<CreatePostSheet> {
                       height: 44,
                       decoration: BoxDecoration(
                         borderRadius: BorderRadius.circular(8),
-                        border: Border.all(color: AppColors.border),
+                        border: Border.all(color: Theme.of(context).dividerColor),
                       ),
                       child: Icon(
                         Icons.image_outlined,
                         color: _pickedImages.length < 3
-                            ? AppColors.textSecondary
-                            : AppColors.textTertiary,
+                            ? Theme.of(context).colorScheme.onSurfaceVariant
+                            : Theme.of(context).hintColor,
                         size: 20,
                       ),
                     ),
                   ),
-                  const SizedBox(width: 8),
+                   SizedBox(width: 8),
                   Text(
                     '${_pickedImages.length}/3 gambar',
-                    style: const TextStyle(
+                    style:  TextStyle(
                       fontSize: 12,
-                      color: AppColors.textSecondary,
+                      color: Theme.of(context).colorScheme.onSurfaceVariant,
                     ),
                   ),
                   if (_isUploading) ...[
-                    const SizedBox(width: 8),
-                    const SizedBox(
+                     SizedBox(width: 8),
+                     SizedBox(
                       width: 14,
                       height: 14,
                       child: CircularProgressIndicator(
@@ -262,18 +262,18 @@ class _CreatePostSheetState extends State<CreatePostSheet> {
                         color: AppColors.primary,
                       ),
                     ),
-                    const SizedBox(width: 6),
-                    const Text(
+                     SizedBox(width: 6),
+                     Text(
                       'Mengunggah...',
                       style: TextStyle(
                         fontSize: 12,
-                        color: AppColors.textTertiary,
+                        color: Theme.of(context).hintColor,
                       ),
                     ),
                   ],
                 ],
               ),
-              const SizedBox(height: 16),
+               SizedBox(height: 16),
               // Submit button
               BlocBuilder<CreatePostBloc, CreatePostState>(
                 builder: (context, state) {
@@ -283,7 +283,7 @@ class _CreatePostSheetState extends State<CreatePostSheet> {
                     child: FilledButton(
                       onPressed: isLoading || _isUploading ? null : _submitPost,
                       child: isLoading
-                          ? const SizedBox(
+                          ?  SizedBox(
                               width: 20,
                               height: 20,
                               child: CircularProgressIndicator(
@@ -291,7 +291,7 @@ class _CreatePostSheetState extends State<CreatePostSheet> {
                                 color: AppColors.onPrimary,
                               ),
                             )
-                          : const Text('Kirim'),
+                          :  Text('Kirim'),
                     ),
                   );
                 },
@@ -391,7 +391,7 @@ class _PickedImageData {
   final Uint8List bytes;
   final PickedMedia media;
 
-  const _PickedImageData({
+   _PickedImageData({
     required this.bytes,
     required this.media,
   });

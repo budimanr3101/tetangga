@@ -8,7 +8,7 @@ import 'package:tetangga_app/shell/theme/app_theme.dart';
 /// Shows list of all residents in the tenant with their status,
 /// allows approving pending users, changing roles, and suspending.
 class KelolaWargaPage extends StatefulWidget {
-  const KelolaWargaPage({super.key});
+   KelolaWargaPage({super.key});
 
   @override
   State<KelolaWargaPage> createState() => _KelolaWargaPageState();
@@ -66,9 +66,9 @@ class _KelolaWargaPageState extends State<KelolaWargaPage> {
         ScaffoldMessenger.of(context).showSnackBar(SnackBar(
           content: Text('Status diperbarui ke $newStatus'),
           behavior: SnackBarBehavior.floating,
-          shape: const RoundedRectangleBorder(borderRadius: BorderRadius.all(Radius.circular(10))),
-          backgroundColor: AppColors.surface,
-          duration: const Duration(seconds: 1),
+          shape:  RoundedRectangleBorder(borderRadius: BorderRadius.all(Radius.circular(10))),
+          backgroundColor: Theme.of(context).colorScheme.surfaceContainerHighest,
+          duration:  Duration(seconds: 1),
         ));
       }
     } catch (e) {
@@ -76,8 +76,8 @@ class _KelolaWargaPageState extends State<KelolaWargaPage> {
         ScaffoldMessenger.of(context).showSnackBar(SnackBar(
           content: Text('Gagal: $e'),
           behavior: SnackBarBehavior.floating,
-          shape: const RoundedRectangleBorder(borderRadius: BorderRadius.all(Radius.circular(10))),
-          backgroundColor: AppColors.surface,
+          shape:  RoundedRectangleBorder(borderRadius: BorderRadius.all(Radius.circular(10))),
+          backgroundColor: Theme.of(context).colorScheme.surfaceContainerHighest,
         ));
       }
     }
@@ -102,9 +102,9 @@ class _KelolaWargaPageState extends State<KelolaWargaPage> {
         ScaffoldMessenger.of(context).showSnackBar(SnackBar(
           content: Text('Role diubah ke \$newRole'),
           behavior: SnackBarBehavior.floating,
-          shape: const RoundedRectangleBorder(borderRadius: BorderRadius.all(Radius.circular(10))),
-          backgroundColor: AppColors.surface,
-          duration: const Duration(seconds: 1),
+          shape:  RoundedRectangleBorder(borderRadius: BorderRadius.all(Radius.circular(10))),
+          backgroundColor: Theme.of(context).colorScheme.surfaceContainerHighest,
+          duration:  Duration(seconds: 1),
         ));
       }
     } catch (e) {
@@ -112,8 +112,8 @@ class _KelolaWargaPageState extends State<KelolaWargaPage> {
         ScaffoldMessenger.of(context).showSnackBar(SnackBar(
           content: Text('Gagal: \$e'),
           behavior: SnackBarBehavior.floating,
-          shape: const RoundedRectangleBorder(borderRadius: BorderRadius.all(Radius.circular(10))),
-          backgroundColor: AppColors.surface,
+          shape:  RoundedRectangleBorder(borderRadius: BorderRadius.all(Radius.circular(10))),
+          backgroundColor: Theme.of(context).colorScheme.surfaceContainerHighest,
         ));
       }
     }
@@ -138,39 +138,39 @@ class _KelolaWargaPageState extends State<KelolaWargaPage> {
     final suspended = _residents.where((r) => r['status'] == 'suspended').length;
 
     return Scaffold(
-      backgroundColor: AppColors.background,
+      backgroundColor: Theme.of(context).colorScheme.surface,
       appBar: AppBar(
-        backgroundColor: AppColors.background,
+        backgroundColor: Theme.of(context).colorScheme.surface,
         elevation: 0,
         scrolledUnderElevation: 0,
         surfaceTintColor: Colors.transparent,
-        title: const Text(
+        title:  Text(
           'Kelola Warga',
-          style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700, color: AppColors.textPrimary, letterSpacing: 0.2),
+          style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700, color: Theme.of(context).colorScheme.onSurface, letterSpacing: 0.2),
         ),
-        iconTheme: const IconThemeData(color: AppColors.textPrimary),
+        iconTheme:  IconThemeData(color: Theme.of(context).colorScheme.onSurface),
       ),
       body: _isLoading
-          ? const Center(child: CircularProgressIndicator(strokeWidth: 2.5, color: AppColors.primary))
+          ?  Center(child: CircularProgressIndicator(strokeWidth: 2.5, color: AppColors.primary))
           : RefreshIndicator(
               onRefresh: _loadResidents,
               color: AppColors.primary,
-              backgroundColor: AppColors.surface,
+              backgroundColor: Theme.of(context).colorScheme.surfaceContainerHighest,
               child: CustomScrollView(
-                physics: const AlwaysScrollableScrollPhysics(),
+                physics:  AlwaysScrollableScrollPhysics(),
                 slivers: [
                   // Stats header
                   SliverToBoxAdapter(
                     child: Padding(
-                      padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
+                      padding:  EdgeInsets.fromLTRB(16, 8, 16, 12),
                       child: Row(
                         children: [
                           _statCard(total.toString(), 'Total', AppColors.primary),
-                          const SizedBox(width: 8),
+                           SizedBox(width: 8),
                           _statCard(active.toString(), 'Aktif', AppColors.success),
-                          const SizedBox(width: 8),
+                           SizedBox(width: 8),
                           _statCard(pending.toString(), 'Pending', AppColors.secondary),
-                          const SizedBox(width: 8),
+                           SizedBox(width: 8),
                           _statCard(suspended.toString(), 'Suspend', AppColors.error),
                         ],
                       ),
@@ -179,23 +179,23 @@ class _KelolaWargaPageState extends State<KelolaWargaPage> {
                   // Search
                   SliverToBoxAdapter(
                     child: Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 16),
+                      padding:  EdgeInsets.symmetric(horizontal: 16),
                       child: Container(
                         decoration: BoxDecoration(
-                          color: AppColors.surface,
+                          color: Theme.of(context).colorScheme.surfaceContainerHighest,
                           borderRadius: BorderRadius.circular(14),
-                          border: Border.all(color: AppColors.border),
+                          border: Border.all(color: Theme.of(context).dividerColor),
                         ),
                         child: TextField(
                           onChanged: (v) => setState(() => _search = v),
-                          style: const TextStyle(fontSize: 15, color: AppColors.textPrimary, fontWeight: FontWeight.w500),
+                          style:  TextStyle(fontSize: 15, color: Theme.of(context).colorScheme.onSurface, fontWeight: FontWeight.w500),
                           decoration: InputDecoration(
                             hintText: 'Cari nama atau unit...',
-                            hintStyle: const TextStyle(color: AppColors.textTertiary, fontSize: 14),
-                            prefixIcon: const Icon(Icons.search, size: 20, color: AppColors.textTertiary),
+                            hintStyle:  TextStyle(color: Theme.of(context).hintColor, fontSize: 14),
+                            prefixIcon:  Icon(Icons.search, size: 20, color: Theme.of(context).hintColor),
                             filled: true,
-                            fillColor: AppColors.surface,
-                            contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 14),
+                            fillColor: Theme.of(context).colorScheme.surfaceContainerHighest,
+                            contentPadding:  EdgeInsets.symmetric(horizontal: 12, vertical: 14),
                             border: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: BorderSide.none),
                             enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: BorderSide.none),
                             focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: BorderSide.none),
@@ -206,16 +206,16 @@ class _KelolaWargaPageState extends State<KelolaWargaPage> {
                   ),
                   // List
                   if (_filteredResidents.isEmpty)
-                    const SliverToBoxAdapter(
+                     SliverToBoxAdapter(
                       child: Padding(
                         padding: EdgeInsets.all(48),
                         child: Center(
                           child: Column(
                             mainAxisSize: MainAxisSize.min,
                             children: [
-                              Icon(Icons.group_off_outlined, size: 48, color: AppColors.textTertiary),
+                              Icon(Icons.group_off_outlined, size: 48, color: Theme.of(context).hintColor),
                               SizedBox(height: 12),
-                              Text('Tidak ada warga', style: TextStyle(fontSize: 14, color: AppColors.textSecondary)),
+                              Text('Tidak ada warga', style: TextStyle(fontSize: 14, color: Theme.of(context).colorScheme.onSurfaceVariant)),
                             ],
                           ),
                         ),
@@ -225,13 +225,13 @@ class _KelolaWargaPageState extends State<KelolaWargaPage> {
                     SliverList(
                       delegate: SliverChildBuilderDelegate(
                         (ctx, i) => Padding(
-                          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 5),
+                          padding:  EdgeInsets.symmetric(horizontal: 16, vertical: 5),
                           child: _buildResidentCard(_filteredResidents[i]),
                         ),
                         childCount: _filteredResidents.length,
                       ),
                     ),
-                  const SliverToBoxAdapter(child: SizedBox(height: 24)),
+                   SliverToBoxAdapter(child: SizedBox(height: 24)),
                 ],
               ),
             ),
@@ -241,17 +241,17 @@ class _KelolaWargaPageState extends State<KelolaWargaPage> {
   Widget _statCard(String value, String label, Color color) {
     return Expanded(
       child: Container(
-        padding: const EdgeInsets.symmetric(vertical: 10),
+        padding:  EdgeInsets.symmetric(vertical: 10),
         decoration: BoxDecoration(
-          color: AppColors.surface,
+          color: Theme.of(context).colorScheme.surfaceContainerHighest,
           borderRadius: BorderRadius.circular(14),
-          border: Border.all(color: AppColors.border),
+          border: Border.all(color: Theme.of(context).dividerColor),
         ),
         child: Column(
           children: [
             Text(value, style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: color)),
-            const SizedBox(height: 2),
-            Text(label, style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w500, color: AppColors.textTertiary)),
+             SizedBox(height: 2),
+            Text(label, style:  TextStyle(fontSize: 11, fontWeight: FontWeight.w500, color: Theme.of(context).hintColor)),
           ],
         ),
       ),
@@ -291,11 +291,11 @@ class _KelolaWargaPageState extends State<KelolaWargaPage> {
     final roleColor = _roleColor(primaryRole);
 
     return Container(
-      padding: const EdgeInsets.all(14),
+      padding:  EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: AppColors.surface,
+        color: Theme.of(context).colorScheme.surfaceContainerHighest,
         borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: AppColors.border),
+        border: Border.all(color: Theme.of(context).dividerColor),
       ),
       child: Row(
         children: [
@@ -315,7 +315,7 @@ class _KelolaWargaPageState extends State<KelolaWargaPage> {
               ),
             ),
           ),
-          const SizedBox(width: 12),
+           SizedBox(width: 12),
           // Info
           Expanded(
             child: Column(
@@ -323,20 +323,20 @@ class _KelolaWargaPageState extends State<KelolaWargaPage> {
               children: [
                 Text(
                   name,
-                  style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: AppColors.textPrimary),
+                  style:  TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: Theme.of(context).colorScheme.onSurface),
                   overflow: TextOverflow.ellipsis,
                 ),
-                const SizedBox(height: 2),
+                 SizedBox(height: 2),
                 Text(
                   '${unit.isNotEmpty ? '$unit · ' : ''}${phone.isNotEmpty ? phone : '-'}',
-                  style: const TextStyle(fontSize: 12, color: AppColors.textSecondary),
+                  style:  TextStyle(fontSize: 12, color: Theme.of(context).colorScheme.onSurfaceVariant),
                   overflow: TextOverflow.ellipsis,
                 ),
-                const SizedBox(height: 6),
+                 SizedBox(height: 6),
                 Row(
                   children: [
                     Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                      padding:  EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                       decoration: BoxDecoration(
                         color: statusColor.withValues(alpha: 0.12),
                         borderRadius: BorderRadius.circular(8),
@@ -346,9 +346,9 @@ class _KelolaWargaPageState extends State<KelolaWargaPage> {
                         style: TextStyle(fontSize: 10, fontWeight: FontWeight.w700, color: statusColor),
                       ),
                     ),
-                    const SizedBox(width: 6),
+                     SizedBox(width: 6),
                     Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                      padding:  EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                       decoration: BoxDecoration(
                         color: roleColor.withValues(alpha: 0.10),
                         borderRadius: BorderRadius.circular(8),
@@ -363,18 +363,18 @@ class _KelolaWargaPageState extends State<KelolaWargaPage> {
               ],
             ),
           ),
-          const SizedBox(width: 6),
+           SizedBox(width: 6),
           // Action menu
           GestureDetector(
             onTap: () => _showActions(context, userId, tenantId, name, status, primaryRole),
             behavior: HitTestBehavior.opaque,
             child: Container(
-              padding: const EdgeInsets.all(8),
+              padding:  EdgeInsets.all(8),
               decoration: BoxDecoration(
-                color: AppColors.surfaceVariant.withValues(alpha: 0.5),
+                color: Theme.of(context).colorScheme.surfaceContainerHighest.withValues(alpha: 0.5),
                 borderRadius: BorderRadius.circular(10),
               ),
-              child: const Icon(Icons.more_vert, size: 18, color: AppColors.textTertiary),
+              child:  Icon(Icons.more_vert, size: 18, color: Theme.of(context).hintColor),
             ),
           ),
         ],
@@ -387,7 +387,7 @@ class _KelolaWargaPageState extends State<KelolaWargaPage> {
       'super_admin' => AppColors.primary,
       'admin' => Colors.orange,
       'security' => Colors.blue,
-      _ => AppColors.textSecondary,
+      _ => Theme.of(context).colorScheme.onSurfaceVariant,
     };
   }
 
@@ -398,11 +398,11 @@ class _KelolaWargaPageState extends State<KelolaWargaPage> {
       isScrollControlled: true,
       builder: (_) => SafeArea(
         child: Container(
-          decoration: const BoxDecoration(
-            color: AppColors.surface,
+          decoration:  BoxDecoration(
+            color: Theme.of(context).colorScheme.surfaceContainerHighest,
             borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
           ),
-          padding: const EdgeInsets.all(20),
+          padding:  EdgeInsets.all(20),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -411,12 +411,12 @@ class _KelolaWargaPageState extends State<KelolaWargaPage> {
                 child: Container(
                   width: 36,
                   height: 4,
-                  decoration: BoxDecoration(color: AppColors.border, borderRadius: BorderRadius.circular(2)),
+                  decoration: BoxDecoration(color: Theme.of(context).dividerColor, borderRadius: BorderRadius.circular(2)),
                 ),
               ),
-              const SizedBox(height: 16),
-              Text(name, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700, color: AppColors.textPrimary)),
-              const SizedBox(height: 12),
+               SizedBox(height: 16),
+              Text(name, style:  TextStyle(fontSize: 17, fontWeight: FontWeight.w700, color: Theme.of(context).colorScheme.onSurface)),
+               SizedBox(height: 12),
               if (status == 'pending')
                 _actionTile(Icons.check_circle_outline, 'Setujui', AppColors.success, () {
                   Navigator.of(ctx).pop();
@@ -437,7 +437,7 @@ class _KelolaWargaPageState extends State<KelolaWargaPage> {
                   Navigator.of(ctx).pop();
                   _updateStatus(userId, 'suspended');
                 }),
-              const SizedBox(height: 8),
+               SizedBox(height: 8),
             ],
           ),
         ),
@@ -450,8 +450,8 @@ class _KelolaWargaPageState extends State<KelolaWargaPage> {
       onTap: onTap,
       behavior: HitTestBehavior.opaque,
       child: Container(
-        margin: const EdgeInsets.only(bottom: 6),
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+        margin:  EdgeInsets.only(bottom: 6),
+        padding:  EdgeInsets.symmetric(horizontal: 14, vertical: 12),
         decoration: BoxDecoration(
           color: color.withValues(alpha: 0.08),
           borderRadius: BorderRadius.circular(12),
@@ -460,9 +460,9 @@ class _KelolaWargaPageState extends State<KelolaWargaPage> {
         child: Row(
           children: [
             Icon(icon, size: 20, color: color),
-            const SizedBox(width: 12),
+             SizedBox(width: 12),
             Text(label, style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: color)),
-            const Spacer(),
+             Spacer(),
             Icon(Icons.chevron_right, size: 18, color: color.withValues(alpha: 0.5)),
           ],
         ),

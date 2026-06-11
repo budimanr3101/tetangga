@@ -113,10 +113,10 @@ class _BottomNav extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       decoration: BoxDecoration(
-        color: AppColors.background,
+        color: Theme.of(context).colorScheme.surface,
         border: Border(
           top: BorderSide(
-            color: AppColors.surfaceVariant.withValues(alpha: 0.35),
+            color: Theme.of(context).colorScheme.outline.withValues(alpha: 0.35),
             width: 1,
           ),
         ),
@@ -133,7 +133,7 @@ class _BottomNav extends StatelessWidget {
             elevation: 0,
             surfaceTintColor: Colors.transparent,
             shadowColor: Colors.transparent,
-            indicatorColor: AppColors.surfaceVariant,
+            indicatorColor: Theme.of(context).colorScheme.surfaceContainerHighest,
             indicatorShape: RoundedRectangleBorder(
               borderRadius: BorderRadius.circular(12),
             ),
@@ -146,13 +146,13 @@ class _BottomNav extends StatelessWidget {
                   item.icon,
                   size: 24,
                   color: isActive
-                      ? AppColors.textPrimary
-                      : AppColors.textTertiary.withValues(alpha: 0.7),
+                      ? Theme.of(context).colorScheme.onSurface
+                      : Theme.of(context).hintColor.withValues(alpha: 0.7),
                 ),
                 selectedIcon: Icon(
                   item.activeIcon,
                   size: 24,
-                  color: AppColors.textPrimary,
+                  color: Theme.of(context).colorScheme.onSurface,
                 ),
                 label: item.label,
               );

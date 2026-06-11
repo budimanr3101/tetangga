@@ -46,7 +46,7 @@ abstract final class AppColors {
 class AppTheme {
   const AppTheme._();
 
-  // Dark mode color constants (matching the demo).
+  // Dark mode color constants
   static const _darkSurface = Color(0xFF1E1E1E);
   static const _darkCardBorder = Color(0xFF333333);
   static const _darkTextPrimary = Color(0xFFE8E8E8);
@@ -54,9 +54,112 @@ class AppTheme {
   static const _darkTextTertiary = Color(0xFF6B6B6B);
   static const _darkDivider = Color(0xFF2A2A2A);
 
+  // Light mode color constants
+  static const _lightBackground = Color(0xFFF8F9FA);
+  static const _lightSurface = Color(0xFFFFFFFF);
+  static const _lightTextPrimary = Color(0xFF1A1A1A);
+  static const _lightTextSecondary = Color(0xFF666666);
+  static const _lightTextTertiary = Color(0xFF999999);
+  static const _lightBorder = Color(0xFFE0E0E0);
+  static const _lightDivider = Color(0xFFEEEEEE);
+
+  /// Build a light [ThemeData] from optional [TenantBranding].
+  static ThemeData buildLight({TenantBranding? branding}) {
+    final primaryColor = branding != null
+        ? _parseColor(branding.primaryColor, AppColors.primaryLight)
+        : AppColors.primaryLight;
+    final secondaryColor = branding != null
+        ? _parseColor(branding.secondaryColor, AppColors.secondary)
+        : AppColors.secondary;
+
+    return ThemeData(
+      useMaterial3: true,
+      brightness: Brightness.light,
+      scaffoldBackgroundColor: _lightBackground,
+      colorScheme: ColorScheme.light(
+        primary: primaryColor,
+        secondary: secondaryColor,
+        surface: _lightSurface,
+        error: AppColors.error,
+        onPrimary: Colors.white,
+        onSurface: _lightTextPrimary,
+      ),
+      appBarTheme: const AppBarTheme(
+        backgroundColor: _lightSurface,
+        foregroundColor: _lightTextPrimary,
+        elevation: 0,
+        scrolledUnderElevation: 0,
+      ),
+      cardTheme: CardThemeData(
+        color: _lightSurface,
+        elevation: 0,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(12),
+          side: const BorderSide(color: _lightBorder),
+        ),
+      ),
+      navigationBarTheme: NavigationBarThemeData(
+        backgroundColor: _lightSurface,
+        height: 64,
+        indicatorColor: primaryColor.withValues(alpha: 0.12),
+        labelTextStyle: WidgetStateProperty.resolveWith((states) {
+          if (states.contains(WidgetState.selected)) {
+            return TextStyle(
+              fontSize: 12,
+              fontWeight: FontWeight.w600,
+              color: primaryColor,
+            );
+          }
+          return const TextStyle(
+            fontSize: 12,
+            fontWeight: FontWeight.w500,
+            color: _lightTextSecondary,
+          );
+        }),
+        iconTheme: WidgetStateProperty.resolveWith((states) {
+          if (states.contains(WidgetState.selected)) {
+            return IconThemeData(color: primaryColor, size: 24);
+          }
+          return const IconThemeData(color: _lightTextSecondary, size: 24);
+        }),
+      ),
+      dividerColor: _lightDivider,
+      filledButtonTheme: FilledButtonThemeData(
+        style: FilledButton.styleFrom(
+          backgroundColor: primaryColor,
+          foregroundColor: Colors.white,
+          minimumSize: const Size(0, 48),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(8),
+          ),
+        ),
+      ),
+      inputDecorationTheme: InputDecorationTheme(
+        filled: true,
+        fillColor: _lightSurface,
+        contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+        border: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(10),
+          borderSide: const BorderSide(color: _lightBorder),
+        ),
+        enabledBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(10),
+          borderSide: const BorderSide(color: _lightBorder),
+        ),
+        focusedBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(10),
+          borderSide: BorderSide(color: primaryColor),
+        ),
+        labelStyle: const TextStyle(color: _lightTextSecondary, fontSize: 14),
+        hintStyle: const TextStyle(color: _lightTextTertiary),
+      ),
+      textButtonTheme: TextButtonThemeData(
+        style: TextButton.styleFrom(foregroundColor: primaryColor),
+      ),
+    );
+  }
+
   /// Build a dark [ThemeData] from optional [TenantBranding].
-  ///
-  /// Matches the demo app's dark mode aesthetic.
   static ThemeData buildDark({TenantBranding? branding}) {
     final primaryColor = branding != null
         ? _parseColor(branding.primaryColor, AppColors.primaryLight)
@@ -68,9 +171,6 @@ class AppTheme {
     return ThemeData(
       useMaterial3: true,
       brightness: Brightness.dark,
-      // Solid by default so pushed detail pages are opaque (no transition
-      // ghosting). Main tab root pages opt into transparency to reveal the
-      // shell-level AmbientBackground.
       scaffoldBackgroundColor: AppColors.background,
       colorScheme: ColorScheme.dark(
         primary: primaryColor,
@@ -155,10 +255,12 @@ class AppTheme {
     );
   }
 
-  /// Build a [ThemeData] from optional [TenantBranding].
-  ///
-  /// Delegates to [buildDark] since the app uses dark mode.
-  static ThemeData build({TenantBranding? branding}) => buildDark(branding: branding);
+  /// Build a [ThemeData] from optional [TenantBranding] and [Brightness].
+  static ThemeData build({TenantBranding? branding, Brightness brightness = Brightness.dark}) {
+    return brightness == Brightness.light
+        ? buildLight(branding: branding)
+        : buildDark(branding: branding);
+  }
 
   /// Parse a hex color string (e.g., '#0D9488') to a [Color].
   ///
