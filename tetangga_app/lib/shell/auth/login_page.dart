@@ -56,12 +56,12 @@ class _LoginPageState extends State<LoginPage>
 
     _logoPulseController = AnimationController(
       vsync: this,
-      duration: const Duration(milliseconds: 2000),
+      duration:  Duration(milliseconds: 2000),
     )..repeat(reverse: true);
 
     _cardSlideController = AnimationController(
       vsync: this,
-      duration: const Duration(milliseconds: 600),
+      duration:  Duration(milliseconds: 600),
       lowerBound: 0.0,
       upperBound: 1.0,
     );
@@ -157,11 +157,11 @@ class _LoginPageState extends State<LoginPage>
       isScrollControlled: true,
       builder: (ctx) {
         return Container(
-          decoration: const BoxDecoration(
-            color: AppColors.surface,
+          decoration:  BoxDecoration(
+            color: Theme.of(context).colorScheme.surfaceContainerHighest,
             borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
           ),
-          padding: const EdgeInsets.all(24),
+          padding:  EdgeInsets.all(24),
           child: SafeArea(
             child: Column(
               mainAxisSize: MainAxisSize.min,
@@ -172,39 +172,39 @@ class _LoginPageState extends State<LoginPage>
                     width: 40,
                     height: 4,
                     decoration: BoxDecoration(
-                      color: AppColors.border,
+                      color: Theme.of(context).dividerColor,
                       borderRadius: BorderRadius.circular(2),
                     ),
                   ),
                 ),
-                const SizedBox(height: 20),
-                const Text(
+                 SizedBox(height: 20),
+                 Text(
                   'Lupa Password?',
                   style: TextStyle(
                     fontSize: 18,
                     fontWeight: FontWeight.w700,
-                    color: AppColors.textPrimary,
+                    color: Theme.of(context).colorScheme.onSurface,
                   ),
                 ),
-                const SizedBox(height: 8),
+                 SizedBox(height: 8),
                 Text(
                   'Silakan hubungi Admin RT Anda untuk reset password.',
-                  style: const TextStyle(
+                  style:  TextStyle(
                     fontSize: 14,
-                    color: AppColors.textSecondary,
+                    color: Theme.of(context).colorScheme.onSurfaceVariant,
                     height: 1.5,
                   ),
                 ),
-                const SizedBox(height: 8),
+                 SizedBox(height: 8),
                 if (_checkedPhone.isNotEmpty)
                   Text(
                     'Nomor HP: $_checkedPhone',
-                    style: const TextStyle(
+                    style:  TextStyle(
                       fontSize: 13,
-                      color: AppColors.textTertiary,
+                      color: Theme.of(context).hintColor,
                     ),
                   ),
-                const SizedBox(height: 20),
+                 SizedBox(height: 20),
                 SizedBox(
                   width: double.infinity,
                   height: 52,
@@ -216,8 +216,8 @@ class _LoginPageState extends State<LoginPage>
                       final url = Uri.parse('https://wa.me/?text=$message');
                       launchUrl(url, mode: LaunchMode.externalApplication);
                     },
-                    icon: const Icon(Icons.chat, size: 20),
-                    label: const Text(
+                    icon:  Icon(Icons.chat, size: 20),
+                    label:  Text(
                       'Chat WhatsApp Admin',
                       style: TextStyle(
                         fontSize: 15,
@@ -225,7 +225,7 @@ class _LoginPageState extends State<LoginPage>
                       ),
                     ),
                     style: ElevatedButton.styleFrom(
-                      backgroundColor: const Color(0xFF25D366),
+                      backgroundColor:  Color(0xFF25D366),
                       foregroundColor: Colors.white,
                       elevation: 0,
                       shape: RoundedRectangleBorder(
@@ -234,20 +234,20 @@ class _LoginPageState extends State<LoginPage>
                     ),
                   ),
                 ),
-                const SizedBox(height: 12),
+                 SizedBox(height: 12),
                 SizedBox(
                   width: double.infinity,
                   height: 48,
                   child: OutlinedButton(
                     onPressed: () => Navigator.of(ctx).pop(),
                     style: OutlinedButton.styleFrom(
-                      foregroundColor: AppColors.textSecondary,
-                      side: const BorderSide(color: AppColors.border),
+                      foregroundColor: Theme.of(context).colorScheme.onSurfaceVariant,
+                      side:  BorderSide(color: Theme.of(context).dividerColor),
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(14),
                       ),
                     ),
-                    child: const Text(
+                    child:  Text(
                       'Tutup',
                       style: TextStyle(
                         fontSize: 14,
@@ -270,7 +270,7 @@ class _LoginPageState extends State<LoginPage>
 
     return AmbientBackground(
       child: Scaffold(
-        backgroundColor: AppColors.background,
+        backgroundColor: Theme.of(context).colorScheme.surface,
         extendBodyBehindAppBar: true,
         body: BlocListener<AuthBloc, AuthState>(
           listener: _handleAuthState,
@@ -289,24 +289,24 @@ class _LoginPageState extends State<LoginPage>
                   ),
                 ),
                 SingleChildScrollView(
-                  physics: const ClampingScrollPhysics(),
+                  physics:  ClampingScrollPhysics(),
                   child: SizedBox(
                     height: MediaQuery.of(context).size.height -
                         MediaQuery.of(context).padding.top,
                     child: Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 24),
+                      padding:  EdgeInsets.symmetric(horizontal: 24),
                       child: Column(
                         mainAxisAlignment: MainAxisAlignment.center,
                         children: [
-                          const Spacer(flex: 2),
+                           Spacer(flex: 2),
                           _buildLogo(primary),
-                          const SizedBox(height: 28),
+                           SizedBox(height: 28),
                           _buildTitle(),
-                          const SizedBox(height: 8),
+                           SizedBox(height: 8),
                           _buildSubtitle(),
-                          const SizedBox(height: 40),
+                           SizedBox(height: 40),
                           _buildGlassCard(primary),
-                          const Spacer(flex: 3),
+                           Spacer(flex: 3),
                         ],
                       ),
                     ),
@@ -389,7 +389,7 @@ class _LoginPageState extends State<LoginPage>
                     ),
                   ],
                 ),
-                child: const Icon(
+                child:  Icon(
                   Icons.holiday_village,
                   size: 40,
                   color: Colors.white,
@@ -408,7 +408,7 @@ class _LoginPageState extends State<LoginPage>
       style: TextStyle(
         fontSize: 28,
         fontWeight: FontWeight.w800,
-        color: AppColors.textPrimary,
+        color: Theme.of(context).colorScheme.onSurface,
         letterSpacing: -0.5,
         shadows: [
           Shadow(
@@ -422,13 +422,13 @@ class _LoginPageState extends State<LoginPage>
 
   Widget _buildSubtitle() {
     return AnimatedSwitcher(
-      duration: const Duration(milliseconds: 300),
+      duration:  Duration(milliseconds: 300),
       transitionBuilder: (child, animation) {
         return FadeTransition(
           opacity: animation,
           child: SlideTransition(
             position: Tween<Offset>(
-              begin: const Offset(0, 0.3),
+              begin:  Offset(0, 0.3),
               end: Offset.zero,
             ).animate(animation),
             child: child,
@@ -440,10 +440,10 @@ class _LoginPageState extends State<LoginPage>
             ? 'Masukkan password Anda'
             : 'Masukkan No HP Anda',
         key: ValueKey<bool>(_showPasswordField),
-        style: const TextStyle(
+        style:  TextStyle(
           fontSize: 14,
           fontWeight: FontWeight.w400,
-          color: AppColors.textSecondary,
+          color: Theme.of(context).colorScheme.onSurfaceVariant,
           height: 1.5,
         ),
       ),
@@ -457,9 +457,9 @@ class _LoginPageState extends State<LoginPage>
         filter: ImageFilter.blur(sigmaX: 20, sigmaY: 20),
         child: Container(
           width: double.infinity,
-          padding: const EdgeInsets.all(24),
+          padding:  EdgeInsets.all(24),
           decoration: BoxDecoration(
-            color: AppColors.surface.withValues(alpha: 0.55),
+            color: Theme.of(context).colorScheme.surfaceContainerHighest.withValues(alpha: 0.55),
             borderRadius: BorderRadius.circular(24),
             border: Border.all(
               color: Colors.white.withValues(alpha: 0.08),
@@ -473,13 +473,13 @@ class _LoginPageState extends State<LoginPage>
             ],
           ),
           child: AnimatedSwitcher(
-            duration: const Duration(milliseconds: 350),
+            duration:  Duration(milliseconds: 350),
             transitionBuilder: (child, animation) {
               return FadeTransition(
                 opacity: animation,
                 child: SlideTransition(
                   position: Tween<Offset>(
-                    begin: const Offset(0.08, 0),
+                    begin:  Offset(0.08, 0),
                     end: Offset.zero,
                   ).animate(
                     CurvedAnimation(
@@ -493,11 +493,11 @@ class _LoginPageState extends State<LoginPage>
             },
             child: _showPasswordField
                 ? KeyedSubtree(
-                    key: const ValueKey('password'),
+                    key:  ValueKey('password'),
                     child: _buildPasswordSection(primary),
                   )
                 : KeyedSubtree(
-                    key: const ValueKey('phone'),
+                    key:  ValueKey('phone'),
                     child: _buildPhoneSection(primary),
                   ),
           ),
@@ -514,20 +514,20 @@ class _LoginPageState extends State<LoginPage>
         mainAxisSize: MainAxisSize.min,
         children: [
           _buildLabel('Nomor HP'),
-          const SizedBox(height: 8),
+           SizedBox(height: 8),
           _buildPhoneInput(primary),
           if (_phoneError != null) ...[
-            const SizedBox(height: 12),
+             SizedBox(height: 12),
             _buildErrorMessage(_phoneError!),
           ],
-          const SizedBox(height: 24),
+           SizedBox(height: 24),
           _buildPrimaryButton(
             label: 'Lanjut',
             onPressed: _handleCheckPhone,
             primary: primary,
           ),
           if (_biometricAvailable) ...[
-            const SizedBox(height: 16),
+             SizedBox(height: 16),
             _buildBiometricButton(primary),
           ],
         ],
@@ -542,26 +542,26 @@ class _LoginPageState extends State<LoginPage>
       children: [
         // Phone number display chip
         _buildPhoneChip(primary),
-        const SizedBox(height: 20),
+         SizedBox(height: 20),
         _buildLabel('Password'),
-        const SizedBox(height: 8),
+         SizedBox(height: 8),
         _buildPasswordInput(primary),
         if (_loginError != null) ...[
-          const SizedBox(height: 12),
+           SizedBox(height: 12),
           _buildErrorMessage(_loginError!),
         ],
-        const SizedBox(height: 24),
+         SizedBox(height: 24),
         _buildPrimaryButton(
           label: 'Masuk',
           onPressed: _handleLogin,
           primary: primary,
         ),
-        const SizedBox(height: 12),
+         SizedBox(height: 12),
         Center(
           child: GestureDetector(
             onTap: _showForgotPasswordSheet,
             child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+              padding:  EdgeInsets.symmetric(horizontal: 16, vertical: 6),
               child: Text(
                 'Lupa password?',
                 style: TextStyle(
@@ -574,7 +574,7 @@ class _LoginPageState extends State<LoginPage>
             ),
           ),
         ),
-        const SizedBox(height: 8),
+         SizedBox(height: 8),
         _buildBackButton(),
       ],
     );
@@ -583,10 +583,10 @@ class _LoginPageState extends State<LoginPage>
   Widget _buildLabel(String text) {
     return Text(
       text,
-      style: const TextStyle(
+      style:  TextStyle(
         fontSize: 13,
         fontWeight: FontWeight.w600,
-        color: AppColors.textSecondary,
+        color: Theme.of(context).colorScheme.onSurfaceVariant,
         letterSpacing: 0.2,
       ),
     );
@@ -598,9 +598,9 @@ class _LoginPageState extends State<LoginPage>
       keyboardType: TextInputType.phone,
       textInputAction: TextInputAction.done,
       onFieldSubmitted: (_) => _handleCheckPhone(),
-      style: const TextStyle(
+      style:  TextStyle(
         fontSize: 16,
-        color: AppColors.textPrimary,
+        color: Theme.of(context).colorScheme.onSurface,
         fontWeight: FontWeight.w500,
         letterSpacing: 0.3,
       ),
@@ -619,9 +619,9 @@ class _LoginPageState extends State<LoginPage>
       textInputAction: TextInputAction.done,
       onFieldSubmitted: (_) => _handleLogin(),
       autofocus: true,
-      style: const TextStyle(
+      style:  TextStyle(
         fontSize: 16,
-        color: AppColors.textPrimary,
+        color: Theme.of(context).colorScheme.onSurface,
         fontWeight: FontWeight.w500,
         letterSpacing: 0.3,
       ),
@@ -638,7 +638,7 @@ class _LoginPageState extends State<LoginPage>
                 ? Icons.visibility_outlined
                 : Icons.visibility_off_outlined,
             size: 20,
-            color: AppColors.textTertiary,
+            color: Theme.of(context).hintColor,
           ),
         ),
       ),
@@ -653,29 +653,29 @@ class _LoginPageState extends State<LoginPage>
   }) {
     return InputDecoration(
       hintText: hintText,
-      hintStyle: const TextStyle(
-        color: AppColors.textTertiary,
+      hintStyle:  TextStyle(
+        color: Theme.of(context).hintColor,
         fontSize: 14,
       ),
       prefixIcon: Icon(
         prefixIcon,
         size: 20,
-        color: AppColors.textTertiary,
+        color: Theme.of(context).hintColor,
       ),
       suffixIcon: suffixIcon,
       filled: true,
-      fillColor: AppColors.background.withValues(alpha: 0.6),
-      contentPadding: const EdgeInsets.symmetric(
+      fillColor: Theme.of(context).colorScheme.surfaceContainerHighest.withValues(alpha: 0.6),
+      contentPadding:  EdgeInsets.symmetric(
         horizontal: 16,
         vertical: 16,
       ),
       border: OutlineInputBorder(
         borderRadius: BorderRadius.circular(14),
-        borderSide: const BorderSide(color: AppColors.border),
+        borderSide:  BorderSide(color: Theme.of(context).dividerColor),
       ),
       enabledBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(14),
-        borderSide: const BorderSide(color: AppColors.border),
+        borderSide:  BorderSide(color: Theme.of(context).dividerColor),
       ),
       focusedBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(14),
@@ -686,18 +686,18 @@ class _LoginPageState extends State<LoginPage>
       ),
       errorBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(14),
-        borderSide: const BorderSide(color: AppColors.error),
+        borderSide:  BorderSide(color: Theme.of(context).colorScheme.error),
       ),
       focusedErrorBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(14),
-        borderSide: const BorderSide(color: AppColors.error, width: 1.5),
+        borderSide:  BorderSide(color: AppColors.error, width: 1.5),
       ),
     );
   }
 
   Widget _buildErrorMessage(String message) {
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+      padding:  EdgeInsets.symmetric(horizontal: 12, vertical: 10),
       decoration: BoxDecoration(
         color: AppColors.error.withValues(alpha: 0.08),
         borderRadius: BorderRadius.circular(10),
@@ -708,16 +708,16 @@ class _LoginPageState extends State<LoginPage>
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Icon(
+           Icon(
             Icons.error_outline,
             size: 16,
             color: AppColors.error,
           ),
-          const SizedBox(width: 8),
+           SizedBox(width: 8),
           Expanded(
             child: Text(
               message,
-              style: const TextStyle(
+              style:  TextStyle(
                 fontSize: 12,
                 color: AppColors.error,
                 height: 1.4,
@@ -733,9 +733,9 @@ class _LoginPageState extends State<LoginPage>
   Widget _buildPhoneChip(Color primary) {
     return Container(
       width: double.infinity,
-      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+      padding:  EdgeInsets.symmetric(horizontal: 14, vertical: 10),
       decoration: BoxDecoration(
-        color: AppColors.background.withValues(alpha: 0.5),
+        color: Theme.of(context).colorScheme.surface.withValues(alpha: 0.5),
         borderRadius: BorderRadius.circular(12),
         border: Border.all(
           color: Colors.white.withValues(alpha: 0.06),
@@ -748,14 +748,14 @@ class _LoginPageState extends State<LoginPage>
             size: 18,
             color: primary.withValues(alpha: 0.7),
           ),
-          const SizedBox(width: 10),
+           SizedBox(width: 10),
           Expanded(
             child: Text(
               _checkedPhone,
-              style: const TextStyle(
+              style:  TextStyle(
                 fontSize: 14,
                 fontWeight: FontWeight.w600,
-                color: AppColors.textPrimary,
+                color: Theme.of(context).colorScheme.onSurface,
                 letterSpacing: 0.2,
               ),
             ),
@@ -763,7 +763,7 @@ class _LoginPageState extends State<LoginPage>
           GestureDetector(
             onTap: _resetToPhoneInput,
             child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+              padding:  EdgeInsets.symmetric(horizontal: 10, vertical: 4),
               decoration: BoxDecoration(
                 color: primary.withValues(alpha: 0.15),
                 borderRadius: BorderRadius.circular(8),
@@ -807,7 +807,7 @@ class _LoginPageState extends State<LoginPage>
               shadowColor: primary.withValues(alpha: 0.5),
             ),
             child: isLoading
-                ? const SizedBox(
+                ?  SizedBox(
                     width: 22,
                     height: 22,
                     child: CircularProgressIndicator(
@@ -817,7 +817,7 @@ class _LoginPageState extends State<LoginPage>
                   )
                 : Text(
                     label,
-                    style: const TextStyle(
+                    style:  TextStyle(
                       fontSize: 16,
                       fontWeight: FontWeight.w700,
                       color: Colors.white,
@@ -851,7 +851,7 @@ class _LoginPageState extends State<LoginPage>
               size: 22,
               color: primary.withValues(alpha: 0.85),
             ),
-            const SizedBox(width: 10),
+             SizedBox(width: 10),
             Text(
               'Masuk dengan Biometrik',
               style: TextStyle(
@@ -872,13 +872,13 @@ class _LoginPageState extends State<LoginPage>
       child: GestureDetector(
         onTap: _resetToPhoneInput,
         child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+          padding:  EdgeInsets.symmetric(horizontal: 16, vertical: 8),
           child: Text(
             'Gunakan nomor lain',
             style: TextStyle(
               fontSize: 13,
               fontWeight: FontWeight.w500,
-              color: AppColors.textTertiary.withValues(alpha: 0.8),
+              color: Theme.of(context).hintColor.withValues(alpha: 0.8),
             ),
           ),
         ),
