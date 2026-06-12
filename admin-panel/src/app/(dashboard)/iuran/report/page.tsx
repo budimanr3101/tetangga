@@ -5,26 +5,14 @@ import Link from 'next/link';
 import { createClient } from '@/lib/supabase/client';
 import { useTenantId } from '@/lib/use-tenant';
 import { NoTenantSelected } from '@/components/no-tenant-selected';
+import PDFReport from '@/components/iuran/pdf-report';
 import {
-  BanknotesIcon,
-  TagIcon,
-  ArrowTrendingDownIcon,
-  DocumentTextIcon,
-  ClipboardDocumentCheckIcon,
-  ArrowRightIcon,
   CalendarIcon,
   ArrowLeftIcon,
 } from '@heroicons/react/24/outline';
 import {
-  BarChart,
-  Bar,
-  XAxis,
-  YAxis,
-  Tooltip,
-  ResponsiveContainer,
-  CartesianGrid,
-  AreaChart,
-  Area,
+  BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer,
+  CartesianGrid, AreaChart, Area,
 } from 'recharts';
 
 const MONTHS = [
@@ -37,10 +25,16 @@ export default function IuranReportPage() {
   const [loading, setLoading] = useState(true);
   const [month, setMonth] = useState(() => new Date().getMonth() + 1);
   const [year, setYear] = useState(() => new Date().getFullYear());
+
   const [income, setIncome] = useState(0);
   const [expense, setExpense] = useState(0);
-  const [incomeByCat, setIncomeByCat] = useState<{ name: string; value: number }[]>([]);
+  const [totalResidents, setTotalResidents] = useState(0);
+  const [paidCount, setPaidCount] = useState(0);
+  const [kasCumulative, setKasCumulative] = useState(0);
+
+  const [incomeByCat, setIncomeByCat] = useState<{ name: string; value: number; count: number }[]>([]);
   const [expenseByCat, setExpenseByCat] = useState<{ name: string; value: number }[]>([]);
+  const [expenditureDetails, setExpenditureDetails] = useState<{ name: string; amount: number; desc: string; date: string }[]>([]);
   const [trend, setTrend] = useState<{ label: string; income: number; expense: number }[]>([]);
 
   const pad = (n: number) => n.toString().padStart(2, '0');
@@ -59,19 +53,26 @@ export default function IuranReportPage() {
     setLoading(true);
     const supabase = createClient();
 
-    const { data: cats } = await supabase
-      .from('iuran_categories')
-      .select('id, name')
-      .eq('tenant_id', tenantId)
-      .eq('is_active', true);
+    const [{ data: cats }, { data: expCats }] = await Promise.all([
+      supabase
+        .from('iuran_categories')
+        .select('id, name')
+        .eq('tenant_id', tenantId),
+      supabase
+        .from('iuran_expenditure_categories')
+        .select('id, name')
+        .eq('tenant_id', tenantId),
+    ]);
     const catMap = new Map<string, string>();
     for (const c of (cats ?? [])) catMap.set(c.id, c.name);
+    const expCatMap = new Map<string, string>();
+    for (const c of (expCats ?? [])) expCatMap.set(c.id, c.name);
 
-    // Monthly income & expense
-    const [{ data: payData }, { data: expData }] = await Promise.all([
+    // Monthly income & expense queries
+    const [{ data: payData }, { data: expData }, { data: expDetails }] = await Promise.all([
       supabase
         .from('iuran_payments')
-        .select('category_id, amount')
+        .select('category_id, amount, resident_id')
         .eq('tenant_id', tenantId)
         .gte('period_start', monthStart)
         .lte('period_start', monthEnd),
@@ -81,6 +82,13 @@ export default function IuranReportPage() {
         .eq('tenant_id', tenantId)
         .gte('expenditure_date', monthStart)
         .lte('expenditure_date', monthEnd),
+      supabase
+        .from('iuran_expenditures')
+        .select('category_id, amount, description, expenditure_date')
+        .eq('tenant_id', tenantId)
+        .gte('expenditure_date', monthStart)
+        .lte('expenditure_date', monthEnd)
+        .order('expenditure_date', { ascending: false }),
     ]);
 
     const inc = (payData ?? []).reduce((s: number, r: { amount?: number }) => s + (r.amount ?? 0), 0);
@@ -88,19 +96,55 @@ export default function IuranReportPage() {
     setIncome(inc);
     setExpense(exp);
 
-    const incMap = new Map<string, number>();
+    // Count unique paid residents
+    const paidIds = new Set<string>();
+    for (const p of (payData ?? [])) {
+      if (p.resident_id) paidIds.add(p.resident_id);
+    }
+    setPaidCount(paidIds.size);
+
+    // Total residents
+    const { count: resCount } = await supabase
+      .from('profiles')
+      .select('*', { count: 'exact', head: true })
+      .eq('tenant_id', tenantId);
+    setTotalResidents(resCount ?? 0);
+
+    // KAS cumulative (all time)
+    const [{ data: allPayments }, { data: allExpenditures }] = await Promise.all([
+      supabase.from('iuran_payments').select('amount').eq('tenant_id', tenantId),
+      supabase.from('iuran_expenditures').select('amount').eq('tenant_id', tenantId),
+    ]);
+    const totalPay = (allPayments ?? []).reduce((s: number, r: { amount?: number }) => s + (r.amount ?? 0), 0);
+    const totalExp = (allExpenditures ?? []).reduce((s: number, r: { amount?: number }) => s + (r.amount ?? 0), 0);
+    setKasCumulative(totalPay - totalExp);
+
+    // Income by category with count
+    const incMap = new Map<string, { value: number; count: number }>();
     for (const p of (payData ?? [])) {
       const name = catMap.get(p.category_id) ?? 'Lainnya';
-      incMap.set(name, (incMap.get(name) ?? 0) + (p.amount ?? 0));
+      const cur = incMap.get(name) ?? { value: 0, count: 0 };
+      incMap.set(name, { value: cur.value + (p.amount ?? 0), count: cur.count + 1 });
     }
-    setIncomeByCat(Array.from(incMap.entries()).map(([name, value]) => ({ name, value })));
+    setIncomeByCat(Array.from(incMap.entries()).map(([name, { value, count }]) => ({ name, value, count })));
 
+    // Expense by category
+    // Expense by category (use expenditure categories map)
     const expMap = new Map<string, number>();
     for (const e of (expData ?? [])) {
-      const name = catMap.get(e.category_id) ?? 'Lainnya';
+      const name = expCatMap.get(e.category_id) ?? 'Lainnya';
       expMap.set(name, (expMap.get(name) ?? 0) + (e.amount ?? 0));
     }
     setExpenseByCat(Array.from(expMap.entries()).map(([name, value]) => ({ name, value })));
+
+    // Expenditure details (use expenditure categories map)
+    const details = (expDetails ?? []).map((e: any) => ({
+      name: expCatMap.get(e.category_id) ?? 'Lainnya',
+      amount: e.amount ?? 0,
+      desc: e.description ?? '',
+      date: e.expenditure_date ?? '',
+    }));
+    setExpenditureDetails(details);
 
     // Trend: last 6 months
     const trendData: { label: string; income: number; expense: number }[] = [];
@@ -183,6 +227,19 @@ export default function IuranReportPage() {
               return <option key={y} value={y}>{y}</option>;
             })}
           </select>
+          <PDFReport
+            month={month}
+            year={year}
+            income={income}
+            expense={expense}
+            kasCumulative={kasCumulative}
+            totalResidents={totalResidents}
+            paidCount={paidCount}
+            incomeByCat={incomeByCat}
+            expenseByCat={expenseByCat}
+            expenditureDetails={expenditureDetails}
+            trend={trend}
+          />
         </div>
       </div>
 

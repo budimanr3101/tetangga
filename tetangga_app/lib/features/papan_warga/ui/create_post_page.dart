@@ -208,37 +208,46 @@ class _CreatePostPageState extends State<CreatePostPage> {
               ),
             ),
 
-            // ─── Big text field ───
+            // ─── Text area ───
             Padding(
               padding:  EdgeInsets.fromLTRB(16, 12, 16, 8),
-              child: Container(
-                padding:  EdgeInsets.all(16),
-                decoration: BoxDecoration(
-                  color: Theme.of(context).colorScheme.surfaceContainerHighest.withValues(alpha: 0.3),
-                  borderRadius: BorderRadius.circular(16),
+              child: TextFormField(
+                controller: _contentController,
+                onChanged: (_) => setState(() {}),
+                maxLines: null,
+                minLines: 5,
+                textCapitalization: TextCapitalization.sentences,
+                style:  TextStyle(
+                  fontSize: 15,
+                  color: Theme.of(context).colorScheme.onSurface,
+                  fontWeight: FontWeight.w500,
+                  letterSpacing: 0.2,
+                  height: 1.5,
                 ),
-                child: TextField(
-                  controller: _contentController,
-                  onChanged: (_) => setState(() {}),
-                  maxLines: null,
-                  minLines: 5,
-                  textCapitalization: TextCapitalization.sentences,
-                  style:  TextStyle(
-                    fontSize: 16,
-                    color: Theme.of(context).colorScheme.onSurface,
-                    height: 1.5,
+                cursorColor: AppColors.primary,
+                decoration: InputDecoration(
+                  hintText: 'Apa yang sedang Anda pikirkan?',
+                  hintStyle: TextStyle(
+                    color: Theme.of(context).hintColor,
+                    fontSize: 14,
                   ),
-                  cursorColor: AppColors.primary,
-                  decoration: InputDecoration(
-                    hintText: 'Apa yang sedang Anda pikirkan?',
-                    hintStyle: TextStyle(
-                      fontSize: 16,
-                      color: Theme.of(context).hintColor.withValues(alpha: 0.6),
-                      height: 1.5,
+                  filled: true,
+                  fillColor: Theme.of(context).colorScheme.surfaceContainerHighest.withValues(alpha: 0.6),
+                  contentPadding:  EdgeInsets.symmetric(horizontal: 16, vertical: 16),
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(14),
+                    borderSide:  BorderSide(color: Theme.of(context).dividerColor),
+                  ),
+                  enabledBorder: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(14),
+                    borderSide:  BorderSide(color: Theme.of(context).dividerColor),
+                  ),
+                  focusedBorder: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(14),
+                    borderSide: BorderSide(
+                      color: AppColors.primary.withValues(alpha: 0.8),
+                      width: 1.5,
                     ),
-                    border: InputBorder.none,
-                    isDense: true,
-                    contentPadding: EdgeInsets.zero,
                   ),
                 ),
               ),
@@ -271,9 +280,9 @@ class _CreatePostPageState extends State<CreatePostPage> {
               icon: Icons.label,
               label: 'Kategori',
               color:  Color(0xFFF5A623), // orange
-              onTap: () {},
+              onTap: _showTagPicker,
               trailing: Container(
-                padding:  EdgeInsets.symmetric(horizontal: 10, vertical: 3),
+                padding:  EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                 decoration: BoxDecoration(
                   color: AppColors.primary.withValues(alpha: 0.12),
                   borderRadius: BorderRadius.circular(20),
@@ -281,13 +290,20 @@ class _CreatePostPageState extends State<CreatePostPage> {
                     color: AppColors.primary.withValues(alpha: 0.35),
                   ),
                 ),
-                child: Text(
-                  _selectedTag,
-                  style:  TextStyle(
-                    fontSize: 12,
-                    fontWeight: FontWeight.w700,
-                    color: AppColors.primary,
-                  ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      _selectedTag[0].toUpperCase() + _selectedTag.substring(1),
+                      style:  TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w700,
+                        color: AppColors.primary,
+                      ),
+                    ),
+                     SizedBox(width: 4),
+                     Icon(Icons.keyboard_arrow_down, size: 14, color: AppColors.primary),
+                  ],
                 ),
               ),
             ),
@@ -297,46 +313,87 @@ class _CreatePostPageState extends State<CreatePostPage> {
               color: Theme.of(context).colorScheme.surfaceContainerHighest.withValues(alpha: 0.25),
             ),
 
-            // ─── Tag chips (inline, compact) ───
-            Padding(
-              padding:  EdgeInsets.fromLTRB(16, 12, 16, 20),
-              child: Wrap(
-                spacing: 8,
-                runSpacing: 8,
-                children: widget.availableTags.map((tag) {
-                  final isSelected = _selectedTag == tag;
-                  return GestureDetector(
-                    onTap: () => setState(() => _selectedTag = tag),
-                    child: AnimatedContainer(
-                      duration:  Duration(milliseconds: 200),
-                      padding:  EdgeInsets.symmetric(horizontal: 14, vertical: 7),
-                      decoration: BoxDecoration(
-                        color: isSelected
-                            ? AppColors.primary.withValues(alpha: 0.12)
-                            : Theme.of(context).colorScheme.surfaceContainerHighest.withValues(alpha: 0.5),
-                        borderRadius: BorderRadius.circular(20),
-                        border: Border.all(
-                          color: isSelected
-                              ? AppColors.primary.withValues(alpha: 0.4)
-                              : Theme.of(context).dividerColor.withValues(alpha: 0.08),
-                        ),
-                      ),
-                      child: Text(
-                        tag,
-                        style: TextStyle(
-                          fontSize: 13,
-                          fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
-                          color: isSelected ? AppColors.primary : Theme.of(context).colorScheme.onSurfaceVariant,
-                        ),
-                      ),
-                    ),
-                  );
-                }).toList(),
-              ),
-            ),
           ],
         ),
       ),
+    );
+  }
+
+  void _showTagPicker() {
+    showModalBottomSheet(
+      context: context,
+      backgroundColor: Colors.transparent,
+      isScrollControlled: true,
+      builder: (ctx) {
+        return Container(
+          decoration: BoxDecoration(
+            color: Theme.of(ctx).colorScheme.surface,
+            borderRadius: const BorderRadius.vertical(top: Radius.circular(20)),
+          ),
+          child: SafeArea(
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Center(
+                    child: Container(
+                      width: 36,
+                      height: 4,
+                      decoration: BoxDecoration(
+                        color: Theme.of(ctx).dividerColor.withValues(alpha: 0.3),
+                        borderRadius: BorderRadius.circular(2),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 16),
+                  Text(
+                    'Pilih Kategori',
+                    style: TextStyle(
+                      fontSize: 16,
+                      fontWeight: FontWeight.w700,
+                      color: Theme.of(ctx).colorScheme.onSurface,
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  ...widget.availableTags.map((tag) {
+                    final isSelected = tag == _selectedTag;
+                    return ListTile(
+                      contentPadding: EdgeInsets.zero,
+                      dense: true,
+                      leading: Container(
+                        width: 10,
+                        height: 10,
+                        decoration: BoxDecoration(
+                          shape: BoxShape.circle,
+                          color: isSelected ? AppColors.primary : Theme.of(ctx).dividerColor.withValues(alpha: 0.3),
+                        ),
+                      ),
+                      title: Text(
+                        tag[0].toUpperCase() + tag.substring(1),
+                        style: TextStyle(
+                          fontSize: 14,
+                          fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
+                          color: Theme.of(ctx).colorScheme.onSurface,
+                        ),
+                      ),
+                      trailing: isSelected
+                          ? Icon(Icons.check, size: 18, color: AppColors.primary)
+                          : null,
+                      onTap: () {
+                        Navigator.of(ctx).pop();
+                        setState(() => _selectedTag = tag);
+                      },
+                    );
+                  }),
+                  const SizedBox(height: 12),
+                ],
+              ),
+            ),
+          ),
+        );
+      },
     );
   }
 

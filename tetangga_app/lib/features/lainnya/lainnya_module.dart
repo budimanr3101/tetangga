@@ -197,15 +197,10 @@ class _LainnyaPageState extends State<_LainnyaPage> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               // Profile card
-              _staggered(0, _buildProfileCard(context, _displayName, _unit, _avatarUrl)),
-               SizedBox(height: 24),
-              // Community info section
-              _staggered(1, _sectionLabel('Komunitas')),
-               SizedBox(height: 8),
-              _staggered(2, _buildCommunityCard(tenantConfig.name, tenantConfig.inviteCode)),
+              _staggered(0, _buildProfileCard(context, _displayName, _unit, _avatarUrl, tenantConfig.name)),
                SizedBox(height: 24),
               // Account section
-              _staggered(3, _sectionLabel('Akun')),
+              _staggered(1, _sectionLabel('Akun')),
                SizedBox(height: 8),
               _staggered(4, _buildMenuCard([
                 _MenuItem(Icons.person_outline, 'Edit Profil', iconColor: AppColors.primary, onTap: () async {
@@ -251,9 +246,9 @@ class _LainnyaPageState extends State<_LainnyaPage> {
                  SizedBox(height: 24),
               ],
               // Features section
-              _staggered(7, _sectionLabel('Fitur')),
+              _staggered(5, _sectionLabel('Fitur')),
                SizedBox(height: 8),
-              _staggered(8, _buildMenuCard([
+              _staggered(6, _buildMenuCard([
                 if (isAdmin && tenantConfig.activeModuleIds.contains('pengumuman'))
                   _MenuItem(Icons.campaign_outlined, 'Pengumuman', iconColor: AppColors.info, onTap: () {
                     Navigator.of(context).push(
@@ -270,9 +265,9 @@ class _LainnyaPageState extends State<_LainnyaPage> {
               ])),
                SizedBox(height: 24),
               // App section
-              _staggered(9, _sectionLabel('Aplikasi')),
+              _staggered(7, _sectionLabel('Aplikasi')),
                SizedBox(height: 8),
-              _staggered(10, _buildMenuCard([
+              _staggered(8, _buildMenuCard([
                 _MenuItem(Icons.dark_mode, 'Tampilan', iconColor: AppColors.primary, onTap: () {
                   _showThemePicker(context);
                 }),
@@ -285,10 +280,10 @@ class _LainnyaPageState extends State<_LainnyaPage> {
               ])),
                SizedBox(height: 24),
               // Logout
-              _staggered(11, _buildLogoutButton(context)),
+              _staggered(9, _buildLogoutButton(context)),
                SizedBox(height: 32),
               // Version
-              _staggered(12,  Center(
+              _staggered(10,  Center(
                 child: Text(
                   'Tetangga v1.0.0',
                   style: TextStyle(fontSize: 12, color: Theme.of(context).hintColor),
@@ -343,7 +338,7 @@ class _LainnyaPageState extends State<_LainnyaPage> {
     );
   }
 
-  Widget _buildProfileCard(BuildContext context, String name, String unit, String? avatarUrl) {
+  Widget _buildProfileCard(BuildContext context, String name, String unit, String? avatarUrl, String communityName) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final subtleBorder = Theme.of(context).colorScheme.onSurface.withValues(alpha: isDark ? 0.06 : 0.08);
 
@@ -435,6 +430,24 @@ class _LainnyaPageState extends State<_LainnyaPage> {
                     ),
                   ],
                 ),
+                 SizedBox(height: 4),
+                Row(
+                  children: [
+                     Icon(Icons.holiday_village, size: 13, color: AppColors.primary.withValues(alpha: 0.7)),
+                     SizedBox(width: 5),
+                    Expanded(
+                      child: Text(
+                        communityName.isNotEmpty ? communityName : 'Komunitas',
+                        style:  TextStyle(
+                          fontSize: 13,
+                          fontWeight: FontWeight.w700,
+                          color: AppColors.primary,
+                        ),
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ),
+                  ],
+                ),
                  SizedBox(height: 10),
                 Container(
                   padding:  EdgeInsets.symmetric(horizontal: 12, vertical: 5),
@@ -500,130 +513,12 @@ class _LainnyaPageState extends State<_LainnyaPage> {
     );
   }
 
-  Widget _buildCommunityCard(String communityName, String inviteCode) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    final cardColor = isDark ? AppColors.surface :  Color(0xFFF8FAFC);
-    final borderColor = isDark ? AppColors.border :  Color(0xFFE2E8F0);
-    final textColor = isDark ? Theme.of(context).colorScheme.onSurface :  Color(0xFF1E293B);
-    final subtitleColor = isDark ? Theme.of(context).colorScheme.onSurfaceVariant :  Color(0xFF64748B);
-    return Container(
-      padding:  EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: cardColor,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: borderColor),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              Container(
-                width: 40,
-                height: 40,
-                decoration: BoxDecoration(
-                  gradient: LinearGradient(
-                    begin: Alignment.topLeft,
-                    end: Alignment.bottomRight,
-                    colors: [
-                      AppColors.primary.withValues(alpha: 0.2),
-                      AppColors.primary.withValues(alpha: 0.05),
-                    ],
-                  ),
-                  borderRadius: BorderRadius.circular(10),
-                ),
-                child:  Icon(Icons.holiday_village, size: 20, color: AppColors.primary),
-              ),
-               SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      communityName,
-                      style: TextStyle(
-                        fontSize: 15,
-                        fontWeight: FontWeight.w700,
-                        color: textColor,
-                      ),
-                    ),
-                     SizedBox(height: 2),
-                    Text(
-                      'Cluster',
-                      style: TextStyle(fontSize: 12, color: subtitleColor),
-                    ),
-                  ],
-                ),
-              ),
-            ],
-          ),
-          if (inviteCode.isNotEmpty) ...[
-             SizedBox(height: 12),
-            GestureDetector(
-              onTap: () {
-                Clipboard.setData(ClipboardData(text: inviteCode));
-                ScaffoldMessenger.of(context).showSnackBar( SnackBar(
-                  content: Text('Kode disalin!'),
-                  behavior: SnackBarBehavior.floating,
-                  duration: Duration(seconds: 1),
-                ));
-              },
-              child: Container(
-                padding:  EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-                decoration: BoxDecoration(
-                  color: Theme.of(context).colorScheme.surfaceContainerHighest,
-                  borderRadius: BorderRadius.circular(10),
-                ),
-                child: Row(
-                  children: [
-                     Icon(Icons.vpn_key_outlined, size: 16, color: Theme.of(context).colorScheme.onSurfaceVariant),
-                     SizedBox(width: 8),
-                     Text(
-                      'Kode Undangan: ',
-                      style: TextStyle(fontSize: 12, color: Theme.of(context).colorScheme.onSurfaceVariant),
-                    ),
-                    Text(
-                      inviteCode,
-                      style:  TextStyle(
-                        fontSize: 13,
-                        fontWeight: FontWeight.w700,
-                        color: AppColors.primary,
-                        letterSpacing: 1.2,
-                      ),
-                    ),
-                     Spacer(),
-                    Container(
-                      padding:  EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                      decoration: BoxDecoration(
-                        color: AppColors.primary.withValues(alpha: 0.1),
-                        borderRadius: BorderRadius.circular(6),
-                      ),
-                      child:  Text(
-                        'Salin',
-                        style: TextStyle(
-                          fontSize: 11,
-                          fontWeight: FontWeight.w600,
-                          color: AppColors.primary,
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-          ],
-        ],
-      ),
-    );
-  }
-
   Widget _buildMenuCard(List<_MenuItem> items) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final cardColor = isDark ? AppColors.surface :  Color(0xFFF8FAFC);
     final borderColor = isDark ? AppColors.border :  Color(0xFFE2E8F0);
     final dividerColor = isDark ? AppColors.divider :  Color(0xFFE2E8F0);
     final textColor = isDark ? Theme.of(context).colorScheme.onSurface :  Color(0xFF1E293B);
-    final subtitleColor = isDark ? Theme.of(context).colorScheme.onSurfaceVariant :  Color(0xFF64748B);
     final iconMutedColor = isDark ? Theme.of(context).hintColor :  Color(0xFF94A3B8);
     return Container(
       decoration: BoxDecoration(
