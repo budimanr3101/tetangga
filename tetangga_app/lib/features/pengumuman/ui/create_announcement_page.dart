@@ -54,15 +54,23 @@ class _CreateAnnouncementPageState extends State<CreateAnnouncementPage> {
       final profile = await client.from('profiles').select('tenant_id').eq('id', userId).single();
 
       List<Map<String, dynamic>> attachments = [];
-      for (final image in _selectedImages) {
+      for (var i = 0; i < _selectedImages.length; i++) {
+        final image = _selectedImages[i];
         try {
           final bytes = await image.readAsBytes();
-          final ext = image.name.split('.').last;
-          final path = 'announcements/$userId/${DateTime.now().millisecondsSinceEpoch}_${attachments.length}.$ext';
-          await client.storage.from('post-images').uploadBinary(path, bytes, fileOptions:  FileOptions(upsert: true));
+          final ext = image.name.contains('.') ? image.name.split('.').last : 'jpg';
+          final path = 'announcements/$userId/${DateTime.now().millisecondsSinceEpoch}_${i}.${ext.isEmpty ? 'jpg' : ext}';
+          await client.storage.from('post-images').uploadBinary(
+            path,
+            bytes,
+          );
           final url = client.storage.from('post-images').getPublicUrl(path);
-          attachments.add({'url': url, 'filename': image.name, 'type': 'image'});
-        } catch (_) {}
+          attachments.add(<String, dynamic>{'url': url, 'filename': image.name, 'type': 'image'});
+        } catch (uploadErr) {
+          if (mounted) _showSnack('Gagal upload foto ke-${i + 1}: $uploadErr');
+          setState(() => _isSubmitting = false);
+          return;
+        }
       }
 
       await client.from('pengumuman_announcements').insert({
@@ -73,11 +81,13 @@ class _CreateAnnouncementPageState extends State<CreateAnnouncementPage> {
         'priority': _priority,
         'is_pinned': _isPinned,
         'attachments': attachments,
+        'created_at': DateTime.now().toUtc().toIso8601String(),
+        'updated_at': DateTime.now().toUtc().toIso8601String(),
       });
 
       if (mounted) Navigator.of(context).pop(true);
     } catch (e) {
-      if (mounted) _showSnack('Gagal: $e');
+      if (mounted) _showSnack('Gagal menyimpan: $e');
     } finally {
       if (mounted) setState(() => _isSubmitting = false);
     }

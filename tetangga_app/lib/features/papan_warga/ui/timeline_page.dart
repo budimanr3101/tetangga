@@ -649,38 +649,8 @@ class _TimelinePageState extends State<TimelinePage> {
                 ),
                  SizedBox(height: 20),
                 if (attachments.isNotEmpty) ...[
-                  ...attachments.map((a) {
-                    final attachment = a as Map<String, dynamic>;
-                    final url = attachment['url'] as String? ?? '';
-                    final type = attachment['type'] as String? ?? '';
-                    if (type == 'image' && url.isNotEmpty) {
-                      return Padding(
-                        padding:  EdgeInsets.only(bottom: 12),
-                        child: ClipRRect(
-                          borderRadius: BorderRadius.circular(14),
-                          child: Image.network(
-                            url,
-                            width: double.infinity,
-                            fit: BoxFit.cover,
-                            errorBuilder: (_, __, ___) => Container(
-                              height: 120,
-                              decoration: BoxDecoration(
-                                color: Theme.of(context).colorScheme.surfaceContainerHighest,
-                                borderRadius: BorderRadius.circular(14),
-                              ),
-                              child:  Center(
-                                child: Icon(
-                                  Icons.broken_image_outlined,
-                                  color: Theme.of(context).hintColor,
-                                ),
-                              ),
-                            ),
-                          ),
-                        ),
-                      );
-                    }
-                    return  SizedBox.shrink();
-                  }),
+                  _buildAttachmentsGallery(context, attachments, badgeColor),
+                  SizedBox(height: 20),
                 ],
                 Text(
                   body,
@@ -696,6 +666,129 @@ class _TimelinePageState extends State<TimelinePage> {
           ),
         ),
       ),
+    );
+  }
+
+  Widget _buildAttachmentsGallery(
+    BuildContext context,
+    List<dynamic> attachments,
+    Color badgeColor,
+  ) {
+    final images = attachments.where((a) {
+      final m = a as Map<String, dynamic>;
+      return (m['type'] as String? ?? '') == 'image' &&
+          (m['url'] as String? ?? '').isNotEmpty;
+    }).map((a) => (a as Map<String, dynamic>)['url'] as String).toList();
+
+    if (images.isEmpty) return const SizedBox.shrink();
+
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Builder(
+          builder: (ctx) {
+            if (images.length == 1) {
+              return _GalleryImageTile(
+                imageUrl: images.first,
+                onTap: () => _openImagePreview(context, images, 0),
+              );
+            }
+
+            return _MultiImageGallery(
+              images: images,
+              accentColor: badgeColor,
+              onTapImage: (index) => _openImagePreview(context, images, index),
+            );
+          },
+        ),
+      ],
+    );
+  }
+
+  void _openImagePreview(BuildContext context, List<String> images, int startIndex) {
+    showDialog(
+      context: context,
+      barrierColor: Colors.black.withValues(alpha: 0.92),
+      builder: (ctx) {
+        int current = startIndex;
+        return StatefulBuilder(
+          builder: (ctxInner, setStateInner) {
+            return Dialog.fullscreen(
+              backgroundColor: Colors.black,
+              child: Stack(
+                children: [
+                  PageView.builder(
+                    controller: PageController(initialPage: startIndex),
+                    itemCount: images.length,
+                    onPageChanged: (i) => setStateInner(() => current = i),
+                    itemBuilder: (_, i) => InteractiveViewer(
+                      minScale: 0.5,
+                      maxScale: 4.0,
+                      child: Center(
+                        child: Image.network(
+                          images[i],
+                          fit: BoxFit.contain,
+                          loadingBuilder: (_, child, progress) {
+                            if (progress == null) return child;
+                            return const Center(
+                              child: SizedBox(
+                                width: 32,
+                                height: 32,
+                                child: CircularProgressIndicator(strokeWidth: 2.5, color: Colors.white70),
+                              ),
+                            );
+                          },
+                          errorBuilder: (_, __, ___) => const Center(
+                            child: Icon(Icons.broken_image_outlined, color: Colors.white54, size: 48),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                  Positioned(
+                    top: MediaQuery.of(ctx).padding.top + 8,
+                    right: 16,
+                    child: GestureDetector(
+                      onTap: () => Navigator.of(ctx).pop(),
+                      child: Container(
+                        padding: const EdgeInsets.all(8),
+                        decoration: BoxDecoration(
+                          color: Colors.black45,
+                          shape: BoxShape.circle,
+                        ),
+                        child: const Icon(Icons.close, color: Colors.white, size: 22),
+                      ),
+                    ),
+                  ),
+                  Positioned(
+                    bottom: MediaQuery.of(ctx).padding.bottom + 16,
+                    left: 0,
+                    right: 0,
+                    child: Center(
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
+                        decoration: BoxDecoration(
+                          color: Colors.black54,
+                          borderRadius: BorderRadius.circular(20),
+                        ),
+                        child: Text(
+                          '${current + 1} / ${images.length}',
+                          style: const TextStyle(
+                            fontSize: 13,
+                            fontWeight: FontWeight.w600,
+                            color: Colors.white,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            );
+          },
+        );
+      },
     );
   }
 
@@ -746,6 +839,280 @@ class _TimelinePageState extends State<TimelinePage> {
     if (diff.inHours < 24) return '${diff.inHours} jam lalu';
     if (diff.inDays < 7) return '${diff.inDays} hari lalu';
     return '${(diff.inDays / 7).floor()} minggu lalu';
+  }
+}
+
+/// Single-image tile with rounded corners and subtle shadow.
+class _GalleryImageTile extends StatelessWidget {
+  final String imageUrl;
+  final VoidCallback onTap;
+
+   const _GalleryImageTile({required this.imageUrl, required this.onTap});
+
+  @override
+  Widget build(BuildContext context) {
+    return GestureDetector(
+      onTap: onTap,
+      child: Container(
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(18),
+          boxShadow: [
+            BoxShadow(
+              color: Colors.black.withValues(alpha: 0.18),
+              blurRadius: 24,
+              spreadRadius: -6,
+              offset: const Offset(0, 8),
+            ),
+          ],
+        ),
+        child: ClipRRect(
+          borderRadius: BorderRadius.circular(18),
+          child: Stack(
+            children: [
+              Image.network(
+                imageUrl,
+                width: double.infinity,
+                fit: BoxFit.cover,
+                loadingBuilder: (_, child, progress) {
+                  if (progress == null) return child;
+                  return Container(
+                    height: 220,
+                    color: Theme.of(context).colorScheme.surfaceContainerHighest,
+                    child: const Center(
+                      child: SizedBox(
+                        width: 24,
+                        height: 24,
+                        child: CircularProgressIndicator(strokeWidth: 2.5),
+                      ),
+                    ),
+                  );
+                },
+                errorBuilder: (_, __, ___) => Container(
+                  height: 220,
+                  decoration: BoxDecoration(
+                    color: Theme.of(context).colorScheme.surfaceContainerHighest,
+                    borderRadius: BorderRadius.circular(18),
+                  ),
+                  child: Center(
+                    child: Icon(
+                      Icons.broken_image_outlined,
+                      color: Theme.of(context).hintColor,
+                      size: 40,
+                    ),
+                  ),
+                ),
+              ),
+              Positioned(
+                bottom: 0,
+                left: 0,
+                right: 0,
+                child: Container(
+                  height: 60,
+                  decoration: BoxDecoration(
+                    gradient: LinearGradient(
+                      begin: Alignment.topCenter,
+                      end: Alignment.bottomCenter,
+                      colors: [
+                        Colors.transparent,
+                        Colors.black.withValues(alpha: 0.35),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+              Positioned(
+                bottom: 12,
+                right: 12,
+                child: Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                  decoration: BoxDecoration(
+                    color: Colors.black38,
+                    borderRadius: BorderRadius.circular(10),
+                    border: Border.all(color: Colors.white24),
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                       Icon(Icons.zoom_in, size: 13, color: Colors.white.withValues(alpha: 0.9)),
+                       SizedBox(width: 4),
+                       Text(
+                        'Lihat',
+                        style:  TextStyle(
+                          fontSize: 11,
+                          fontWeight: FontWeight.w600,
+                          color: Colors.white.withValues(alpha: 0.9),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Multi-image gallery with PageView, dot indicator and counter badge.
+class _MultiImageGallery extends StatefulWidget {
+  final List<String> images;
+  final Color accentColor;
+  final ValueChanged<int> onTapImage;
+
+   const _MultiImageGallery({
+    required this.images,
+    required this.accentColor,
+    required this.onTapImage,
+  });
+
+  @override
+  State<_MultiImageGallery> createState() => _MultiImageGalleryState();
+}
+
+class _MultiImageGalleryState extends State<_MultiImageGallery> {
+  int _currentIndex = 0;
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Stack(
+          children: [
+            SizedBox(
+              height: 220,
+              child: PageView.builder(
+                itemCount: widget.images.length,
+                controller: PageController(viewportFraction: 0.88),
+                padEnds: false,
+                onPageChanged: (i) => setState(() => _currentIndex = i),
+                itemBuilder: (context, index) {
+                  return Padding(
+                    padding: EdgeInsets.only(
+                      left: index == 0 ? 0 : 8,
+                      right: index == widget.images.length - 1 ? 0 : 8,
+                    ),
+                    child: GestureDetector(
+                      onTap: () => widget.onTapImage(index),
+                      child: Container(
+                        decoration: BoxDecoration(
+                          borderRadius: BorderRadius.circular(18),
+                          boxShadow: [
+                            BoxShadow(
+                              color: Colors.black.withValues(alpha: 0.15),
+                              blurRadius: 20,
+                              spreadRadius: -4,
+                              offset: const Offset(0, 6),
+                            ),
+                          ],
+                        ),
+                        child: ClipRRect(
+                          borderRadius: BorderRadius.circular(18),
+                          child: Stack(
+                            fit: StackFit.expand,
+                            children: [
+                              Image.network(
+                                widget.images[index],
+                                fit: BoxFit.cover,
+                                loadingBuilder: (_, child, progress) {
+                                  if (progress == null) return child;
+                                  return Container(
+                                    color: Theme.of(context).colorScheme.surfaceContainerHighest,
+                                    child: const Center(
+                                      child: SizedBox(
+                                        width: 24,
+                                        height: 24,
+                                        child: CircularProgressIndicator(strokeWidth: 2.5),
+                                      ),
+                                    ),
+                                  );
+                                },
+                                errorBuilder: (_, __, ___) => Container(
+                                  color: Theme.of(context).colorScheme.surfaceContainerHighest,
+                                  child: Center(
+                                    child: Icon(
+                                      Icons.broken_image_outlined,
+                                      color: Theme.of(context).hintColor,
+                                      size: 36,
+                                    ),
+                                  ),
+                                ),
+                              ),
+                              Positioned(
+                                bottom: 0,
+                                left: 0,
+                                right: 0,
+                                child: Container(
+                                  height: 50,
+                                  decoration: BoxDecoration(
+                                    gradient: LinearGradient(
+                                      begin: Alignment.topCenter,
+                                      end: Alignment.bottomCenter,
+                                      colors: [
+                                        Colors.transparent,
+                                        Colors.black.withValues(alpha: 0.30),
+                                      ],
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ),
+                  );
+                },
+              ),
+            ),
+            // Counter badge
+            Positioned(
+              top: 10,
+              right: 10,
+              child: Container(
+                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                decoration: BoxDecoration(
+                  color: Colors.black45,
+                  borderRadius: BorderRadius.circular(12),
+                  border: Border.all(color: Colors.white24),
+                ),
+                child: Text(
+                  '${_currentIndex + 1} / ${widget.images.length}',
+                  style:  TextStyle(
+                    fontSize: 11,
+                    fontWeight: FontWeight.w700,
+                    color: Colors.white.withValues(alpha: 0.95),
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ),
+        SizedBox(height: 14),
+        Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: List.generate(widget.images.length, (i) {
+            final isActive = i == _currentIndex;
+            return AnimatedContainer(
+              duration: const Duration(milliseconds: 250),
+              curve: Curves.easeOut,
+              margin: const EdgeInsets.symmetric(horizontal: 4),
+              width: isActive ? 20 : 7,
+              height: 7,
+              decoration: BoxDecoration(
+                color: isActive
+                    ? widget.accentColor
+                    : Theme.of(context).dividerColor.withValues(alpha: 0.5),
+                borderRadius: BorderRadius.circular(isActive ? 4 : 3.5),
+              ),
+            );
+          }),
+        ),
+      ],
+    );
   }
 }
 

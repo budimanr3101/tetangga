@@ -68,29 +68,43 @@ class _EditAnnouncementPageState extends State<EditAnnouncementPage> {
       final userId = client.auth.currentUser!.id;
 
       List<Map<String, dynamic>> allAttachments = _existingImages
-          .map((url) => {'url': url, 'filename': 'image', 'type': 'image'})
+          .map((url) => <String, dynamic>{'url': url, 'filename': 'image', 'type': 'image'})
           .toList();
 
-      for (final img in _newImages) {
-        final bytes = await img.readAsBytes();
-        final ext = img.name.split('.').last;
-        final path = 'announcements/$userId/${DateTime.now().millisecondsSinceEpoch}_${allAttachments.length}.$ext';
-        await client.storage.from('post-images').uploadBinary(path, bytes, fileOptions:  FileOptions(upsert: true));
-        final url = client.storage.from('post-images').getPublicUrl(path);
-        allAttachments.add({'url': url, 'filename': img.name, 'type': 'image'});
+      for (var i = 0; i < _newImages.length; i++) {
+        final img = _newImages[i];
+        try {
+          final bytes = await img.readAsBytes();
+          final ext = img.name.contains('.') ? img.name.split('.').last : 'jpg';
+          final path = 'announcements/$userId/${DateTime.now().millisecondsSinceEpoch}_${i}.${ext.isEmpty ? 'jpg' : ext}';
+          await client.storage
+              .from('post-images')
+              .uploadBinary(path, bytes);
+          final url = client.storage.from('post-images').getPublicUrl(path);
+          allAttachments.add(<String, dynamic>{'url': url, 'filename': img.name, 'type': 'image'});
+        } catch (uploadErr) {
+          if (mounted) _showSnack('Gagal upload foto ke-${i + 1}: $uploadErr');
+          setState(() => _isSubmitting = false);
+          return;
+        }
       }
 
-      await client.from('pengumuman_announcements').update({
+      final result = await client.from('pengumuman_announcements').update({
         'title': title,
         'body': body,
         'priority': _priority,
         'attachments': allAttachments,
-        'updated_at': DateTime.now().toIso8601String(),
-      }).eq('id', widget.announcement.id);
+      }).eq('id', widget.announcement.id).select();
+
+      if ((result as List).isEmpty) {
+        if (mounted) _showSnack('Update tidak mengubah data. Kemungkinan RLS atau ID tidak cocok.');
+        setState(() => _isSubmitting = false);
+        return;
+      }
 
       if (mounted) Navigator.of(context).pop(true);
     } catch (e) {
-      if (mounted) _showSnack('Gagal: $e');
+      if (mounted) _showSnack('Gagal menyimpan: $e');
     } finally {
       if (mounted) setState(() => _isSubmitting = false);
     }

@@ -19,6 +19,7 @@ import {
   EyeIcon,
   PaperClipIcon,
   CheckIcon,
+  PencilIcon,
 } from '@heroicons/react/24/outline';
 import { NoTenantSelected } from '@/components/no-tenant-selected';
 import { swalConfirm, swalToast } from '@/lib/swal';
@@ -517,7 +518,14 @@ export default function AnnouncementsPage() {
 
               {/* Actions */}
               <div className="flex items-center gap-3">
-                {/* Pin / Unpin Button */}
+                <Link
+                  href={`/announcements/${selectedAnnouncement.id}/edit`}
+                  className="inline-flex items-center justify-center gap-2 flex-1 px-4 py-2.5 rounded-xl text-sm font-semibold bg-white text-text-primary border border-border
+                    hover:border-primary hover:bg-primary-50 hover:text-primary transition-all duration-150 cursor-pointer active:scale-[0.98]"
+                >
+                  <PencilIcon className="w-4 h-4" />
+                  Edit
+                </Link>
                 <button
                   onClick={() => togglePin(selectedAnnouncement.id, selectedAnnouncement.is_pinned)}
                   className={`inline-flex items-center justify-center gap-2 flex-1 px-4 py-2.5 rounded-xl text-sm font-semibold transition-all duration-150 cursor-pointer active:scale-[0.98] ${
