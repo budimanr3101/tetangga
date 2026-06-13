@@ -72,6 +72,80 @@ class LainnyaModule implements FeatureModule {
   }
 }
 
+/// Custom painter that draws a row of house silhouettes along the bottom
+/// of the cover banner. Used as a decorative pattern in the profile card.
+class _HouseSilhouettePainter extends CustomPainter {
+  final Color color;
+
+  _HouseSilhouettePainter({required this.color});
+
+  @override
+  void paint(Canvas canvas, Size size) {
+final paint = Paint()..color = color;
+final w = size.width;
+final h = size.height;
+
+// Bottom strip height — houses occupy the lower 35% of the cover
+final baseY = h * 0.65;
+
+// House generator: roof (triangle) + body (rectangle)
+void drawHouse(double x, double houseW, double houseH, double roofH) {
+  final bodyLeft = x;
+  final bodyTop = baseY - houseH;
+  final bodyRight = x + houseW;
+  final bodyBottom = h;
+
+  // Body rectangle
+  canvas.drawRect(
+    Rect.fromLTRB(bodyLeft, bodyTop, bodyRight, bodyBottom),
+    paint,
+  );
+
+  // Roof (triangle)
+  final roofPath = Path()
+    ..moveTo(bodyLeft, bodyTop)
+    ..lineTo(bodyLeft + houseW / 2, bodyTop - roofH)
+    ..lineTo(bodyRight, bodyTop)
+    ..close();
+  canvas.drawPath(roofPath, paint);
+}
+
+// Draw a row of houses with varied sizes across the cover
+final houses = [
+  {'x': -10.0, 'w': 38.0, 'h': 28.0, 'r': 18.0},
+  {'x': 24.0, 'w': 30.0, 'h': 22.0, 'r': 14.0},
+  {'x': 50.0, 'w': 44.0, 'h': 32.0, 'r': 20.0},
+  {'x': 92.0, 'w': 28.0, 'h': 18.0, 'r': 12.0},
+  {'x': 116.0, 'w': 36.0, 'h': 26.0, 'r': 16.0},
+  {'x': 150.0, 'w': 32.0, 'h': 24.0, 'r': 15.0},
+  {'x': 180.0, 'w': 42.0, 'h': 30.0, 'r': 18.0},
+  {'x': 220.0, 'w': 30.0, 'h': 20.0, 'r': 13.0},
+  {'x': 246.0, 'w': 38.0, 'h': 28.0, 'r': 17.0},
+  {'x': 282.0, 'w': 34.0, 'h': 24.0, 'r': 15.0},
+  {'x': 314.0, 'w': 40.0, 'h': 30.0, 'r': 19.0},
+  {'x': 352.0, 'w': 28.0, 'h': 22.0, 'r': 14.0},
+  {'x': 378.0, 'w': 36.0, 'h': 26.0, 'r': 16.0},
+  {'x': 410.0, 'w': 32.0, 'h': 24.0, 'r': 15.0},
+];
+
+// Scale houses to fit the actual width
+final scale = w / 430.0;
+for (final house in houses) {
+  drawHouse(
+    house['x']! * scale,
+    house['w']! * scale,
+    house['h']! * scale,
+    house['r']! * scale,
+  );
+}
+  }
+
+  @override
+  bool shouldRepaint(covariant _HouseSilhouettePainter oldDelegate) {
+return oldDelegate.color != color;
+  }
+}
+
 class _LainnyaPage extends StatefulWidget {
   final CoreServices services;
 
@@ -86,6 +160,7 @@ class _LainnyaPageState extends State<_LainnyaPage> {
   String _displayName = '';
   String _unit = '';
   String? _avatarUrl;
+  String _status = 'active';
 
   /// Live roles fetched fresh from `user_roles` on screen open. Falls back to
   /// `services.authContext.roles` (cached at login) until the fetch completes.
@@ -115,7 +190,7 @@ class _LainnyaPageState extends State<_LainnyaPage> {
       final userId = client.auth.currentUser!.id;
       final profile = await client
           .from('profiles')
-          .select('display_name, unit_label, avatar_url')
+          .select('display_name, unit_label, avatar_url, status')
           .eq('id', userId)
           .single();
       if (mounted) {
@@ -123,6 +198,7 @@ class _LainnyaPageState extends State<_LainnyaPage> {
           _displayName = profile['display_name'] as String? ?? _displayName;
           _unit = profile['unit_label'] as String? ?? _unit;
           _avatarUrl = profile['avatar_url'] as String?;
+          _status = profile['status'] as String? ?? 'active';
         });
       }
     } catch (_) {}
@@ -197,7 +273,7 @@ class _LainnyaPageState extends State<_LainnyaPage> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               // Profile card
-              _staggered(0, _buildProfileCard(context, _displayName, _unit, _avatarUrl, tenantConfig.name)),
+              _staggered(0, _buildProfileCard(context, _displayName, _unit, _avatarUrl, _status, tenantConfig.name)),
                SizedBox(height: 24),
               // Account section
               _staggered(1, _sectionLabel('Akun')),
@@ -338,160 +414,278 @@ class _LainnyaPageState extends State<_LainnyaPage> {
     );
   }
 
-  Widget _buildProfileCard(BuildContext context, String name, String unit, String? avatarUrl, String communityName) {
+  Widget _buildProfileCard(BuildContext context, String name, String unit, String? avatarUrl, String status, String communityName) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final subtleBorder = Theme.of(context).colorScheme.onSurface.withValues(alpha: isDark ? 0.06 : 0.08);
+    final surfaceColor = Theme.of(context).colorScheme.surface;
+    final onSurfaceColor = Theme.of(context).colorScheme.onSurface;
+    final onSurfaceVariant = Theme.of(context).colorScheme.onSurfaceVariant;
+    final subtleBorder = onSurfaceColor.withValues(alpha: isDark ? 0.06 : 0.08);
 
     return Container(
-      padding:  EdgeInsets.all(20),
       decoration: BoxDecoration(
-        gradient: LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [
-            AppColors.primary.withValues(alpha: isDark ? 0.18 : 0.06),
-            Theme.of(context).colorScheme.surface,
-          ],
-        ),
+        color: surfaceColor,
         borderRadius: BorderRadius.circular(24),
         border: Border.all(color: subtleBorder, width: 1),
         boxShadow: [
           BoxShadow(
             color: AppColors.primary.withValues(alpha: isDark ? 0.08 : 0.04),
             blurRadius: 24,
-            offset:  Offset(0, 8),
+            offset: const Offset(0, 8),
           ),
           BoxShadow(
             color: Colors.black.withValues(alpha: isDark ? 0.15 : 0.04),
             blurRadius: 8,
-            offset:  Offset(0, 2),
+            offset: const Offset(0, 2),
           ),
         ],
       ),
-      child: Row(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.center,
         children: [
-          // Avatar with premium glow ring
-          Container(
-            padding:  EdgeInsets.all(3.5),
-            decoration: BoxDecoration(
-              shape: BoxShape.circle,
-              border: Border.all(
-                color: AppColors.primary.withValues(alpha: isDark ? 0.5 : 0.35),
-                width: 2.5,
-              ),
-              boxShadow: [
-                BoxShadow(
-                  color: AppColors.primary.withValues(alpha: isDark ? 0.25 : 0.12),
-                  blurRadius: 16,
-                  spreadRadius: 3,
-                ),
-              ],
-            ),
-            child: ClipOval(
-              child: avatarUrl != null && avatarUrl.isNotEmpty
-                  ? Image.network(
-                      avatarUrl,
-                      width: 64,
-                      height: 64,
-                      fit: BoxFit.cover,
-                      errorBuilder: (_, __, ___) => _avatarFallback(name),
-                    )
-                  : _avatarFallback(name),
-            ),
-          ),
-           SizedBox(width: 18),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
+          ClipRRect(
+            borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
+            child: Stack(
               children: [
-                Text(
-                  name,
-                  style:  TextStyle(
-                    fontSize: 22,
-                    fontWeight: FontWeight.w800,
-                    color: Theme.of(context).colorScheme.onSurface,
-                    letterSpacing: -0.4,
-                  ),
-                ),
-                 SizedBox(height: 5),
-                Row(
-                  children: [
-                     Icon(Icons.apartment_outlined, size: 14, color: Theme.of(context).colorScheme.onSurfaceVariant),
-                     SizedBox(width: 4),
-                    Expanded(
-                      child: Text(
-                        unit.isNotEmpty ? unit : 'Warga',
-                        style:  TextStyle(
-                          fontSize: 14,
-                          color: Theme.of(context).colorScheme.onSurfaceVariant,
-                        ),
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                    ),
-                  ],
-                ),
-                 SizedBox(height: 4),
-                Row(
-                  children: [
-                     Icon(Icons.holiday_village, size: 13, color: AppColors.primary.withValues(alpha: 0.7)),
-                     SizedBox(width: 5),
-                    Expanded(
-                      child: Text(
-                        communityName.isNotEmpty ? communityName : 'Komunitas',
-                        style:  TextStyle(
-                          fontSize: 13,
-                          fontWeight: FontWeight.w700,
-                          color: AppColors.primary,
-                        ),
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                    ),
-                  ],
-                ),
-                 SizedBox(height: 10),
                 Container(
-                  padding:  EdgeInsets.symmetric(horizontal: 12, vertical: 5),
+                  height: 110,
+                  width: double.infinity,
                   decoration: BoxDecoration(
-                    color: AppColors.primary.withValues(alpha: isDark ? 0.14 : 0.08),
-                    borderRadius: BorderRadius.circular(20),
-                    border: Border.all(color: AppColors.primary.withValues(alpha: isDark ? 0.3 : 0.2), width: 1),
+                    gradient: SweepGradient(
+                      center: Alignment.topRight,
+                      startAngle: 0,
+                      endAngle: 3.14 * 2,
+                      colors: [
+                        Colors.teal.shade300,
+                        Colors.blue.shade400,
+                        Colors.purple.shade400,
+                        Colors.pink.shade300,
+                        Colors.orange.shade300,
+                        Colors.teal.shade300,
+                      ],
+                    ),
                   ),
-                  child: Text(
-                    _formatRoleBadge(),
-                    style:  TextStyle(
-                      fontSize: 11,
-                      fontWeight: FontWeight.w800,
-                      color: AppColors.primary,
-                      letterSpacing: 0.6,
+                ),
+                Container(
+                  height: 110,
+                  width: double.infinity,
+                  decoration: BoxDecoration(
+                    gradient: LinearGradient(
+                      begin: Alignment.topLeft,
+                      end: Alignment.bottomRight,
+                      colors: [
+                        AppColors.primary.withValues(alpha: 0.35),
+                        AppColors.primary.withValues(alpha: 0.05),
+                      ],
+                    ),
+                  ),
+                ),
+                Positioned.fill(
+                  child: CustomPaint(
+                    painter: _HouseSilhouettePainter(
+                      color: Colors.white.withValues(alpha: 0.12),
+                    ),
+                  ),
+                ),
+                // Bottom fade gradient — blends the cover into the card surface color below
+                Positioned(
+                  left: 0,
+                  right: 0,
+                  bottom: 0,
+                  height: 60,
+                  child: DecoratedBox(
+                    decoration: BoxDecoration(
+                      gradient: LinearGradient(
+                        begin: Alignment.topCenter,
+                        end: Alignment.bottomCenter,
+                        colors: [
+                          surfaceColor.withValues(alpha: 0.0),
+                          surfaceColor,
+                        ],
+                        stops: const [0.0, 1.0],
+                      ),
                     ),
                   ),
                 ),
               ],
             ),
           ),
-          Material(
-            color: Colors.transparent,
-            child: InkWell(
-              onTap: () async {
-                await Navigator.of(context).push(
-                  _buildRoute(builder: (_) => _EditProfilePage(services: services)),
-                );
-                _loadProfile();
-              },
-              borderRadius: BorderRadius.circular(14),
-              child: Container(
-                padding:  EdgeInsets.all(10),
-                decoration: BoxDecoration(
-                  color: Theme.of(context).colorScheme.surfaceContainerHighest.withValues(alpha: 0.5),
-                  borderRadius: BorderRadius.circular(14),
-                  border: Border.all(color: subtleBorder, width: 1),
+          Transform.translate(
+            offset: const Offset(0, -40),
+            child: Stack(
+              clipBehavior: Clip.none,
+              children: [
+                Container(
+                  padding: const EdgeInsets.all(4),
+                  decoration: const BoxDecoration(
+                    shape: BoxShape.circle,
+                    gradient: SweepGradient(
+                      colors: [
+                        Color(0xFFFF6B6B),
+                        Color(0xFFFFD93D),
+                        Color(0xFF6BCB77),
+                        Color(0xFF4D96FF),
+                        Color(0xFF9B59B6),
+                        Color(0xFFFF6B6B),
+                      ],
+                    ),
+                    boxShadow: [
+                      BoxShadow(
+                        color: Colors.black26,
+                        blurRadius: 16,
+                        spreadRadius: 2,
+                        offset: Offset(0, 4),
+                      ),
+                    ],
+                  ),
+                  child: Container(
+                    padding: const EdgeInsets.all(3),
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      color: surfaceColor,
+                    ),
+                    child: ClipOval(
+                      child: avatarUrl != null && avatarUrl.isNotEmpty
+                          ? Image.network(
+                              avatarUrl,
+                              width: 80,
+                              height: 80,
+                              fit: BoxFit.cover,
+                              errorBuilder: (_, __, ___) => _avatarFallback(name, size: 80),
+                            )
+                          : _avatarFallback(name, size: 80),
+                    ),
+                  ),
                 ),
-                child:  Icon(
-                  Icons.edit_outlined,
-                  size: 20,
-                  color: Theme.of(context).colorScheme.onSurfaceVariant,
-                ),
+                // Online status dot — green when active, hidden otherwise
+                if (status.toLowerCase() == 'active' || status.toLowerCase() == 'aktif')
+                  Positioned(
+                    right: 2,
+                    bottom: 2,
+                    child: Container(
+                      width: 18,
+                      height: 18,
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        color: const Color(0xFF22C55E),
+                        border: Border.all(color: surfaceColor, width: 3),
+                        boxShadow: [
+                          BoxShadow(
+                            color: const Color(0xFF22C55E).withValues(alpha: 0.4),
+                            blurRadius: 6,
+                            spreadRadius: 1,
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+          ),
+          Transform.translate(
+            offset: const Offset(0, -30),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.center,
+                children: [
+                  Text(
+                    name,
+                    style: TextStyle(
+                      fontSize: 22,
+                      fontWeight: FontWeight.w800,
+                      color: onSurfaceColor,
+                      letterSpacing: -0.4,
+                    ),
+                    textAlign: TextAlign.center,
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    communityName.isNotEmpty ? communityName : 'Komunitas',
+                    style: TextStyle(
+                      fontSize: 12,
+                      color: onSurfaceVariant,
+                    ),
+                  ),
+                ],
               ),
+            ),
+          ),
+          Transform.translate(
+            offset: const Offset(0, -20),
+            child: Container(
+              margin: const EdgeInsets.symmetric(horizontal: 16),
+              padding: const EdgeInsets.symmetric(vertical: 14),
+              decoration: BoxDecoration(
+                color: Theme.of(context).colorScheme.surfaceContainerHighest.withValues(alpha: isDark ? 0.5 : 0.4),
+                borderRadius: BorderRadius.circular(16),
+                border: Border.all(color: subtleBorder, width: 1),
+              ),
+              child: Row(
+                children: [
+                  _statItem(
+                    label: 'Role',
+                    value: _formatRoleBadge(),
+                    icon: Icons.shield_outlined,
+                    context: context,
+                    accentColor: _roleColor(_formatRoleBadge()),
+                  ),
+                  Container(width: 1, height: 36, color: subtleBorder),
+                  _statItem(
+                    label: 'Unit',
+                    value: unit.isNotEmpty ? unit : '-',
+                    icon: Icons.apartment_outlined,
+                    context: context,
+                    accentColor: AppColors.primary,
+                  ),
+                  Container(width: 1, height: 36, color: subtleBorder),
+                  _statItem(
+                    label: 'Status',
+                    value: status.isNotEmpty ? status.replaceFirst(status[0], status[0].toUpperCase()) : 'Aktif',
+                    icon: Icons.verified_outlined,
+                    context: context,
+                    accentColor: _statusColor(status),
+                  ),
+                ],
+              ),
+            ),
+          ),
+          const SizedBox(height: 12),
+        ],
+      ),
+    );
+  }
+
+  Widget _statItem({
+    required String label,
+    required String value,
+    required IconData icon,
+    required BuildContext context,
+    required Color accentColor,
+  }) {
+    return Expanded(
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(icon, size: 18, color: accentColor.withValues(alpha: 0.85)),
+          const SizedBox(height: 5),
+          Text(
+            value,
+            style: TextStyle(
+              fontSize: 13,
+              fontWeight: FontWeight.w800,
+              color: accentColor,
+            ),
+            textAlign: TextAlign.center,
+            softWrap: true,
+          ),
+          const SizedBox(height: 2),
+          Text(
+            label,
+            style: TextStyle(
+              fontSize: 10,
+              fontWeight: FontWeight.w600,
+              color: Theme.of(context).colorScheme.onSurfaceVariant.withValues(alpha: 0.7),
+              letterSpacing: 0.4,
             ),
           ),
         ],
@@ -499,21 +693,56 @@ class _LainnyaPageState extends State<_LainnyaPage> {
     );
   }
 
-  Widget _avatarFallback(String name) {
+  Color _statusColor(String status) {
+    switch (status.toLowerCase()) {
+      case 'active':
+      case 'aktif':
+        return AppColors.primary;
+      case 'pending':
+      case 'inactive':
+        return const Color(0xFFF59E0B); // amber
+      case 'suspended':
+      case 'banned':
+      case 'blocked':
+        return const Color(0xFFEF4444); // red
+      default:
+        return AppColors.primary;
+    }
+  }
+
+  Color _roleColor(String role) {
+    final r = role.toLowerCase();
+    if (r.contains('admin') || r.contains('super')) {
+      return const Color(0xFFA855F7); // purple for admins
+    }
+    if (r.contains('security') || r.contains('satpam')) {
+      return const Color(0xFFEF4444); // red for security
+    }
+    if (r.contains('treasurer') || r.contains('bendahara')) {
+      return const Color(0xFFF59E0B); // amber for treasurer
+    }
+    if (r.contains('secretary') || r.contains('sekretaris')) {
+      return const Color(0xFF3B82F6); // blue for secretary
+    }
+    return AppColors.primary; // teal default for warga
+  }
+
+
+  Widget _avatarFallback(String name, {double size = 64}) {
     return Container(
-      width: 64,
-      height: 64,
+      width: size,
+      height: size,
       color: Theme.of(context).colorScheme.surfaceContainerHighest,
       child: Center(
         child: Text(
           name.isNotEmpty ? name[0].toUpperCase() : '?',
-          style:  TextStyle(fontSize: 26, fontWeight: FontWeight.w800, color: AppColors.primary),
+          style: TextStyle(fontSize: size * 0.4, fontWeight: FontWeight.w800, color: AppColors.primary),
         ),
       ),
     );
   }
 
-  Widget _buildMenuCard(List<_MenuItem> items) {
+    Widget _buildMenuCard(List<_MenuItem> items) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final cardColor = isDark ? AppColors.surface :  Color(0xFFF8FAFC);
     final borderColor = isDark ? AppColors.border :  Color(0xFFE2E8F0);
