@@ -7,7 +7,8 @@ import 'package:tetangga_app/shell/theme/app_theme.dart';
 ///
 /// Returns the selected [XFile] or null if cancelled.
 /// Used across all pages that allow photo attachment (posts, reports, marketplace, etc.)
-Future<XFile?> showImageSourcePicker(BuildContext context, {
+Future<XFile?> showImageSourcePicker(
+  BuildContext context, {
   int imageQuality = 85,
   double? maxWidth = 1200,
   double? maxHeight = 1200,
@@ -51,15 +52,25 @@ Future<XFile?> showImageSourcePicker(BuildContext context, {
                     color: AppColors.primary.withValues(alpha: 0.1),
                     borderRadius: BorderRadius.circular(12),
                   ),
-                  child: const Icon(Icons.camera_alt_outlined, color: AppColors.primary),
+                  child: const Icon(
+                    Icons.camera_alt_outlined,
+                    color: AppColors.primary,
+                  ),
                 ),
                 title: const Text(
                   'Kamera',
-                  style: TextStyle(fontSize: 15, fontWeight: FontWeight.w500, color: AppColors.textPrimary),
+                  style: TextStyle(
+                    fontSize: 15,
+                    fontWeight: FontWeight.w500,
+                    color: AppColors.textPrimary,
+                  ),
                 ),
                 subtitle: const Text(
                   'Ambil foto langsung',
-                  style: TextStyle(fontSize: 12, color: AppColors.textSecondary),
+                  style: TextStyle(
+                    fontSize: 12,
+                    color: AppColors.textSecondary,
+                  ),
                 ),
                 onTap: () => Navigator.of(ctx).pop(ImageSource.camera),
               ),
@@ -71,15 +82,25 @@ Future<XFile?> showImageSourcePicker(BuildContext context, {
                     color: AppColors.info.withValues(alpha: 0.1),
                     borderRadius: BorderRadius.circular(12),
                   ),
-                  child: const Icon(Icons.photo_library_outlined, color: AppColors.info),
+                  child: const Icon(
+                    Icons.photo_library_outlined,
+                    color: AppColors.info,
+                  ),
                 ),
                 title: const Text(
                   'Galeri',
-                  style: TextStyle(fontSize: 15, fontWeight: FontWeight.w500, color: AppColors.textPrimary),
+                  style: TextStyle(
+                    fontSize: 15,
+                    fontWeight: FontWeight.w500,
+                    color: AppColors.textPrimary,
+                  ),
                 ),
                 subtitle: const Text(
                   'Pilih dari galeri foto',
-                  style: TextStyle(fontSize: 12, color: AppColors.textSecondary),
+                  style: TextStyle(
+                    fontSize: 12,
+                    color: AppColors.textSecondary,
+                  ),
                 ),
                 onTap: () => Navigator.of(ctx).pop(ImageSource.gallery),
               ),
@@ -105,7 +126,8 @@ Future<XFile?> showImageSourcePicker(BuildContext context, {
 /// Pick multiple images with source selection.
 /// Shows the source picker, then allows selecting multiple images from gallery
 /// or takes one photo from camera.
-Future<List<XFile>> showMultiImageSourcePicker(BuildContext context, {
+Future<List<XFile>> showMultiImageSourcePicker(
+  BuildContext context, {
   int maxImages = 3,
   int imageQuality = 85,
   double? maxWidth = 1200,
@@ -150,15 +172,25 @@ Future<List<XFile>> showMultiImageSourcePicker(BuildContext context, {
                     color: AppColors.primary.withValues(alpha: 0.1),
                     borderRadius: BorderRadius.circular(12),
                   ),
-                  child: const Icon(Icons.camera_alt_outlined, color: AppColors.primary),
+                  child: const Icon(
+                    Icons.camera_alt_outlined,
+                    color: AppColors.primary,
+                  ),
                 ),
                 title: const Text(
                   'Kamera',
-                  style: TextStyle(fontSize: 15, fontWeight: FontWeight.w500, color: AppColors.textPrimary),
+                  style: TextStyle(
+                    fontSize: 15,
+                    fontWeight: FontWeight.w500,
+                    color: AppColors.textPrimary,
+                  ),
                 ),
                 subtitle: const Text(
                   'Ambil foto langsung',
-                  style: TextStyle(fontSize: 12, color: AppColors.textSecondary),
+                  style: TextStyle(
+                    fontSize: 12,
+                    color: AppColors.textSecondary,
+                  ),
                 ),
                 onTap: () => Navigator.of(ctx).pop(ImageSource.camera),
               ),
@@ -170,15 +202,25 @@ Future<List<XFile>> showMultiImageSourcePicker(BuildContext context, {
                     color: AppColors.info.withValues(alpha: 0.1),
                     borderRadius: BorderRadius.circular(12),
                   ),
-                  child: const Icon(Icons.photo_library_outlined, color: AppColors.info),
+                  child: const Icon(
+                    Icons.photo_library_outlined,
+                    color: AppColors.info,
+                  ),
                 ),
                 title: Text(
                   'Galeri (maks $maxImages foto)',
-                  style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w500, color: AppColors.textPrimary),
+                  style: const TextStyle(
+                    fontSize: 15,
+                    fontWeight: FontWeight.w500,
+                    color: AppColors.textPrimary,
+                  ),
                 ),
                 subtitle: const Text(
                   'Pilih dari galeri foto',
-                  style: TextStyle(fontSize: 12, color: AppColors.textSecondary),
+                  style: TextStyle(
+                    fontSize: 12,
+                    color: AppColors.textSecondary,
+                  ),
                 ),
                 onTap: () => Navigator.of(ctx).pop(ImageSource.gallery),
               ),

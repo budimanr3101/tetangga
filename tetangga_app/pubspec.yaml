@@ -37,6 +37,9 @@ dependencies:
   # URL Launcher (share to WhatsApp)
   url_launcher: ^6.3.1
 
+  # Payment WebView (Midtrans recommended for mobile)
+  webview_flutter: ^4.10.0
+
   # Image Caching
   cached_network_image: ^3.4.1
 

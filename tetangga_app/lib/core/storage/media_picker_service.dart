@@ -37,8 +37,8 @@ class MediaPickerService {
   MediaPickerService({
     required StorageService storageService,
     ImagePicker? picker,
-  })  : _storageService = storageService,
-        _picker = picker ?? ImagePicker();
+  }) : _storageService = storageService,
+       _picker = picker ?? ImagePicker();
 
   /// Pick a single image from gallery or camera.
   ///
@@ -69,11 +69,7 @@ class MediaPickerService {
 
     final mimeType = _getMimeType(file.name);
 
-    return PickedMedia(
-      fileName: file.name,
-      bytes: bytes,
-      mimeType: mimeType,
-    );
+    return PickedMedia(fileName: file.name, bytes: bytes, mimeType: mimeType);
   }
 
   /// Pick multiple images from gallery.
@@ -106,11 +102,13 @@ class MediaPickerService {
         continue;
       }
 
-      results.add(PickedMedia(
-        fileName: file.name,
-        bytes: bytes,
-        mimeType: _getMimeType(file.name),
-      ));
+      results.add(
+        PickedMedia(
+          fileName: file.name,
+          bytes: bytes,
+          mimeType: _getMimeType(file.name),
+        ),
+      );
     }
 
     return results;

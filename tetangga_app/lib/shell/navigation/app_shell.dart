@@ -31,7 +31,9 @@ List<NavItem> buildNavItems({
   if (activeModules.isEmpty) return [];
 
   final lainnya = activeModules.where((m) => m.moduleId == 'lainnya').toList();
-  final otherModules = activeModules.where((m) => m.moduleId != 'lainnya').toList();
+  final otherModules = activeModules
+      .where((m) => m.moduleId != 'lainnya')
+      .toList();
 
   final maxOtherSlots = maxBottomNavItems - 1;
   final displayModules = otherModules.take(maxOtherSlots).toList();
@@ -46,12 +48,14 @@ List<NavItem> buildNavItems({
   }).toList();
 
   if (lainnya.isNotEmpty) {
-    items.add(NavItem(
-      label: terminology.resolve(lainnya.first.displayName),
-      icon: lainnya.first.icon,
-      activeIcon: lainnya.first.icon,
-      routePath: lainnya.first.routePath,
-    ));
+    items.add(
+      NavItem(
+        label: terminology.resolve(lainnya.first.displayName),
+        icon: lainnya.first.icon,
+        activeIcon: lainnya.first.icon,
+        routePath: lainnya.first.routePath,
+      ),
+    );
   }
 
   return items;
@@ -78,8 +82,10 @@ class AppShell extends StatelessWidget {
       terminology: terminology,
     );
 
+    final theme = Theme.of(context);
+
     return Scaffold(
-      backgroundColor: Colors.transparent,
+      backgroundColor: theme.colorScheme.surface,
       body: AmbientBackground(child: navigationShell),
       bottomNavigationBar: navItems.isNotEmpty
           ? _BottomNav(
@@ -97,7 +103,7 @@ class AppShell extends StatelessWidget {
   }
 }
 
-/// Dark, flat bottom navigation bar that blends into the black background.
+/// Flat rounded navbar with active-tab bubble popping up above.
 class _BottomNav extends StatelessWidget {
   final List<NavItem> navItems;
   final int currentIndex;
@@ -111,53 +117,169 @@ class _BottomNav extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final bottomPad = MediaQuery.of(context).padding.bottom;
+
     return Container(
-      decoration: BoxDecoration(
-        color: Theme.of(context).colorScheme.surface,
-        border: Border(
-          top: BorderSide(
-            color: Theme.of(context).colorScheme.outline.withValues(alpha: 0.35),
-            width: 1,
-          ),
-        ),
-      ),
-      child: SafeArea(
-        top: false,
-        child: SizedBox(
-          height: 64,
-          child: NavigationBar(
-            selectedIndex: currentIndex,
-            onDestinationSelected: onSelect,
-            animationDuration: const Duration(milliseconds: 300),
-            backgroundColor: Colors.transparent,
-            elevation: 0,
-            surfaceTintColor: Colors.transparent,
-            shadowColor: Colors.transparent,
-            indicatorColor: Theme.of(context).colorScheme.surfaceContainerHighest,
-            indicatorShape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(12),
+      color: Theme.of(context).colorScheme.surface,
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          SizedBox(
+            height: 72,
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.center,
+              children: List.generate(navItems.length, (i) {
+                return Expanded(
+                  child: _NavItemWidget(
+                    slot: _NavSlot(
+                      index: i,
+                      item: navItems[i],
+                      isActive: i == currentIndex,
+                      onTap: () => onSelect(i),
+                    ),
+                  ),
+                );
+              }),
             ),
-            labelBehavior: NavigationDestinationLabelBehavior.onlyShowSelected,
-            height: 64,
-            destinations: navItems.map((item) {
-              final isActive = currentIndex == navItems.indexOf(item);
-              return NavigationDestination(
-                icon: Icon(
-                  item.icon,
-                  size: 24,
-                  color: isActive
-                      ? Theme.of(context).colorScheme.onSurface
-                      : Theme.of(context).hintColor.withValues(alpha: 0.7),
-                ),
-                selectedIcon: Icon(
-                  item.activeIcon,
-                  size: 24,
-                  color: Theme.of(context).colorScheme.onSurface,
-                ),
-                label: item.label,
-              );
-            }).toList(),
           ),
+          SizedBox(height: bottomPad),
+        ],
+      ),
+    );
+  }
+}
+
+class _NavSlot {
+  final int index;
+  final NavItem item;
+  final bool isActive;
+  final VoidCallback onTap;
+
+  _NavSlot({
+    required this.index,
+    required this.item,
+    required this.isActive,
+    required this.onTap,
+  });
+}
+
+class _NavItemWidget extends StatelessWidget {
+  final _NavSlot slot;
+
+  const _NavItemWidget({required this.slot});
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final isDark = theme.brightness == Brightness.dark;
+    final activeColor = AppColors.primary;
+    final inactiveColor = theme.colorScheme.onSurfaceVariant.withValues(
+      alpha: isDark ? 0.55 : 0.50,
+    );
+
+    return InkWell(
+      onTap: slot.onTap,
+      borderRadius: BorderRadius.circular(20),
+      child: Stack(
+        clipBehavior: Clip.none,
+        alignment: Alignment.center,
+        children: [
+          // Active bubble floating above the slot
+          Align(
+            alignment: Alignment.topCenter,
+            child: Transform.translate(
+              offset: const Offset(0, -30),
+              child: _ActiveBubble(
+                icon: slot.item.icon,
+                isActive: slot.isActive,
+              ),
+            ),
+          ),
+          // Flat icon + label
+          Padding(
+            padding: const EdgeInsets.only(bottom: 10),
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                // Flat icon: hidden when active (replaced by bubble)
+                Container(
+                  height: 28,
+                  alignment: Alignment.center,
+                  child: AnimatedOpacity(
+                    opacity: slot.isActive ? 0.0 : 1.0,
+                    duration: const Duration(milliseconds: 180),
+                    curve: Curves.easeOut,
+                    child: Icon(slot.item.icon, size: 22, color: inactiveColor),
+                  ),
+                ),
+                const SizedBox(height: 2),
+                // Label
+                AnimatedDefaultTextStyle(
+                  duration: const Duration(milliseconds: 220),
+                  curve: Curves.easeOut,
+                  style: TextStyle(
+                    fontSize: 10,
+                    fontWeight: slot.isActive
+                        ? FontWeight.w800
+                        : FontWeight.w600,
+                    color: slot.isActive ? activeColor : inactiveColor,
+                    letterSpacing: 0.15,
+                  ),
+                  child: Text(
+                    slot.item.label,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Bubble that pops up above the active tab.
+/// White in dark mode, teal in light mode.
+class _ActiveBubble extends StatelessWidget {
+  final IconData icon;
+  final bool isActive;
+
+  const _ActiveBubble({required this.icon, required this.isActive});
+
+  @override
+  Widget build(BuildContext context) {
+    return AnimatedScale(
+      scale: isActive ? 1.0 : 0.0,
+      duration: const Duration(milliseconds: 300),
+      curve: Curves.easeOutBack,
+      child: AnimatedOpacity(
+        opacity: isActive ? 1.0 : 0.0,
+        duration: const Duration(milliseconds: 200),
+        child: Container(
+          width: 54,
+          height: 54,
+          decoration: BoxDecoration(
+            shape: BoxShape.circle,
+            color: AppColors.primary,
+            boxShadow: [
+              BoxShadow(
+                color: AppColors.primary.withValues(alpha: 0.45),
+                blurRadius: 18,
+                spreadRadius: -2,
+                offset: const Offset(0, 6),
+              ),
+              BoxShadow(
+                color: Colors.black.withValues(alpha: 0.35),
+                blurRadius: 10,
+                spreadRadius: -2,
+                offset: const Offset(0, 4),
+              ),
+            ],
+          ),
+          child: Icon(icon, color: Colors.white, size: 24),
         ),
       ),
     );
