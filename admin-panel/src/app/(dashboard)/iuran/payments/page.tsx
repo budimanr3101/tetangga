@@ -17,6 +17,7 @@ import {
   PhotoIcon,
   XMarkIcon,
   ArrowUpTrayIcon,
+  EyeIcon,
 } from '@heroicons/react/24/outline';
 
 interface Category {
@@ -49,6 +50,7 @@ interface PaymentRecord {
   category_id: string;
   proof_image_url: string | null;
   payment_method?: 'manual' | 'midtrans';
+  recorded_by: string | null;
 }
 
 const MONTHS = [
@@ -86,6 +88,17 @@ export default function PaymentsPage() {
   // Proof images for paid residents only
   const [uploadingProof, setUploadingProof] = useState(false);
   const [editingProofResidentId, setEditingProofResidentId] = useState<string | null>(null);
+
+  // Locally tracked payments explicitly reviewed by admin ( visual-only, not persisted )
+  const [reviewedIds, setReviewedIds] = useState<Set<string>>(new Set());
+  const toggleReviewed = (id: string) => {
+    setReviewedIds(prev => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+  };
 
   const monthStart = `${year}-${pad(month)}-01`;
 
@@ -134,7 +147,7 @@ export default function PaymentsPage() {
           .eq('period_start', monthStart),
         supabase
           .from('iuran_payments')
-          .select('id, resident_id, category_id, proof_image_url, payment_method')
+          .select('id, resident_id, category_id, proof_image_url, payment_method, recorded_by')
           .eq('tenant_id', tenantId)
           .eq('period_start', monthStart),
       ]);
@@ -324,7 +337,7 @@ export default function PaymentsPage() {
     // Refresh payments for the month so badges & counts update.
     const { data: refreshed } = await supabase
       .from('iuran_payments')
-      .select('id, resident_id, category_id, proof_image_url, payment_method')
+      .select('id, resident_id, category_id, proof_image_url, payment_method, recorded_by')
       .eq('tenant_id', tenantId)
       .eq('period_start', monthStart);
     setPayments((refreshed as PaymentRecord[]) ?? []);
@@ -569,12 +582,12 @@ export default function PaymentsPage() {
                                     {payment?.proof_image_url || payment?.payment_method === 'midtrans' ? (
                                       <span className="ml-1.5 inline-flex items-center gap-0.5 px-1.5 py-0 rounded-full bg-emerald-50 text-emerald-700 text-[10px] font-medium border border-emerald-100">
                                         <CheckCircleIcon className="w-2.5 h-2.5" />
-                                        Lengkap
+                                        Terverifikasi
                                       </span>
                                     ) : (
                                       <span className="ml-1.5 inline-flex items-center gap-0.5 px-1.5 py-0 rounded-full bg-amber-50 text-amber-700 text-[10px] font-medium border border-amber-100">
                                         <ExclamationCircleIcon className="w-2.5 h-2.5" />
-                                        Verifikasi
+                                        Menunggu Verifikasi
                                       </span>
                                     )}
                                     {payment?.payment_method === 'midtrans' ? (
@@ -586,6 +599,11 @@ export default function PaymentsPage() {
                                       <span className="ml-1.5 inline-flex items-center gap-0.5 px-1.5 py-0 rounded-full bg-slate-100 text-slate-600 text-[10px] font-medium border border-slate-200">
                                         <svg className="w-2.5 h-2.5" viewBox="0 0 24 24" fill="currentColor"><path d="M11.8 10.9c-2.27-.59-3-1.2-3-2.15 0-1.09 1.01-1.85 2.7-1.85 1.78 0 2.44.85 2.5 2.1h2.21c-.07-1.72-1.12-3.3-3.21-3.81V3h-3v2.16c-1.94.42-3.5 1.68-3.5 3.61 0 2.31 1.91 3.46 4.7 4.13 2.5.6 3 1.48 3 2.41 0 .69-.49 1.79-2.7 1.79-2.06 0-2.87-.92-2.98-2.1h-2.2c.12 2.19 1.76 3.42 3.68 3.83V21h3v-2.15c1.95-.37 3.5-1.5 3.5-3.55 0-2.84-2.43-3.81-4.7-4.4z"/></svg>
                                         Manual
+                                      </span>
+                                    )}
+                                    {payment?.recorded_by && (
+                                      <span className="block text-[10px] text-text-tertiary mt-0.5">
+                                        Oleh: {residents.find(re => re.id === payment?.recorded_by)?.display_name || 'Admin'}
                                       </span>
                                     )}
                                   </div>
@@ -611,6 +629,16 @@ export default function PaymentsPage() {
                                             }}
                                           />
                                         </label>
+                                        <button
+                                          type="button"
+                                          className={`ml-1 transition-colors ${payment && payment.id && reviewedIds.has(payment.id) ? 'text-sky-600' : 'text-slate-400 hover:text-slate-600'}`}
+                                          title={payment && payment.id && reviewedIds.has(payment.id) ? 'Sudah dicek' : 'Tandai sudah dicek'}
+                                          onClick={() => {
+                                            if (payment?.id) toggleReviewed(payment.id);
+                                          }}
+                                        >
+                                          <EyeIcon className="w-4 h-4" />
+                                        </button>
                                       </div>
                                     ) : (
                                       <div className="flex items-center gap-1.5">

@@ -100,10 +100,11 @@ serve(async (req: Request) => {
       .eq("tenant_id", tenantId)
       .in("role_name", ["admin", "super_admin"]);
 
-    const canRecord = Boolean(platformAdmin) || Boolean(tenantRoles?.length);
+    const isSelfRecording = payments.every((payment) => payment.resident_id === userId);
+    const canRecord = Boolean(platformAdmin) || Boolean(tenantRoles?.length) || isSelfRecording;
 
     if (!canRecord) {
-      return new Response(JSON.stringify({ error: "Akses ditolak. Hanya admin yang dapat mencatat iuran." }), {
+      return new Response(JSON.stringify({ error: "Akses ditolak. Hanya admin atau pemilik tagihan yang dapat mencatat iuran." }), {
         status: 403,
         headers: corsHeaders,
       });
@@ -169,7 +170,8 @@ serve(async (req: Request) => {
 
     const existingKeys = new Set(
       (existingPayments ?? []).map(
-        (payment) => `${payment.resident_id}-${payment.category_id}-${payment.period_start}`,
+        (payment: { resident_id: string; category_id: string; period_start: string }) =>
+          `${payment.resident_id}-${payment.category_id}-${payment.period_start}`,
       ),
     );
     const newPayments = sanitizedPayments.filter(

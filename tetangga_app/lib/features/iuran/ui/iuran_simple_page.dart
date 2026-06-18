@@ -6,6 +6,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'package:tetangga_app/core/modules/core_services.dart';
 import 'package:tetangga_app/core/widgets/image_source_picker.dart';
+import 'package:tetangga_app/features/iuran/ui/manual_payment_page.dart';
 import 'package:tetangga_app/features/iuran/ui/payment_webview_page.dart';
 import 'package:tetangga_app/shell/theme/app_theme.dart';
 
@@ -1251,6 +1252,24 @@ class _StatusBayarTabState extends State<_StatusBayarTab> {
     }
     if (paymentBills.isEmpty) return;
     if (!mounted) return;
+
+    final method = await _showPaymentMethodSheet(context);
+    if (method == null || !mounted) return;
+
+    if (method == 'manual') {
+      final result = await Navigator.of(context).push<bool>(
+        MaterialPageRoute(
+          builder: (_) => ManualPaymentPage(
+            bills: bills,
+            year: year,
+            month: month,
+          ),
+        ),
+      );
+      if (result == true) await _loadPayments();
+      return;
+    }
+
     final result = await Navigator.of(context).push<bool>(
       MaterialPageRoute(
         builder: (_) =>
@@ -1258,6 +1277,50 @@ class _StatusBayarTabState extends State<_StatusBayarTab> {
       ),
     );
     if (result == true) await _loadPayments();
+  }
+
+  /// Bottom sheet to choose payment method: Midtrans vs Manual Transfer.
+  Future<String?> _showPaymentMethodSheet(BuildContext context) async {
+    return showModalBottomSheet<String>(
+      context: context,
+      backgroundColor: Theme.of(context).colorScheme.surfaceContainerHighest,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+      ),
+      builder: (ctx) => SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 16),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Container(
+                width: 36,
+                height: 4,
+                decoration: BoxDecoration(
+                  color: Theme.of(context).dividerColor,
+                  borderRadius: BorderRadius.circular(2),
+                ),
+              ),
+              const SizedBox(height: 16),
+              _buildSheetOption(
+                icon: Icons.payment,
+                color: AppColors.primary,
+                title: 'Bayar Online',
+                subtitle: 'Virtual Account, QRIS, E-Wallet (Midtrans)',
+                onTap: () => Navigator.of(ctx).pop('midtrans'),
+              ),
+              _buildSheetOption(
+                icon: Icons.account_balance,
+                color: AppColors.secondary,
+                title: 'Transfer Manual',
+                subtitle: 'Upload bukti transfer bank',
+                onTap: () => Navigator.of(ctx).pop('manual'),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
   }
 }
 
